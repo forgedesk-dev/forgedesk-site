@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Free Freelance Invoice &amp; Tax Calculator (PDF &amp; CSV Export) — ForgeDesk</title>
+  <meta name="description" content="Calculate freelance invoices with discounts, tax, and multi-currency totals instantly in your browser. Zero login, private autosave, CSV export, and print-ready PDF." />
+  <link rel="canonical" href="https://forgedesk.pages.dev/tools/invoice-calculator/" />
+  <meta property="og:title" content="Free Freelance Invoice & Tax Calculator — ForgeDesk" />
+  <meta property="og:description" content="Fast, zero-login invoice builder with discount, tax/GST/VAT math, CSV export, and clean PDF print." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://forgedesk.pages.dev/tools/invoice-calculator/" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "ForgeDesk Freelance Invoice & Tax Calculator",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Web Browser",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "url": "https://forgedesk.pages.dev/tools/invoice-calculator/"
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Does this invoice calculator upload my client data?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Every calculation, draft save, CSV export, and PDF print runs 100% locally in your browser."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How are discounts and taxes calculated?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Discounts are applied to the line-item subtotal first, then the tax rate (GST, VAT, or sales tax) is applied to the discounted taxable subtotal."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/"><span class="brand-mark">FD</span>ForgeDesk</a>
+      <nav class="nav" aria-label="Primary">
+        <a href="/">All Tools</a>
+        <a href="/tools/invoice-calculator/">Invoice Calc</a>
+        <a href="/about/">About</a>
+        <a href="/contact/">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container tool-shell">
+    <span class="badge">100% Browser-Side · Zero Login · Free PDF &amp; CSV</span>
+    <h1>Freelance Invoice &amp; Tax Calculator</h1>
+    <p class="lead">Build clean invoices with multi-currency totals, percentage discounts, and GST/VAT/sales tax. Save as PDF via Print or export CSV—no signup, no uploads.</p>
+
+    <div class="tool-grid">
+      <section class="card" aria-label="Invoice details">
+        <div class="form-row">
+          <div>
+            <label for="invNumber">Invoice #</label>
+            <input id="invNumber" type="text" placeholder="INV-2026-001" />
+          </div>
+          <div>
+            <label for="invDate">Issue Date</label>
+            <input id="invDate" type="date" />
+          </div>
+          <div>
+            <label for="dueDate">Due Date</label>
+            <input id="dueDate" type="date" />
+          </div>
+          <div>
+            <label for="currency">Currency</label>
+            <select id="currency">
+              <option value="USD">USD ($)</option>
+              <option value="INR">INR (₹)</option>
+              <option value="EUR">EUR (€)</option>
+              <option value="GBP">GBP (£)</option>
+              <option value="CAD">CAD (CA$)</option>
+              <option value="AUD">AUD (A$)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div>
+            <label for="fromName">From (Business / Studio)</label>
+            <textarea id="fromName" rows="2" placeholder="Your Studio Name&#10;billing@example.com"></textarea>
+          </div>
+          <div>
+            <label for="clientName">Bill To (Client)</label>
+            <textarea id="clientName" rows="2" placeholder="Client Company&#10;client@example.com"></textarea>
+          </div>
+        </div>
+
+        <table class="items-table" aria-label="Invoice line items">
+          <thead>
+            <tr>
+              <th>Description</th>
+              <th style="width: 82px;">Qty</th>
+              <th style="width: 112px;">Rate</th>
+              <th class="num" style="width: 112px;">Amount</th>
+              <th class="no-print" style="width: 44px;"><span class="sr-only">Remove</span></th>
+            </tr>
+          </thead>
+          <tbody id="itemsBody"></tbody>
+        </table>
+
+        <div class="actions no-print">
+          <button type="button" class="btn btn-sm" id="addItemBtn">+ Add Line Item</button>
+          <button type="button" class="btn btn-sm" id="resetBtn">Reset Draft</button>
+        </div>
+
+        <div class="form-row mt-12">
+          <div>
+            <label for="discountPct">Discount (%)</label>
+            <input id="discountPct" type="number" min="0" max="100" step="0.1" value="0" />
+          </div>
+          <div>
+            <label for="taxPct">Tax / GST / VAT (%)</label>
+            <input id="taxPct" type="number" min="0" max="100" step="0.1" value="0" />
+          </div>
+        </div>
+
+        <div>
+          <label for="notes">Payment Terms / Notes</label>
+          <textarea id="notes" rows="2" placeholder="Payment due within 14 days. Thank you for your business!"></textarea>
+        </div>
+      </section>
+
+      <aside class="card summary-box" aria-label="Invoice summary">
+        <h2 style="margin-top:0;">Summary</h2>
+        <div class="summary-line">
+          <span class="muted">Subtotal</span>
+          <strong id="outSubtotal">$0.00</strong>
+        </div>
+        <div class="summary-line">
+          <span class="muted">Discount (<span id="outDiscPct">0</span>%)</span>
+          <span id="outDiscount">-$0.00</span>
+        </div>
+        <div class="summary-line">
+          <span class="muted">Taxable Subtotal</span>
+          <span id="outTaxable">$0.00</span>
+        </div>
+        <div class="summary-line">
+          <span class="muted">Tax (<span id="outTaxPct">0</span>%)</span>
+          <span id="outTax">$0.00</span>
+        </div>
+        <div class="summary-line total">
+          <span>Total Due</span>
+          <span id="outTotal">$0.00</span>
+        </div>
+
+        <div class="actions no-print">
+          <button type="button" class="btn btn-primary" id="printBtn">Print / Save PDF</button>
+          <button type="button" class="btn" id="csvBtn">Download CSV</button>
+        </div>
+        <p class="small muted mt-12 no-print" id="saveStatus">Draft autosaves locally in your browser.</p>
+      </aside>
+    </div>
+
+    <section class="card cta-strip no-print">
+      <h3>Coming Soon: Freelance Client Ops Starter Kit</h3>
+      <p>Need a reusable offline Excel/Google Sheets income &amp; tax tracker, retainer planner, and printable invoice templates in one bundle? We are preparing the downloadable starter kit on ForgeDesk—check back on <a href="/">the ForgeDesk hub</a>.</p>
+    </section>
+
+    <section class="faq no-print">
+      <h2>Frequently Asked Questions</h2>
+      <details>
+        <summary>Is my client or billing data sent to any server?</summary>
+        <p>No. Everything stays inside your browser memory and optional localStorage draft. Nothing is uploaded.</p>
+      </details>
+      <details>
+        <summary>How is tax applied when I include a discount?</summary>
+        <p>The percentage discount is subtracted from the subtotal first. Tax (GST, VAT, or sales tax) is then calculated on the discounted taxable amount.</p>
+      </details>
+      <details>
+        <summary>How do I save the invoice as a PDF?</summary>
+        <p>Click <strong>Print / Save PDF</strong> and choose “Save as PDF” in your browser print dialog. Navigation buttons and editing controls are automatically hidden.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>&copy; 2026 ForgeDesk. Fast, private browser utilities.</span>
+      <div class="footer-links">
+        <a href="/about/">About</a>
+        <a href="/privacy/">Privacy</a>
+        <a href="/terms/">Terms</a>
+        <a href="/contact/">Contact</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module">
+    import { calculateInvoice, formatMoney, invoiceToCsv } from "./calc.js";
+    import { downloadTextFile } from "/assets/app.js";
+
+    const STORAGE_KEY = "forgedesk_invoice_draft_v1";
+    const today = new Date().toISOString().slice(0, 10);
+    const dueDefault = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+
+    const defaults = () => ({
+      invoiceNumber: "INV-2026-001",
+      date: today,
+      dueDate: dueDefault,
+      currency: "USD",
+      fromName: "",
+      clientName: "",
+      discountPercent: 0,
+      taxPercent: 0,
+      notes: "Payment due within 14 days. Thank you for your business.",
+      items: [
+        { description: "Design & Implementation", qty: 10, rate: 50 },
+        { description: "QA & Handoff Documentation", qty: 2, rate: 50 },
+      ],
+    });
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaults();
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.items) || parsed.items.length === 0) parsed.items = defaults().items;
+        return { ...defaults(), ...parsed };
+      } catch {
+        return defaults();
+      }
+    }
+
+    let state = loadState();
+    const els = {
+      invNumber: document.getElementById("invNumber"),
+      invDate: document.getElementById("invDate"),
+      dueDate: document.getElementById("dueDate"),
+      currency: document.getElementById("currency"),
+      fromName: document.getElementById("fromName"),
+      clientName: document.getElementById("clientName"),
+      discountPct: document.getElementById("discountPct"),
+      taxPct: document.getElementById("taxPct"),
+      notes: document.getElementById("notes"),
+      itemsBody: document.getElementById("itemsBody"),
+      outSubtotal: document.getElementById("outSubtotal"),
+      outDiscPct: document.getElementById("outDiscPct"),
+      outDiscount: document.getElementById("outDiscount"),
+      outTaxable: document.getElementById("outTaxable"),
+      outTaxPct: document.getElementById("outTaxPct"),
+      outTax: document.getElementById("outTax"),
+      outTotal: document.getElementById("outTotal"),
+      saveStatus: document.getElementById("saveStatus"),
+    };
+
+    function persist() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        els.saveStatus.textContent = "Draft saved locally (" + new Date().toLocaleTimeString() + ").";
+      } catch {
+        els.saveStatus.textContent = "Local draft storage unavailable in this browser context.";
+      }
+    }
+
+    function syncInputs() {
+      els.invNumber.value = state.invoiceNumber;
+      els.invDate.value = state.date;
+      els.dueDate.value = state.dueDate;
+      els.currency.value = state.currency;
+      els.fromName.value = state.fromName;
+      els.clientName.value = state.clientName;
+      els.discountPct.value = state.discountPercent;
+      els.taxPct.value = state.taxPercent;
+      els.notes.value = state.notes;
+    }
+
+    function renderItems() {
+      els.itemsBody.innerHTML = "";
+      state.items.forEach((item, idx) => {
+        const tr = document.createElement("tr");
+
+        const tdDesc = document.createElement("td");
+        const inDesc = document.createElement("input");
+        inDesc.type = "text";
+        inDesc.value = item.description;
+        inDesc.placeholder = "Service or deliverable";
+        inDesc.setAttribute("aria-label", `Item ${idx + 1} description`);
+        inDesc.addEventListener("input", () => {
+          state.items[idx].description = inDesc.value;
+          updateTotals();
+        });
+        tdDesc.appendChild(inDesc);
+
+        const tdQty = document.createElement("td");
+        const inQty = document.createElement("input");
+        inQty.type = "number";
+        inQty.min = "0";
+        inQty.step = "0.5";
+        inQty.value = item.qty;
+        inQty.setAttribute("aria-label", `Item ${idx + 1} quantity`);
+        inQty.addEventListener("input", () => {
+          state.items[idx].qty = inQty.value;
+          updateTotals();
+        });
+        tdQty.appendChild(inQty);
+
+        const tdRate = document.createElement("td");
+        const inRate = document.createElement("input");
+        inRate.type = "number";
+        inRate.min = "0";
+        inRate.step = "0.01";
+        inRate.value = item.rate;
+        inRate.setAttribute("aria-label", `Item ${idx + 1} rate`);
+        inRate.addEventListener("input", () => {
+          state.items[idx].rate = inRate.value;
+          updateTotals();
+        });
+        tdRate.appendChild(inRate);
+
+        const tdAmt = document.createElement("td");
+        tdAmt.className = "num";
+        tdAmt.dataset.amtIdx = String(idx);
+
+        const tdRm = document.createElement("td");
+        tdRm.className = "no-print";
+        const btnRm = document.createElement("button");
+        btnRm.type = "button";
+        btnRm.className = "btn btn-sm";
+        btnRm.textContent = "×";
+        btnRm.setAttribute("aria-label", `Remove item ${idx + 1}`);
+        btnRm.addEventListener("click", () => {
+          if (state.items.length > 1) {
+            state.items.splice(idx, 1);
+            renderItems();
+            updateTotals();
+          }
+        });
+        tdRm.appendChild(btnRm);
+
+        tr.append(tdDesc, tdQty, tdRate, tdAmt, tdRm);
+        els.itemsBody.appendChild(tr);
+      });
+    }
+
+    function updateTotals() {
+      const calc = calculateInvoice(state.items, state.discountPercent, state.taxPercent);
+      const cur = state.currency;
+      calc.items.forEach((it, idx) => {
+        const cell = els.itemsBody.querySelector(`[data-amt-idx="${idx}"]`);
+        if (cell) cell.textContent = formatMoney(it.amount, cur);
+      });
+      els.outSubtotal.textContent = formatMoney(calc.subtotal, cur);
+      els.outDiscPct.textContent = String(calc.discountPercent);
+      els.outDiscount.textContent = "-" + formatMoney(calc.discountAmount, cur);
+      els.outTaxable.textContent = formatMoney(calc.taxableSubtotal, cur);
+      els.outTaxPct.textContent = String(calc.taxPercent);
+      els.outTax.textContent = formatMoney(calc.taxAmount, cur);
+      els.outTotal.textContent = formatMoney(calc.total, cur);
+      persist();
+      return calc;
+    }
+
+    [
+      ["invNumber", "invoiceNumber"],
+      ["invDate", "date"],
+      ["dueDate", "dueDate"],
+      ["currency", "currency"],
+      ["fromName", "fromName"],
+      ["clientName", "clientName"],
+      ["discountPct", "discountPercent"],
+      ["taxPct", "taxPercent"],
+      ["notes", "notes"],
+    ].forEach(([elKey, stateKey]) => {
+      els[elKey].addEventListener("input", () => {
+        state[stateKey] = els[elKey].value;
+        updateTotals();
+      });
+    });
+
+    document.getElementById("addItemBtn").addEventListener("click", () => {
+      state.items.push({ description: "", qty: 1, rate: 0 });
+      renderItems();
+      updateTotals();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      state = defaults();
+      syncInputs();
+      renderItems();
+      updateTotals();
+    });
+
+    document.getElementById("printBtn").addEventListener("click", () => window.print());
+    document.getElementById("csvBtn").addEventListener("click", () => {
+      const calc = updateTotals();
+      const csv = invoiceToCsv(state, calc);
+      const safeName = (state.invoiceNumber || "invoice").replace(/[^A-Za-z0-9_-]/g, "_");
+      downloadTextFile(`${safeName}.csv`, csv, "text/csv;charset=utf-8");
+    });
+
+    syncInputs();
+    renderItems();
+    updateTotals();
+  </script>
+</body>
+</html>
