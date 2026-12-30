@@ -392,6 +392,8 @@ export function openCommandPalette() {
       { id: "act-copy-url", group: "Quick Actions", icon: "link", title: "Copy Current Page Link", desc: location.href, run: () => copyText(location.href, "Page link copied") },
       { id: "act-home", group: "Pages", icon: "layers", title: "All Tools Hub", desc: `Browse & filter all ${TOOLS.length} browser utilities`, run: () => (location.href = "/") },
       { id: "act-pricing", group: "Pages", icon: "sparkles", title: "Pricing & Pro Kits", desc: "Free browser suite vs one-time offline bundles", run: () => (location.href = "/pricing/") },
+      { id: "act-waitlist", group: "Pages", icon: "mail", title: "Pro Kits Waitlist", desc: "Get notified when checkout opens + 2 free PDFs", run: () => (location.href = "/waitlist/") },
+      { id: "act-guides", group: "Pages", icon: "fileText", title: "Guides & Playbooks", desc: "Six practical guides with formulas and checklists", run: () => (location.href = "/guides/") },
       { id: "act-refunds", group: "Pages", icon: "shield", title: "Refund Policy", desc: "14-day fair refund guarantee for digital kits", run: () => (location.href = "/refunds/") },
       { id: "act-contact", group: "Pages", icon: "mail", title: "Contact & Support", desc: "Report bugs or request a new utility", run: () => (location.href = "/contact/") },
     ];
@@ -528,6 +530,7 @@ function openMobileDrawer(currentSlug) {
       </div>
       <a class="fd-drawer-link" href="/">${icon("layers")} All ${TOOLS.length} Tools</a>
       <a class="fd-drawer-link" href="/pricing/">${icon("sparkles")} Pricing &amp; Pro Kits</a>
+      <a class="fd-drawer-link" href="/waitlist/">${icon("mail")} Pro Kits Waitlist</a>
       <a class="fd-drawer-link" href="/about/">${icon("info")} About</a>
       <a class="fd-drawer-link" href="/privacy/">${icon("shield")} Privacy Policy</a>
       <a class="fd-drawer-link" href="/refunds/">${icon("refresh")} Refund Policy</a>
@@ -566,6 +569,7 @@ function buildHeader(activeTool) {
       <nav class="fd-nav" aria-label="Primary">
         ${navItem("/", "Tools")}
         ${navItem("/pricing/", "Pricing")}
+        ${navItem("/waitlist/", "Waitlist")}
         ${navItem("/about/", "About")}
         ${navItem("/contact/", "Contact")}
       </nav>
@@ -624,6 +628,7 @@ function buildFooter() {
             <li><a href="/guides/">Guides &amp; Playbooks</a></li>
             <li><a href="/extensions/forgedesk-env-json-guard/">VS Code Extension</a></li>
             <li><a href="/pricing/">Pricing &amp; Pro Kits</a></li>
+            <li><a href="/waitlist/">Pro Kits Waitlist &amp; Free PDFs</a></li>
             <li><a href="/about/">About ForgeDesk</a></li>
             <li><a href="/privacy/">Privacy Policy</a></li>
             <li><a href="/terms/">Terms of Service</a></li>

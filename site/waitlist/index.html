@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pro Kits Waitlist — Get Notified When Checkout Opens — ForgeDesk</title>
+  <meta name="description" content="Checkout for ForgeDesk Pro Kits is activating soon. Join the waitlist for the kit you want, download two free one-page PDFs right now, and get one email when checkout opens. No payment details collected." />
+  <link rel="canonical" href="https://forgedesk-7pd.pages.dev/waitlist/" />
+  <meta property="og:title" content="Pro Kits Waitlist — ForgeDesk" />
+  <meta property="og:description" content="Join the waitlist for ForgeDesk Pro Kits and get notified once when checkout opens. Two free one-page PDFs available now." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://forgedesk-7pd.pages.dev/waitlist/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+  <div id="fd-header-slot"></div>
+  <main class="fd-container" style="padding:40px 20px 64px">
+    <section class="fd-enter" style="max-width:780px;margin-bottom:26px">
+      <span class="fd-badge fd-badge-accent">Waitlist Open · Checkout Activating Soon</span>
+      <h1 style="font-size:clamp(28px,4vw,42px);letter-spacing:-0.035em;margin:12px 0 10px">Get notified the moment Pro Kits checkout opens.</h1>
+      <p class="fd-muted" style="font-size:15.5px;margin:0">Checkout for our downloadable Pro Kits is not live yet — we are finishing payment verification. Pick the kit you want and leave your details below; we will email you once when checkout opens. No payment details are collected here, and all 22 browser tools stay free in the meantime.</p>
+      <div class="fd-row fd-mt-16">
+        <a class="fd-btn fd-btn-primary" href="#waitlistForm">Join the Waitlist</a>
+        <a class="fd-btn" href="#free-downloads">Download 2 Free PDFs</a>
+        <a class="fd-btn" href="/pricing/">Compare All Kits</a>
+      </div>
+    </section>
+
+    <section class="fd-split" aria-label="Waitlist signup">
+      <form id="wlForm" class="fd-panel fd-panel-pad" novalidate>
+        <div class="fd-row-between" style="margin-bottom:10px">
+          <div>
+            <h2 style="margin:0;font-size:20px;letter-spacing:-0.02em">Join the waitlist</h2>
+            <p class="fd-small fd-muted" style="margin:4px 0 0">Honest, no-backend signup: this page builds an email in your own mail app. Nothing is stored on this website.</p>
+          </div>
+          <span class="fd-badge fd-badge-success">No spam · One email</span>
+        </div>
+
+        <div>
+          <label class="fd-label" for="wlKit">Kit you are interested in</label>
+          <select id="wlKit" name="kit" class="fd-select">
+            <option value="all">Not sure yet — notify me about all kits</option>
+            <option value="freelance-client-ops-kit">Freelance Client Ops Kit — $12</option>
+            <option value="indie-dev-toolkit">Indie Dev CLI &amp; Cheat-Sheet Toolkit — $11</option>
+            <option value="multi-currency-finance-bundle">Multi-Currency Finance Bundle — $19</option>
+            <option value="study-focus-planner-pack">Study &amp; Focus Planner Pack — $9</option>
+            <option value="client-contract-proposal-pack">Client Contract &amp; Proposal Pack — $19</option>
+          </select>
+        </div>
+
+        <div class="fd-form-grid fd-mt-12" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+          <div>
+            <label class="fd-label" for="wlName">Your name</label>
+            <input id="wlName" name="name" class="fd-input" type="text" autocomplete="name" placeholder="e.g. Alex" required />
+          </div>
+          <div>
+            <label class="fd-label" for="wlEmail">Your email</label>
+            <input id="wlEmail" name="email" class="fd-input" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required />
+          </div>
+        </div>
+
+        <div class="fd-mt-12">
+          <label class="fd-label" for="wlNotes">What are you trying to get done? <span class="fd-muted" style="font-weight:500">(optional)</span></label>
+          <textarea id="wlNotes" name="notes" class="fd-textarea" rows="3" placeholder="e.g. I invoice three clients a month and track GST in a spreadsheet."></textarea>
+        </div>
+
+        <label class="fd-check fd-mt-12" for="wlConsent" style="align-items:flex-start;line-height:1.5">
+          <input type="checkbox" id="wlConsent" name="consent" required style="margin-top:2px" />
+          <span>I agree to be contacted once at the email above when checkout opens for this kit. I understand this site stores no form data; my message is sent from my own email app.</span>
+        </label>
+
+        <div class="fd-row fd-mt-16">
+          <button type="submit" class="fd-btn fd-btn-primary fd-btn-lg" id="wlSubmit">Open Email App &amp; Send Request</button>
+          <button type="button" class="fd-btn" id="wlCopyBtn">Copy Support Email</button>
+        </div>
+
+        <div id="wlStatus" class="fd-status fd-mt-12" role="status" aria-live="polite">Add your name, email, and tick the consent box to build your waitlist email.</div>
+
+        <p class="fd-small fd-muted fd-mt-8" style="margin-bottom:0">Email app did not open? <a id="wlMailtoLink" href="mailto:forgedeskops.hq@gmail.com">Use this direct email link</a> or write to <strong>forgedeskops.hq@gmail.com</strong> with the kit name in the subject.</p>
+      </form>
+
+      <aside class="fd-panel fd-panel-pad" id="wlSummary" aria-live="polite">
+        <span class="fd-badge fd-badge-accent" id="wlKitBadge">Kit preview</span>
+        <h2 id="wlKitName" style="margin:12px 0 4px;font-size:21px;letter-spacing:-0.02em">All 5 ForgeDesk Pro Kits</h2>
+        <div class="tabular" id="wlKitPrice" style="font-size:30px;font-weight:700;letter-spacing:-0.03em">$9–$19 <span class="fd-small fd-muted" style="font-weight:500">one-time when checkout opens</span></div>
+        <p id="wlKitTagline" class="fd-muted fd-small" style="margin:8px 0 0">Choose a specific kit above for a preview, or join once and we will email you when any kit goes live.</p>
+        <ul id="wlKitBullets" style="margin:12px 0 0;padding-left:18px;font-size:13.5px;color:var(--text-secondary);line-height:1.75">
+          <li>Freelance Client Ops Kit — $12 (Excel tracker, invoice, onboarding checklist)</li>
+          <li>Indie Dev CLI &amp; Cheat-Sheet Toolkit — $11 (4 scripts + 5-page PDF)</li>
+          <li>Multi-Currency Finance Bundle — $19 (7-sheet FX/P&amp;L workbook)</li>
+          <li>Study &amp; Focus Planner Pack — $9 (8-page planner + Excel tracker)</li>
+          <li>Client Contract &amp; Proposal Pack — $19 (contracts + clause library)</li>
+        </ul>
+        <div class="fd-status warn fd-mt-16" style="margin-bottom:0">
+          <span><strong>Checkout is not open yet.</strong> Joining the waitlist costs nothing, collects no payment details, and does not create an order or lock a price. Every kit remains covered by the <a href="/refunds/">14-day refund policy</a> once live.</span>
+        </div>
+      </aside>
+    </section>
+
+    <section class="fd-mt-24" aria-label="How waitlist mode works">
+      <h2 style="font-size:20px;letter-spacing:-0.025em;margin:0 0 12px">How this waitlist works</h2>
+      <div class="fd-tool-grid">
+        <article class="fd-panel fd-panel-pad">
+          <span class="fd-badge" style="margin-bottom:8px">Step 1</span>
+          <h3 style="margin:0 0 4px;font-size:15px">Pick a kit and enter your details</h3>
+          <p class="fd-muted fd-small" style="margin:0">Choose the kit you want or select all kits. Your name and email are only used inside the message your mail app sends.</p>
+        </article>
+        <article class="fd-panel fd-panel-pad">
+          <span class="fd-badge" style="margin-bottom:8px">Step 2</span>
+          <h3 style="margin:0 0 4px;font-size:15px">Send the pre-filled email</h3>
+          <p class="fd-muted fd-small" style="margin:0">Clicking the button opens your own email app with a ready-to-send message to forgedeskops.hq@gmail.com. You press Send.</p>
+        </article>
+        <article class="fd-panel fd-panel-pad">
+          <span class="fd-badge" style="margin-bottom:8px">Step 3</span>
+          <h3 style="margin:0 0 4px;font-size:15px">Get one email when checkout opens</h3>
+          <p class="fd-muted fd-small" style="margin:0">When payment verification is complete we will send one email with the live checkout link. No payment details are requested before then.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="free-downloads" class="fd-mt-24">
+      <div class="fd-row-between fd-mb-12">
+        <div style="max-width:680px">
+          <span class="fd-badge fd-badge-success">Free right now · No email required</span>
+          <h2 style="margin:10px 0 4px;font-size:20px;letter-spacing:-0.025em">Two printable one-page PDFs while checkout activates</h2>
+          <p class="fd-muted fd-small" style="margin:0">Download directly — no signup, no email gate, no watermark.</p>
+        </div>
+      </div>
+      <div class="fd-split-even">
+        <article class="fd-panel fd-panel-pad" style="display:flex;flex-direction:column;gap:10px">
+          <span class="fd-badge" style="align-self:flex-start">Freelancers · 1 page · A4</span>
+          <h3 style="margin:0;font-size:17px;letter-spacing:-0.02em">Proposal-to-Paid Client Checklist</h3>
+          <p class="fd-muted fd-small" style="margin:0">27 checkpoints across 7 phases: qualify, scope and price, write the proposal, contract before kickoff, deposit, deliver and document, invoice and collect.</p>
+          <div class="fd-row" style="margin-top:auto">
+            <a class="fd-btn fd-btn-primary" href="/downloads/ForgeDesk_Proposal_to_Paid_Checklist.pdf" download>Download PDF</a>
+            <a class="fd-btn" href="/guides/freelance-proposal-to-paid-checklist/">Read the guide</a>
+          </div>
+        </article>
+        <article class="fd-panel fd-panel-pad" style="display:flex;flex-direction:column;gap:10px">
+          <span class="fd-badge" style="align-self:flex-start">Students · 1 page · A4</span>
+          <h3 style="margin:0;font-size:17px;letter-spacing:-0.02em">Weekly Study Timetable &amp; Review Tracker</h3>
+          <p class="fd-muted fd-small" style="margin:0">A 7-day planner with two 25-minute focus blocks per day, a +1 / +3 / +7 / +14 spaced-review queue, daily focus rules, an end-of-week review and a notes panel.</p>
+          <div class="fd-row" style="margin-top:auto">
+            <a class="fd-btn fd-btn-primary" href="/downloads/ForgeDesk_Weekly_Study_Timetable.pdf" download>Download PDF</a>
+            <a class="fd-btn" href="/guides/study-spaced-repetition-schedule/">Read the guide</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="fd-mt-24">
+      <div class="fd-pro-banner">
+        <div>
+          <span class="fd-badge fd-badge-accent" style="margin-bottom:8px">While you wait</span>
+          <h3>All 22 browser tools are free right now</h3>
+          <p>No login, no uploads, no usage caps. Try the Proposal &amp; Contract Studio, Freelance Rate Calculator, Invoice Studio, Study Timetable, Flashcard Studio and more.</p>
+        </div>
+        <div class="fd-row">
+          <a class="fd-btn fd-btn-primary" href="/">Open Free Tools</a>
+          <a class="fd-btn" href="/pricing/">View All Kits</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="fd-mt-24">
+      <h2 style="font-size:20px;letter-spacing:-0.025em;margin:0 0 12px">Waitlist questions</h2>
+      <div class="fd-faq">
+        <details>
+          <summary>Is checkout open right now? <span class="fd-faq-chev"></span></summary>
+          <div>No. Checkout for the downloadable Pro Kits is not live yet while we finish payment verification. Every browser tool is already free and usable. Join the waitlist and we will email you once when checkout opens.</div>
+        </details>
+        <details>
+          <summary>Do you store my email on this website? <span class="fd-faq-chev"></span></summary>
+          <div>No. This site is fully static and has no waitlist database. The form builds an email inside your own mail app addressed to forgedeskops.hq@gmail.com and you press Send. Nothing is submitted to or stored by this page. See our <a href="/privacy/">Privacy Policy</a>.</div>
+        </details>
+        <details>
+          <summary>Does joining the waitlist create an order or lock in a price? <span class="fd-faq-chev"></span></summary>
+          <div>No. It is only an interest notification. No payment details are requested and no order is created. When checkout opens you will receive the live link and can decide then.</div>
+        </details>
+        <details>
+          <summary>When will checkout open? <span class="fd-faq-chev"></span></summary>
+          <div>As soon as payment verification is complete. We will not guess a date; waitlist members hear first, and every kit stays covered by the <a href="/refunds/">14-day refund policy</a> once live.</div>
+        </details>
+      </div>
+    </section>
+  </main>
+  <div id="fd-footer-slot"></div>
+  <script type="module">
+    import { initShell } from "/assets/shell.js";
+    import { icon } from "/assets/icons.js";
+
+    const shell = initShell();
+    document.querySelectorAll(".fd-faq-chev").forEach((el) => (el.innerHTML = icon("chevronDown", "fd-icon-chevron fd-icon-sm")));
+
+    const SUPPORT_EMAIL = "forgedeskops.hq@gmail.com";
+    const KITS = {
+      "freelance-client-ops-kit": {
+        badge: "Freelance · Client Ops",
+        name: "Freelance Client Ops Kit",
+        price: "$12",
+        tagline: "For solo freelancers managing invoices, expenses, tax reserves and onboarding.",
+        bullets: [
+          "5-sheet Excel tracker with 260+ formulas and charts",
+          "2-page printable A4 invoice + follow-up scripts",
+          "3-page client onboarding checklist PDF",
+          "Personal commercial-use license",
+        ],
+      },
+      "indie-dev-toolkit": {
+        badge: "Developer Pack",
+        name: "Indie Dev CLI & Cheat-Sheet Toolkit",
+        price: "$11",
+        tagline: "Offline CLI utilities and printable engineering references for fast terminal workflows.",
+        bullets: [
+          "4 zero-dependency Python CLI scripts",
+          "Automated smoke tests and sample data",
+          "5-page A4 Regex / HTTP / Git / SQL / CSS PDF",
+          "Free updates within v1.x",
+        ],
+      },
+      "multi-currency-finance-bundle": {
+        badge: "Flagship · Finance",
+        name: "Multi-Currency Finance Bundle",
+        price: "$19",
+        tagline: "7-sheet Excel workbook with FX/P&L/cashflow formulas, scenario forecasts and native charts.",
+        bullets: [
+          "786 FX, P&L and cashflow formulas",
+          "Scenario forecasts and native Excel charts",
+          "3-page quick-start PDF",
+          "Pairs with the free Loan/EMI and GST/VAT browser tools",
+        ],
+      },
+      "study-focus-planner-pack": {
+        badge: "Study System",
+        name: "Study & Focus Planner Pack",
+        price: "$9",
+        tagline: "A printable A4 planner plus a live Excel tracker for active recall and exam sprints.",
+        bullets: [
+          "8-page A4 planner PDF (weekly grid, daily plan, recall log, exam sprint)",
+          "6-sheet Excel tracker with 531 formulas and 2 charts",
+          "Spaced review +1 / +3 / +7 / +14-day tracker",
+          "Reusable every term · personal-use license",
+        ],
+      },
+      "client-contract-proposal-pack": {
+        badge: "Client Ops",
+        name: "Client Contract & Proposal Pack",
+        price: "$19",
+        tagline: "Plain-English contracts, an 18-clause risk-rated library and a 6-sheet proposal workbook.",
+        bullets: [
+          "5 contract templates PDF (web, brand, SEO, consulting, video)",
+          "18-clause library with risk ratings",
+          "6-sheet Excel workbook: pricing, milestones, clauses, QA, change orders",
+          "7 editable Markdown templates included",
+        ],
+      },
+    };
+    const ALL_KIT = {
+      badge: "Kit preview",
+      name: "All 5 ForgeDesk Pro Kits",
+      price: "$9–$19",
+      tagline: "Choose a specific kit above for a preview, or join once and we will email you when any kit goes live.",
+      bullets: [
+        "Freelance Client Ops Kit — $12 (Excel tracker, invoice, onboarding checklist)",
+        "Indie Dev CLI & Cheat-Sheet Toolkit — $11 (4 scripts + 5-page PDF)",
+        "Multi-Currency Finance Bundle — $19 (7-sheet FX/P&L workbook)",
+        "Study & Focus Planner Pack — $9 (8-page planner + Excel tracker)",
+        "Client Contract & Proposal Pack — $19 (contracts + clause library)",
+      ],
+    };
+
+    const form = document.getElementById("wlForm");
+    const kitSelect = document.getElementById("wlKit");
+    const nameInput = document.getElementById("wlName");
+    const emailInput = document.getElementById("wlEmail");
+    const notesInput = document.getElementById("wlNotes");
+    const consentInput = document.getElementById("wlConsent");
+    const statusEl = document.getElementById("wlStatus");
+    const mailtoLink = document.getElementById("wlMailtoLink");
+    const copyBtn = document.getElementById("wlCopyBtn");
+
+    const badgeEl = document.getElementById("wlKitBadge");
+    const nameEl = document.getElementById("wlKitName");
+    const priceEl = document.getElementById("wlKitPrice");
+    const taglineEl = document.getElementById("wlKitTagline");
+    const bulletsEl = document.getElementById("wlKitBullets");
+
+    const params = new URLSearchParams(location.search);
+    const wantedKit = params.get("kit");
+    if (wantedKit && Object.prototype.hasOwnProperty.call(KITS, wantedKit)) {
+      kitSelect.value = wantedKit;
+    }
+
+    function renderSummary() {
+      const kit = KITS[kitSelect.value] || ALL_KIT;
+      badgeEl.textContent = kit.badge;
+      nameEl.textContent = kit.name;
+      priceEl.innerHTML = `${kit.price} <span class="fd-small fd-muted" style="font-weight:500">one-time when checkout opens</span>`;
+      taglineEl.textContent = kit.tagline;
+      bulletsEl.innerHTML = kit.bullets.map((b) => `<li>${b.replaceAll("&", "&amp;").replaceAll("<", "&lt;")}</li>`).join("");
+    }
+
+    function kitLabel() {
+      const kit = KITS[kitSelect.value];
+      return kit ? `${kit.name} (${kit.price})` : "All ForgeDesk Pro Kits";
+    }
+
+    function buildMailto() {
+      const kit = KITS[kitSelect.value];
+      const subject = `Waitlist: ${kit ? kit.name : "All ForgeDesk Pro Kits"} — ForgeDesk`;
+      const lines = [
+        "Hi ForgeDesk team,",
+        "",
+        `Please add me to the waitlist for: ${kitLabel()}`,
+        "",
+        `Name: ${nameInput.value.trim()}`,
+        `Email: ${emailInput.value.trim()}`,
+      ];
+      const notes = notesInput.value.trim();
+      if (notes) lines.push(`What I am working on: ${notes}`);
+      lines.push("", "I understand checkout is not open yet and this is a notification request, not an order.", "", "Thanks!");
+      return `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join("\n"))}`;
+    }
+
+    const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    kitSelect.addEventListener("change", renderSummary);
+    renderSummary();
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = nameInput.value.trim();
+      const email = emailInput.value.trim();
+      const missing = [];
+      if (!name) missing.push("enter your name");
+      if (!emailRe.test(email)) missing.push("enter a valid email address");
+      if (!consentInput.checked) missing.push("tick the consent box");
+      if (missing.length) {
+        statusEl.className = "fd-status err fd-mt-12";
+        statusEl.textContent = `Please ${missing.join(", ")} before sending.`;
+        mailtoLink.href = `mailto:${SUPPORT_EMAIL}`;
+        return;
+      }
+      const url = buildMailto();
+      mailtoLink.href = url;
+      statusEl.className = "fd-status ok fd-mt-12";
+      statusEl.textContent = `Ready — your email app should open with a pre-filled waitlist request for ${kitLabel()}. If nothing opened, use the direct email link below.`;
+      const opener = document.createElement("a");
+      opener.href = url;
+      opener.style.display = "none";
+      document.body.appendChild(opener);
+      opener.click();
+      opener.remove();
+    });
+
+    copyBtn.addEventListener("click", () => shell.copyText(SUPPORT_EMAIL, "Support email copied"));
+  </script>
+</body>
+</html>
