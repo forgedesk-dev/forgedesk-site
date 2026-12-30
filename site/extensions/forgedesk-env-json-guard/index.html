@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ForgeDesk Env &amp; JSON Guard — Free VS Code Extension</title>
+  <meta name="description" content="Free zero-dependency VS Code extension by ForgeDesk: validate .env files, check JSON syntax and duplicate keys, and convert CSV to Markdown tables. Direct VSIX download from GitHub Releases." />
+  <link rel="canonical" href="https://forgedesk-7pd.pages.dev/extensions/forgedesk-env-json-guard/" />
+  <meta property="og:title" content="ForgeDesk Env &amp; JSON Guard — Free VS Code Extension" />
+  <meta property="og:description" content="Zero-dependency .env validator, JSON syntax &amp; duplicate-key checker, and CSV-to-Markdown converter for VS Code. Free direct VSIX download." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://forgedesk-7pd.pages.dev/extensions/forgedesk-env-json-guard/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "ForgeDesk Env & JSON Guard",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Visual Studio Code 1.85+",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "downloadUrl": "https://github.com/forgedesk-dev/forgedesk-env-json-guard/releases/download/v0.1.0/forgedesk-env-json-guard-0.1.0.vsix",
+    "url": "https://forgedesk-7pd.pages.dev/extensions/forgedesk-env-json-guard/",
+    "author": { "@type": "Organization", "name": "ForgeDesk", "url": "https://forgedesk-7pd.pages.dev/" }
+  }
+  </script>
+  <style>
+    .ext-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .ext-card { padding: 16px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
+    .ext-card h3 { margin: 0 0 6px; font-size: 15px; letter-spacing: -0.02em; }
+    .ext-card p { margin: 0; color: var(--text-muted); font-size: 13px; line-height: 1.6; }
+    .ext-step { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .ext-step:last-child { border-bottom: 0; }
+    .ext-num { width: 26px; height: 26px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12.5px; flex-shrink: 0; }
+    .ext-code { font-family: var(--font-mono); font-size: 12.5px; background: var(--surface-code); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 2px 6px; }
+  </style>
+</head>
+<body>
+  <div id="fd-header-slot"></div>
+  <main class="fd-container fd-wb-main">
+    <section class="fd-tool-hero fd-enter">
+      <div class="fd-tool-hero-top">
+        <div>
+          <div class="fd-tool-title-row">
+            <span class="fd-tool-icon-tile" id="heroIcon"></span>
+            <h1>ForgeDesk Env &amp; JSON Guard</h1>
+          </div>
+          <p class="fd-tool-sub">A free, zero-dependency VS Code extension that catches broken <span class="mono">.env</span> files and duplicate JSON keys before they reach production — plus a one-command CSV-to-Markdown table converter. No telemetry, no network calls, no account.</p>
+        </div>
+        <div class="fd-row">
+          <a class="fd-btn fd-btn-primary" href="https://github.com/forgedesk-dev/forgedesk-env-json-guard/releases/download/v0.1.0/forgedesk-env-json-guard-0.1.0.vsix" rel="noopener">Download VSIX (v0.1.0)</a>
+          <a class="fd-btn" href="https://github.com/forgedesk-dev/forgedesk-env-json-guard" rel="noopener">View Source on GitHub</a>
+        </div>
+      </div>
+      <div class="fd-tool-meta-bar">
+        <span class="fd-badge fd-badge-success"><span class="fd-pulse-dot"></span> Free &amp; Open Source (MIT)</span>
+        <span class="fd-badge">7/7 Automated Tests Passing</span>
+        <span class="fd-badge">VS Code 1.85+</span>
+        <span class="fd-small fd-muted">Version 0.1.0 · 11 KB VSIX</span>
+      </div>
+    </section>
+
+    <div class="fd-split-wide fd-enter fd-enter-d1">
+      <section class="fd-panel">
+        <div class="fd-panel-header">
+          <span class="fd-panel-title">What It Does</span>
+          <span class="fd-badge">Zero Dependencies</span>
+        </div>
+        <div class="fd-panel-pad fd-stack">
+          <div class="ext-grid">
+            <div class="ext-card">
+              <h3>Validate .env files</h3>
+              <p>Catches duplicate keys, unquoted spaces, empty values, placeholder secrets, risky credential prefixes and mismatched keys against <span class="mono">.env.example</span>.</p>
+            </div>
+            <div class="ext-card">
+              <h3>JSON syntax &amp; duplicates</h3>
+              <p>Reports exact syntax errors and duplicate object keys with line and column numbers, then formats valid JSON in one command.</p>
+            </div>
+            <div class="ext-card">
+              <h3>CSV → Markdown table</h3>
+              <p>Turns the current CSV/TSV editor into a clean GitHub-Flavored Markdown table with correct quoting and escaped pipes.</p>
+            </div>
+            <div class="ext-card">
+              <h3>Private by design</h3>
+              <p>Runs entirely inside VS Code with plain JavaScript. No telemetry, no uploads, no external services, no configuration required.</p>
+            </div>
+          </div>
+          <div class="fd-status ok">
+            <span><strong>Commands included:</strong> <span class="ext-code">ForgeDesk: Validate .env File</span> · <span class="ext-code">ForgeDesk: Format &amp; Check JSON</span> · <span class="ext-code">ForgeDesk: CSV to Markdown Table</span></span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="fd-panel">
+        <div class="fd-panel-header">
+          <span class="fd-panel-title">Install in VS Code</span>
+          <span class="fd-badge fd-badge-accent">2 Minutes</span>
+        </div>
+        <div class="fd-panel-pad">
+          <div class="ext-step"><span class="ext-num">1</span><div><strong>Download the VSIX</strong><p class="fd-muted fd-small" style="margin:4px 0 0">Click “Download VSIX (v0.1.0)” above or grab it from the <a href="https://github.com/forgedesk-dev/forgedesk-env-json-guard/releases/tag/v0.1.0" rel="noopener">GitHub Release</a>.</p></div></div>
+          <div class="ext-step"><span class="ext-num">2</span><div><strong>Open Extensions in VS Code</strong><p class="fd-muted fd-small" style="margin:4px 0 0">Press <span class="ext-code">Ctrl+Shift+X</span>, click the <span class="ext-code">…</span> menu at the top of the Extensions view, and choose <strong>Install from VSIX…</strong>.</p></div></div>
+          <div class="ext-step"><span class="ext-num">3</span><div><strong>Select the downloaded file</strong><p class="fd-muted fd-small" style="margin:4px 0 0">Pick <span class="ext-code">forgedesk-env-json-guard-0.1.0.vsix</span>. Reload if prompted.</p></div></div>
+          <div class="ext-step"><span class="ext-num">4</span><div><strong>Run a command</strong><p class="fd-muted fd-small" style="margin:4px 0 0">Open the Command Palette (<span class="ext-code">Ctrl+Shift+P</span>) and type <strong>ForgeDesk</strong> to run any of the three commands.</p></div></div>
+          <div class="fd-mt-16">
+            <a class="fd-btn fd-btn-primary" style="width:100%;justify-content:center" href="https://github.com/forgedesk-dev/forgedesk-env-json-guard/releases/download/v0.1.0/forgedesk-env-json-guard-0.1.0.vsix" rel="noopener">Download VSIX v0.1.0</a>
+            <p class="fd-small fd-muted" style="margin:10px 0 0">Also available as source on <a href="https://github.com/forgedesk-dev/forgedesk-env-json-guard" rel="noopener">GitHub</a>. Open VSX listing is pending namespace verification; the GitHub Release VSIX is the direct install path today.</p>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <section class="fd-container" style="padding-top:32px">
+      <div class="fd-panel fd-panel-pad">
+        <h2 style="font-size:19px;letter-spacing:-0.025em;margin:0 0 10px">More free open-source tools by ForgeDesk</h2>
+        <div class="fd-related-grid">
+          <a class="fd-related-card fd-spotlight" href="https://github.com/forgedesk-dev/csv-to-md-cli" rel="noopener"><strong style="font-size:14px">csv-to-md-cli</strong><p>Zero-dependency Node.js CLI: CSV/TSV to clean GitHub-Flavored Markdown tables.</p></a>
+          <a class="fd-related-card fd-spotlight" href="https://github.com/forgedesk-dev/env-guard-cli" rel="noopener"><strong style="font-size:14px">env-guard-cli</strong><p>Zero-dependency Python CLI linter for .env files with CI-friendly exit codes.</p></a>
+          <a class="fd-related-card fd-spotlight" href="/tools/json-formatter/"><strong style="font-size:14px">JSON / TS Studio</strong><p>Free browser JSON formatter, tree explorer, JSONPath, diff and TypeScript/Zod generator.</p></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="fd-container" style="padding-top:32px">
+      <div id="fd-related-slot"></div>
+    </section>
+  </main>
+  <div id="fd-footer-slot"></div>
+  <script type="module">
+    import { initShell } from "/assets/shell.js";
+    import { icon } from "/assets/icons.js";
+    initShell();
+    document.getElementById("heroIcon").innerHTML = icon("layers", "fd-icon-lg");
+  </script>
+</body>
+</html>

@@ -622,6 +622,7 @@ function buildFooter() {
           <h4>Company &amp; Legal</h4>
           <ul>
             <li><a href="/guides/">Guides &amp; Playbooks</a></li>
+            <li><a href="/extensions/forgedesk-env-json-guard/">VS Code Extension</a></li>
             <li><a href="/pricing/">Pricing &amp; Pro Kits</a></li>
             <li><a href="/about/">About ForgeDesk</a></li>
             <li><a href="/privacy/">Privacy Policy</a></li>
