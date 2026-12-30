@@ -78,7 +78,7 @@ test('CLI reads file input and writes to output file', () => {
 test('CLI handles --help, --version, and invalid flags cleanly', () => {
   const helpProc = spawnSync(process.execPath, [CLI_PATH, '--help'], { encoding: 'utf8' });
   assert.equal(helpProc.status, 0);
-  assert.match(helpProc.stdout, /forgedesk\.pages\.dev/);
+  assert.match(helpProc.stdout, /forgedesk-7pd\.pages\.dev/);
 
   const verProc = spawnSync(process.execPath, [CLI_PATH, '--version'], { encoding: 'utf8' });
   assert.equal(verProc.status, 0);
