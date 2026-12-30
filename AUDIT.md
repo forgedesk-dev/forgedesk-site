@@ -108,6 +108,27 @@
 2. **CSS Clamp x-axis ticks crowded:** `[320, 640, 768, 1024, 1280, 1920]` bunched 768/1024 → evenly spaced `[320, 640, 960, 1280, 1600, 1920]`; SVG `viewBox` synced to `0 0 640 272`.
 3. **Freelance mobile expense labels truncated:** single-row 4-column grid cut every expense label (`Software, Clou…`) → `≤560px` two-row grid (`label label remove` / `amount cycle cycle`); verified all 5 labels fit at full width (`296px` content, no page overflow).
 
+---
+
+## Wave 2 Quality & Polish Log (2026-12-30, commit `be17357`)
+
+**Scope shipped:** +10 browser workbenches (22 total), +2 product kits (5 total), +6 SEO guides and guides hub (36 routes total), rebuilt pricing page, updated hub/footer counts, catalog + sitemap integration.
+
+### Verification Results
+- **Unit tests:** 14 suites passed (4 existing group suites + 10 new per-tool suites: Proposal 32, Image Compressor 52, Diff 45, Cron 50, Loan/EMI 35, Tax Reverse 22, Favicon 34, QR 72, CSS Motion 50, Flashcards 64).
+- **Full `qa_check.py`:** 36 routes × 2 viewports (`1440×900`, `390×844`), E2E **68/68 passed**, 0 errors, 0 warnings, 0 console/page/network errors, 0 horizontal overflow, 0 unlabeled inputs.
+- **Rendered-pixel contrast audit:** 0 WCAG AA violations across all 36 routes in both light and dark themes.
+- **QR scannability:** OpenCV `QRCodeDetector` decoded exported PNGs to the exact URL and Wi-Fi payload strings.
+- **Products:** ZIP CRC verified, manifest SHA-256 hashes matched, PDFs valid multi-page `%PDF-`, XLSX formulas/charts verified (Study Pack 531 formulas + 2 charts; Contract Pack 49 formulas, 5 contracts, 18 clauses, 7 editable Markdown files).
+
+### Polish Passes Applied During Wave 2
+1. **Proposal & Contract Studio:** dynamic preview density, milestone validation warning placement, multi-page PDF pagination and signature-block spacing.
+2. **Image Compressor:** hydrated empty-state icon, mobile Side-by-Side card clipping, honest PNG "scaled to" copy.
+3. **Favicon Studio:** mobile sizes table converted to stacked cards, fit/symbol/display select truncation, background label wrapping.
+4. **Loan / EMI Studio:** PDF schedule column spacing, preset grid orphan span, fee-note copy, PDF angle-bracket neutralization.
+5. **Flashcard Studio:** all 64 tests pass including DOM-wiring id coverage; mobile study card and tab layout verified.
+6. **Site-level integration polish:** dynamic tool counts in shell/home, guides strip on home, footer Guides link, rebuilt 5-kit pricing page with honest checkout CTAs, sitemap includes all 36 routes, `qa_check.py` now runs all 14 active suites and prints ASCII-safe JSON.
+
 ### Remaining Trade-offs / Known Limits
 - **Checkout links pending (T020 `blocked_auth`):** product CTAs are honest "Store Checkout Opening Soon — Get Notified" / email paths until payout KYC is approved and live checkout URLs are wired. No fake checkout buttons.
 - **Web fonts:** Inter / JetBrains Mono load from Google Fonts with system fallbacks (`Segoe UI`, `Consolas`); offline rendering remains fully usable.
