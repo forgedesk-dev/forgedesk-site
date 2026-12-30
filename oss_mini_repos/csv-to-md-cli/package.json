@@ -7,7 +7,7 @@
   "bin": {
     "csv-to-md": "./cli.mjs"
   },
-  "homepage": "https://forgedesk.pages.dev",
+  "homepage": "https://forgedesk-7pd.pages.dev",
   "keywords": [
     "csv",
     "markdown",

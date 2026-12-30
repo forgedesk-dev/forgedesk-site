@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Zero-dependency CLI linter for .env files (CI-friendly exit codes).
 
-Built by ForgeDesk: https://forgedesk.pages.dev
+Built by ForgeDesk: https://forgedesk-7pd.pages.dev
 """
 
 from __future__ import annotations
@@ -270,7 +270,7 @@ def lint_env_text(
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="env-guard",
-        description="Zero-dependency linter for .env files (by ForgeDesk: https://forgedesk.pages.dev)",
+        description="Zero-dependency linter for .env files (by ForgeDesk: https://forgedesk-7pd.pages.dev)",
     )
     parser.add_argument(
         "files",

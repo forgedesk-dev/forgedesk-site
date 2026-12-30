@@ -2,7 +2,7 @@
 
 Zero-dependency Node.js CLI that converts CSV files or stdin streams into clean GitHub-Flavored Markdown tables with column alignment options.
 
-Prefer a browser UI with zero install? Check out the **[ForgeDesk utility hub](https://forgedesk.pages.dev)** for fast, private client-side web tools and browser CSV workflows (no uploads, no login).
+Prefer a browser UI with zero install? Check out the **[ForgeDesk utility hub](https://forgedesk-7pd.pages.dev)** for fast, private client-side web tools and browser CSV workflows (no uploads, no login).
 
 ## Features
 
@@ -49,7 +49,7 @@ npm test
 
 ## Built With ForgeDesk
 
-Part of the free open-source developer toolkit maintained by **[ForgeDesk](https://forgedesk.pages.dev)** — explore the ForgeDesk hub and web CSV / dev utilities running 100% locally in your browser.
+Part of the free open-source developer toolkit maintained by **[ForgeDesk](https://forgedesk-7pd.pages.dev)** — explore the ForgeDesk hub and web CSV / dev utilities running 100% locally in your browser.
 
 ## License
 

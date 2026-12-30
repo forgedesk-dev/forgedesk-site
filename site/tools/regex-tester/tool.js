@@ -18,7 +18,7 @@ export const COMMON_PATTERNS = [
     label: "URL (HTTP/HTTPS)",
     pattern: "https?:\\/\\/(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d{1,5})?(?:\\/[^\\s<>\"']*)?",
     flags: "gi",
-    sample: "Docs: https://forgedesk.pages.dev/tools/regex-tester/ and http://example.org:8080/api?v=2",
+    sample: "Docs: https://forgedesk-7pd.pages.dev/tools/regex-tester/ and http://example.org:8080/api?v=2",
     note: "Matches HTTP/HTTPS URLs with domain names.",
   },
   {

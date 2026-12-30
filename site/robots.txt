@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://forgedesk.pages.dev/sitemap.xml
+Sitemap: https://forgedesk-7pd.pages.dev/sitemap.xml

@@ -20,7 +20,7 @@ Options:
   -h, --help              Show this help text
   -v, --version           Show version number
 
-Web version & more free tools: https://forgedesk.pages.dev
+Web version & more free tools: https://forgedesk-7pd.pages.dev
 `;
 
 export function detectDelimiter(text) {

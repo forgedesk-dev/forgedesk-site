@@ -4,7 +4,7 @@ Zero-dependency Python CLI linter for `.env` files with CI-friendly exit codes.
 
 Catches duplicate keys, unquoted spaces, empty values, mismatched keys vs `.env.example`, risky placeholder secrets, and common credential prefixes — using only the Python standard library.
 
-Built by **[ForgeDesk](https://forgedesk.pages.dev)** — fast, private browser utilities for everyday dev & ops work.
+Built by **[ForgeDesk](https://forgedesk-7pd.pages.dev)** — fast, private browser utilities for everyday dev & ops work.
 
 ## Usage
 
@@ -54,7 +54,7 @@ python test_env_guard.py
 
 ## More Free Tools
 
-Visit **[forgedesk.pages.dev](https://forgedesk.pages.dev)** for fast, zero-login browser utilities (everything runs locally in your browser).
+Visit **[forgedesk.pages.dev](https://forgedesk-7pd.pages.dev)** for fast, zero-login browser utilities (everything runs locally in your browser).
 
 ## License
 

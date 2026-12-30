@@ -4,7 +4,7 @@ A free, lightweight, zero-dependency VS Code extension that catches common `.env
 
 No telemetry, no external runtime packages, no cloud uploads — everything runs locally in VS Code.
 
-Built by **[ForgeDesk](https://forgedesk.pages.dev)** — fast, private browser utilities for everyday dev & ops workflows.
+Built by **[ForgeDesk](https://forgedesk-7pd.pages.dev)** — fast, private browser utilities for everyday dev & ops workflows.
 
 ## Commands
 
@@ -38,7 +38,7 @@ npm test
 
 ## More Free Utilities
 
-Explore fast, zero-login browser tools at **[forgedesk.pages.dev](https://forgedesk.pages.dev)**.
+Explore fast, zero-login browser tools at **[forgedesk.pages.dev](https://forgedesk-7pd.pages.dev)**.
 
 ## License
 
