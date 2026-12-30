@@ -1,0 +1,1492 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Loan / EMI &amp; Prepayment Studio — Amortization, Charts &amp; PDF | ForgeDesk</title>
+  <meta name="description" content="Calculate loan EMIs, model extra monthly, recurring and one-time prepayments, compare baseline vs payoff savings, inspect year-by-year amortization schedules, and export real PDF, CSV and JSON reports — 100% in your browser." />
+  <link rel="canonical" href="https://forgedesk-7pd.pages.dev/tools/loan-emi-studio/" />
+  <meta property="og:title" content="Loan / EMI &amp; Prepayment Studio — Amortization, Charts &amp; PDF | ForgeDesk" />
+  <meta property="og:description" content="Exact reducing-balance EMI, processing fees, prepayment savings, year-by-year amortization schedules, interactive SVG charts, and real PDF/CSV/JSON exports. Zero login, zero uploads." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://forgedesk-7pd.pages.dev/tools/loan-emi-studio/" />
+  <meta property="og:site_name" content="ForgeDesk" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <style>
+    .le-grid { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr); gap: 18px; align-items: start; }
+    @media (max-width: 1060px) { .le-grid { grid-template-columns: minmax(0, 1fr); } }
+    .le-sec-title { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin: 0 0 10px; }
+    .le-sub-title { font-size: 12px; font-weight: 700; color: var(--text-secondary); letter-spacing: 0.01em; }
+    .le-divider { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
+    .le-help { margin: 10px 0 0; line-height: 1.5; }
+    .le-kbd-hint { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .le-kbd-sep { color: var(--border-strong); }
+    .le-hero-actions { align-self: flex-start; }
+    .le-error-box { margin-bottom: 14px; align-items: flex-start; }
+    .le-error-box ul { margin: 4px 0 0; padding-left: 18px; }
+    .le-error-box li { margin: 1px 0; }
+    .le-error-ic { display: inline-flex; margin-top: 2px; }
+
+    .le-preset-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 720px) { .le-preset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 720px) { .le-preset-grid .le-preset-btn:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+    .le-preset-btn {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
+      padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface-subtle); color: var(--text); font: inherit; cursor: pointer; text-align: left;
+      transition: border-color 0.14s ease, background 0.14s ease, transform 0.08s ease;
+    }
+    .le-preset-btn:hover { border-color: var(--border-strong); background: var(--surface-hover); }
+    .le-preset-btn:active { transform: scale(0.98); }
+    .le-preset-btn.is-active { border-color: var(--accent-border); background: var(--accent-soft); }
+    .le-preset-btn strong { font-size: 13px; font-weight: 600; }
+    .le-preset-btn span { font-size: 10.5px; color: var(--text-muted); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .le-preset-btn.is-active span { color: var(--accent); }
+    .le-preset-note { margin: 10px 0 0; }
+
+    .le-terms-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 600px) { .le-terms-grid { grid-template-columns: minmax(0, 1fr); } }
+    .le-slider-row { display: grid; grid-template-columns: minmax(0, 1fr) 92px; gap: 10px; align-items: center; }
+    .le-tenure-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+    .le-start-row { display: grid; grid-template-columns: minmax(0, 1fr) 88px; gap: 8px; align-items: center; }
+    .fd-tabs.le-mini-tabs { width: auto; flex-wrap: nowrap; overflow: visible; flex: 0 0 auto; }
+    .fd-tabs.le-mini-tabs .fd-tab { padding: 4px 10px; font-size: 12px; }
+    .le-recur-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 62px 92px; gap: 6px; align-items: center; }
+    @media (max-width: 420px) { .le-recur-row { grid-template-columns: minmax(0, 1fr) auto 54px 84px; } }
+
+    .le-ot-head {
+      display: grid; grid-template-columns: 76px minmax(0, 1fr) 30px; gap: 8px;
+      font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;
+      color: var(--text-muted); margin-bottom: 5px; padding: 0 2px;
+    }
+    .le-ot-list { display: flex; flex-direction: column; gap: 7px; }
+    .le-ot-row { display: grid; grid-template-columns: 76px minmax(0, 1fr) 30px; gap: 8px; align-items: center; }
+    .le-ot-empty { padding: 10px 12px; border: 1px dashed var(--border-strong); border-radius: 8px; background: var(--surface-subtle); line-height: 1.5; }
+    .le-rm-btn {
+      display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 7px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    }
+    .le-rm-btn:hover { color: var(--danger); background: var(--danger-soft); border-color: var(--danger-border); }
+
+    .le-sticky { position: sticky; top: calc(var(--header-h) + 14px); }
+    @media (max-width: 1060px) { .le-sticky { position: static; } }
+    #resultsPanel .le-hero-kpi, #resultsPanel .le-kpi-grid, #resultsPanel .le-chart-box { transition: opacity 0.16s ease; }
+    #resultsPanel.is-stale .le-hero-kpi, #resultsPanel.is-stale .le-kpi-grid, #resultsPanel.is-stale .le-chart-box { opacity: 0.5; }
+    .le-hero-kpi {
+      padding: 16px 18px; border-radius: var(--r-sm); background: var(--accent-soft);
+      border: 1px solid var(--accent-border); display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .le-kpi-label { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+    .le-hero-emi { font-size: clamp(26px, 3.4vw, 34px); font-weight: 800; letter-spacing: -0.035em; color: var(--accent); line-height: 1.1; margin: 2px 0; }
+    .le-hero-side { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+    @media (max-width: 420px) { .le-hero-side { align-items: flex-start; } }
+    .le-kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .le-kpi-grid .fd-stat { padding: 10px 12px; min-width: 0; }
+    .le-kpi-grid .fd-stat-value { font-size: 17px; overflow-wrap: anywhere; }
+    .le-stat-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; line-height: 1.35; overflow-wrap: anywhere; }
+    .le-val-good { color: var(--success) !important; }
+    .le-fee-note { margin: 0; font-size: 11.5px; color: var(--text-muted); line-height: 1.5; padding: 8px 10px; border-radius: 7px; background: var(--surface-subtle); border: 1px solid var(--border); }
+    .le-fee-note strong { color: var(--text-secondary); }
+
+    .le-chart-box { padding: 14px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-subtle); }
+    .le-donut-wrap { max-width: 264px; margin: 0 auto; }
+    .le-chart-wrap { width: 100%; }
+    .le-chart-svg { width: 100%; height: auto; display: block; color: var(--text); }
+    .le-balance-svg { cursor: crosshair; }
+    .le-balance-svg:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 3px; border-radius: 6px; }
+    .le-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; font-size: 11.5px; }
+    .le-legend-inline { margin-top: 0; gap: 4px 10px; }
+    .le-legend-item {
+      display: inline-flex; align-items: center; gap: 5px; padding: 2px 6px; border-radius: 5px; border: 0;
+      background: transparent; color: var(--text-secondary); font: inherit; font-size: 11.5px; cursor: pointer;
+    }
+    .le-legend-item:hover, .le-legend-item.is-active { background: var(--surface); color: var(--text); }
+    .le-legend-item.le-static { cursor: default; padding: 2px 2px; }
+    .le-legend-item.le-static:hover { background: transparent; color: var(--text-secondary); }
+    .le-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+    .le-dot-dash { width: 14px; height: 3px; border-radius: 2px; background: repeating-linear-gradient(90deg, var(--text-muted) 0 3px, transparent 3px 5px); }
+    .le-readout { margin-top: 8px; font-size: 11.5px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text-muted); min-height: 18px; line-height: 1.45; overflow-wrap: anywhere; }
+    .le-donut-seg { transition: opacity 0.16s ease; cursor: pointer; }
+    .le-donut-seg.is-dim { opacity: 0.22; }
+    .le-bar-group { cursor: pointer; }
+    .le-bar-group:hover .le-bar-hit { fill: currentColor; fill-opacity: 0.06; }
+    .le-bar-group:hover rect:not(.le-bar-hit) { opacity: 0.86; }
+
+    .le-export-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .le-export-row .le-span2 { grid-column: 1 / -1; }
+    .le-delta-good { color: var(--success) !important; font-weight: 600; }
+    .le-delta-bad { color: var(--danger) !important; font-weight: 600; }
+    .le-delta-neutral { color: var(--text-muted) !important; }
+
+    .le-mid-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+    @media (max-width: 980px) { .le-mid-grid { grid-template-columns: minmax(0, 1fr); } }
+    .le-chart-panel .fd-row-between { row-gap: 6px; }
+
+    .le-sched-hint { margin: 0 0 10px; line-height: 1.5; }
+    .le-hint-extra { color: var(--accent); font-weight: 600; }
+    .le-hint-payoff { color: var(--success); font-weight: 600; }
+    .le-sched-wrap { max-height: 640px; overflow: auto; }
+    .le-sched-table { min-width: 840px; font-size: 12.5px; }
+    .le-sched-table th, .le-sched-table td { padding: 7px 10px; white-space: nowrap; }
+    .le-sched-table td.num, .le-sched-table th.num { text-align: right; }
+    .le-sched-table tbody tr.le-year-row td { background: var(--surface-subtle); color: var(--text); font-weight: 600; border-top: 1px solid var(--border-strong); padding-top: 6px; padding-bottom: 6px; }
+    .le-sched-table tbody tr.le-year-row:hover td { background: var(--surface-hover); }
+    .le-year-toggle { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; padding: 2px 5px; border-radius: 6px; }
+    .le-year-toggle:hover { background: var(--surface-hover); }
+    .le-year-toggle .le-chev { transition: transform 0.16s var(--ease-out); color: var(--text-muted); }
+    .le-year-toggle[aria-expanded="true"] .le-chev { transform: rotate(90deg); }
+    .le-year-meta { font-size: 11px; font-weight: 500; color: var(--text-muted); font-family: var(--font-mono); }
+    .le-tag { display: inline-block; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 1px 5px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text-secondary); vertical-align: middle; line-height: 1.4; }
+    .le-tag-extra { color: var(--accent); border-color: var(--accent-border); background: var(--accent-soft); }
+    .le-tag-payoff { color: var(--success); border-color: var(--success-border); background: var(--success-soft); }
+    .le-month-row td { font-variant-numeric: tabular-nums; }
+    .le-sched-table tbody tr.le-month-row.is-extra td { background: var(--accent-soft); }
+    .le-sched-table tbody tr.le-month-row.is-payoff td { background: var(--success-soft); color: var(--text); font-weight: 600; }
+    .le-sched-table tbody tr.le-month-row.is-extra:hover td { background: var(--accent-soft); }
+    .le-sched-table tbody tr.le-month-row.is-payoff:hover td { background: var(--success-soft); }
+    .le-invalid { border-color: var(--danger) !important; box-shadow: 0 0 0 3px var(--danger-soft) !important; }
+
+    .le-scen-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-subtle); }
+    .le-scen-name { font-weight: 600; font-size: 13px; overflow-wrap: anywhere; }
+    .le-scen-meta { font-size: 11.5px; color: var(--text-muted); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .le-scen-empty { text-align: center; padding: 10px 8px; border: 1px dashed var(--border-strong); border-radius: 8px; }
+
+    @media print {
+      .le-preset-panel, .le-export-row, .le-sched-controls, .le-scen-panel, .le-hero-actions, .le-kbd-hint { display: none !important; }
+      .le-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .le-sticky { position: static !important; }
+      .le-mid-grid { grid-template-columns: minmax(0, 1fr); }
+      .le-sched-wrap { max-height: none !important; overflow: visible !important; }
+      .le-month-row[hidden] { display: table-row !important; }
+      .fd-panel { box-shadow: none !important; break-inside: avoid; }
+      .le-sched-panel { break-inside: auto; }
+      .fd-table th { position: static; }
+      .le-donut-wrap { max-width: 210px; }
+      body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "ForgeDesk Loan EMI, Prepayment & Amortization Studio",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Web Browser",
+        "description": "Reducing-balance loan EMI calculator with processing fees, extra monthly, recurring and one-time prepayments, baseline comparison, amortization schedule, SVG charts and real PDF, CSV and JSON exports.",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "url": "https://forgedesk-7pd.pages.dev/tools/loan-emi-studio/"
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How is the monthly EMI calculated?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "For a reducing-balance loan the EMI is P x r x (1 + r)^n / ((1 + r)^n - 1), where P is the principal, r is the annual rate divided by 12 and 100, and n is the tenure in months. A 0% loan simply divides the principal by n. Each month's interest and principal are rounded to the currency's minor unit (cents, or whole yen for JPY) and the final payment is adjusted so the closing balance lands on exactly zero."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do extra monthly, recurring and one-time prepayments work?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Every prepayment is applied to principal immediately after the scheduled EMI, so future interest is charged on a smaller balance. Your EMI stays the same and the loan simply closes earlier. If a prepayment is larger than the remaining balance, only the balance is charged. The comparison table and charts show the exact months and interest saved versus the baseline schedule."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is total outlay the same as APR?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Total outlay is a simple cash total of principal, interest, processing fee and other upfront fees. It is not a regulatory APR: APR calculations also reflect compounding, the timing of fees and the time value of money, which this studio intentionally does not attempt to model."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How are processing fees handled?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A processing fee can be entered as a percentage of the original loan amount or as a flat amount, and other upfront fees can be added separately. Fees are paid at closing, so they do not change the EMI or the amortization schedule; they are added to upfront fees and total outlay. To finance the fee, increase the loan amount instead."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does my financial data leave my browser?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Never. Every calculation, chart, PDF, CSV and JSON export runs locally in your browser. Your draft and saved scenarios live only in this browser's localStorage, and nothing is uploaded to any server."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div id="fd-header-slot"></div>
+
+  <main class="fd-container fd-wb-main">
+    <section class="fd-tool-hero fd-enter">
+      <div class="fd-tool-hero-top">
+        <div>
+          <div class="fd-tool-title-row">
+            <span class="fd-tool-icon-tile" id="heroIcon"></span>
+            <h1>Loan EMI, Prepayment &amp; Amortization Studio</h1>
+          </div>
+          <p class="fd-tool-sub">Model any reducing-balance loan in seconds — exact monthly EMI, processing fees, extra monthly payments, recurring lump sums and one-time prepayments — then compare baseline savings, inspect the year-by-year schedule, and export real PDF, CSV and JSON reports.</p>
+          <div class="fd-tool-meta-bar">
+            <span class="fd-badge fd-badge-success"><span class="fd-pulse-dot"></span> 100% Local · Zero Uploads</span>
+            <span class="fd-badge fd-badge-accent">Real PDF · CSV · JSON Exports</span>
+            <span class="fd-small fd-muted tabular" id="heroBadge">—</span>
+          </div>
+        </div>
+        <div class="fd-row no-print le-hero-actions">
+          <button type="button" class="fd-btn fd-btn-sm" id="undoBtn" disabled></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="redoBtn" disabled></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="resetBtn"></button>
+        </div>
+      </div>
+      <div class="le-kbd-hint fd-small fd-muted no-print">
+        <kbd class="fd-kbd">Ctrl/⌘ K</kbd> Command palette
+        <span class="le-kbd-sep">·</span>
+        <kbd class="fd-kbd">Ctrl/⌘ Z</kbd> Undo
+        <span class="le-kbd-sep">·</span>
+        <kbd class="fd-kbd">Ctrl/⌘ Shift Z</kbd> Redo
+      </div>
+    </section>
+
+    <div class="fd-status err le-error-box no-print" id="errorBox" role="alert" hidden></div>
+
+    <div class="le-grid">
+      <!-- Left: inputs & scenario workbench -->
+      <div class="fd-stack">
+        <section class="fd-panel fd-panel-pad le-preset-panel no-print" aria-labelledby="presetTitle">
+          <div class="fd-row-between fd-mb-8">
+            <h2 class="le-sec-title" id="presetTitle" style="margin:0">Loan Presets</h2>
+            <button type="button" class="fd-btn fd-btn-sm" id="loadSampleBtn"></button>
+          </div>
+          <div class="le-preset-grid" id="presetRow" role="group" aria-label="Loan type presets"></div>
+          <p class="fd-small fd-muted le-preset-note">Presets start this month and keep your selected currency. Every field stays editable — or load the sample to see all three prepayment types working together.</p>
+        </section>
+
+        <section class="fd-panel fd-panel-pad" aria-labelledby="termsTitle">
+          <div class="fd-row-between fd-mb-12">
+            <h2 class="le-sec-title" id="termsTitle" style="margin:0">Loan Terms</h2>
+            <div class="fd-row">
+              <label for="currency" class="fd-sr-only">Currency</label>
+              <select id="currency" class="fd-select fd-select-sm" style="width:126px"></select>
+            </div>
+          </div>
+          <div class="fd-mb-12">
+            <label class="fd-label" for="scenarioName">Scenario / Report Name</label>
+            <input id="scenarioName" class="fd-input" type="text" maxlength="80" placeholder="e.g. Home Mortgage — 15 yr refinance" autocomplete="off" />
+          </div>
+          <div class="le-terms-grid">
+            <div>
+              <label class="fd-label" for="loanAmount"><span>Loan Amount (<span class="le-cur-code">USD</span>)</span></label>
+              <input id="loanAmount" class="fd-input tabular" type="number" min="0" step="1000" inputmode="decimal" data-field="loanAmount" />
+            </div>
+            <div>
+              <label class="fd-label" for="annualRatePct"><span>Annual Interest Rate %</span><span class="fd-muted mono tabular" id="rateHint">—</span></label>
+              <div class="le-slider-row">
+                <input type="range" class="fd-range" id="annualRateSlider" min="0" max="30" step="0.05" aria-label="Annual interest rate slider" />
+                <input id="annualRatePct" class="fd-input tabular" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-field="annualRatePct" />
+              </div>
+            </div>
+            <div>
+              <label class="fd-label" for="tenureValue"><span>Loan Tenure</span><span class="fd-muted mono tabular" id="tenureHint">—</span></label>
+              <div class="le-tenure-row">
+                <input id="tenureValue" class="fd-input tabular" type="number" min="0" step="1" inputmode="decimal" data-field="tenureValue" />
+                <div class="fd-tabs le-mini-tabs" id="tenureTabs" role="tablist" aria-label="Tenure unit">
+                  <button type="button" class="fd-tab" role="tab" aria-selected="false" data-tab="months">Months</button>
+                  <button type="button" class="fd-tab is-active" role="tab" aria-selected="true" data-tab="years">Years</button>
+                </div>
+              </div>
+            </div>
+            <div>
+              <label class="fd-label" for="startMonth"><span>Loan Start Date</span><span class="fd-muted mono tabular" id="startHint">—</span></label>
+              <div class="le-start-row">
+                <select id="startMonth" class="fd-select" aria-label="Loan start month" data-field="startMonth"></select>
+                <input id="startYear" class="fd-input tabular" type="number" min="1970" max="2200" step="1" inputmode="numeric" aria-label="Loan start year" data-field="startYear" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="fd-panel fd-panel-pad" aria-labelledby="feesTitle">
+          <div class="fd-row-between fd-mb-12">
+            <h2 class="le-sec-title" id="feesTitle" style="margin:0">Upfront Fees</h2>
+            <span class="fd-badge tabular" id="upfrontBadge">Upfront total —</span>
+          </div>
+          <div class="le-terms-grid">
+            <div>
+              <label class="fd-label" for="processingFee"><span>Processing Fee</span><span class="fd-muted mono tabular" id="feeHint">—</span></label>
+              <div class="le-tenure-row">
+                <input id="processingFee" class="fd-input tabular" type="number" min="0" step="0.1" inputmode="decimal" data-field="processingFee" />
+                <div class="fd-tabs le-mini-tabs" id="feeTabs" role="tablist" aria-label="Processing fee mode">
+                  <button type="button" class="fd-tab is-active" role="tab" aria-selected="true" data-tab="percent">%</button>
+                  <button type="button" class="fd-tab" role="tab" aria-selected="false" data-tab="flat">Flat</button>
+                </div>
+              </div>
+            </div>
+            <div>
+              <label class="fd-label" for="otherUpfrontFees"><span>Other Upfront Fees (<span class="le-cur-code">USD</span>)</span></label>
+              <input id="otherUpfrontFees" class="fd-input tabular" type="number" min="0" step="10" inputmode="decimal" data-field="otherUpfrontFees" />
+            </div>
+          </div>
+          <p class="fd-small fd-muted le-help">Upfront fees are paid at closing. They do not change your monthly EMI, but they are added to upfront fees and total outlay so the fee-inclusive cost stays honest.</p>
+        </section>
+
+        <section class="fd-panel fd-panel-pad" aria-labelledby="prepayTitle">
+          <div class="fd-row-between fd-mb-12">
+            <h2 class="le-sec-title" id="prepayTitle" style="margin:0">Prepayments</h2>
+            <span class="fd-badge tabular" id="prepayBadge">None scheduled</span>
+          </div>
+          <div class="le-terms-grid">
+            <div>
+              <label class="fd-label" for="extraMonthly"><span>Extra Monthly Payment (<span class="le-cur-code">USD</span>)</span></label>
+              <input id="extraMonthly" class="fd-input tabular" type="number" min="0" step="25" inputmode="decimal" data-field="extraMonthly" />
+            </div>
+            <div>
+              <label class="fd-label" for="recurringExtraAmount"><span>Recurring Lump Sum (<span class="le-cur-code">USD</span>)</span></label>
+              <div class="le-recur-row">
+                <input id="recurringExtraAmount" class="fd-input tabular" type="number" min="0" step="500" inputmode="decimal" data-field="recurringExtraAmount" />
+                <span class="fd-small fd-muted">every</span>
+                <input id="recurringExtraEvery" class="fd-input tabular" type="number" min="1" step="1" inputmode="numeric" aria-label="Recurring lump sum interval" data-field="recurringExtraEvery" />
+                <select id="recurringExtraUnit" class="fd-select" aria-label="Recurring lump sum interval unit">
+                  <option value="years">years</option>
+                  <option value="months">months</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <hr class="le-divider" />
+          <div class="fd-row-between fd-mb-8">
+            <h3 class="le-sub-title" style="margin:0">One-Time Prepayments</h3>
+            <button type="button" class="fd-btn fd-btn-sm no-print" id="addOtBtn"></button>
+          </div>
+          <div class="le-ot-head" id="otHead" hidden>
+            <span>Month #</span><span>Amount (<span class="le-cur-code">USD</span>)</span><span></span>
+          </div>
+          <div class="le-ot-list" id="otList"></div>
+          <div class="fd-small fd-muted le-ot-empty" id="otEmpty">No one-time prepayments yet. Add a bonus, tax refund, or windfall to see exactly how many months and dollars it saves.</div>
+          <p class="fd-small fd-muted le-help">Every prepayment is applied to principal right after the scheduled EMI. If an extra payment exceeds the remaining balance, only the balance is charged and the loan closes.</p>
+        </section>
+
+        <section class="fd-panel fd-panel-pad le-scen-panel no-print" aria-labelledby="scenTitle">
+          <div class="fd-row-between fd-mb-12">
+            <h2 class="le-sec-title" id="scenTitle" style="margin:0">Saved Scenarios</h2>
+            <span class="fd-badge" id="scenarioCountBadge">0</span>
+          </div>
+          <div class="fd-row" style="margin-bottom:10px">
+            <label for="scenarioSaveName" class="fd-sr-only">Name for saved scenario</label>
+            <input id="scenarioSaveName" class="fd-input fd-input-sm" type="text" maxlength="48" placeholder="Name this scenario (e.g. Home + $300 extra)" style="flex:1 1 180px" autocomplete="off" />
+            <button type="button" class="fd-btn fd-btn-sm fd-btn-accent" id="saveScenarioBtn">Save Current</button>
+          </div>
+          <div class="fd-stack" id="scenarioList"></div>
+        </section>
+      </div>
+
+      <!-- Right: sticky results, donut and exports -->
+      <aside class="le-sticky" aria-label="Loan results, charts and exports">
+        <div class="fd-panel fd-panel-pad fd-stack" id="resultsPanel">
+          <div class="fd-status warn" id="staleNote" role="status" hidden></div>
+          <div class="le-hero-kpi">
+            <div>
+              <div class="le-kpi-label">Monthly EMI</div>
+              <div class="le-hero-emi tabular" id="outEmi">—</div>
+              <div class="fd-small fd-muted tabular" id="outEmiSub">—</div>
+            </div>
+            <div class="le-hero-side">
+              <span class="fd-badge fd-badge-accent tabular" id="outPayoffBadge">Payoff —</span>
+              <span class="fd-badge fd-badge-success tabular" id="outSavedBadge" hidden>—</span>
+            </div>
+          </div>
+
+          <div class="le-kpi-grid">
+            <div class="fd-stat"><div class="fd-stat-label">Total Interest</div><div class="fd-stat-value" id="outInterest">—</div><div class="le-stat-sub" id="outInterestSub">—</div></div>
+            <div class="fd-stat"><div class="fd-stat-label">Total Principal + Interest</div><div class="fd-stat-value" id="outTotalPI">—</div><div class="le-stat-sub">Before upfront fees</div></div>
+            <div class="fd-stat"><div class="fd-stat-label">Upfront Fees</div><div class="fd-stat-value" id="outFees">—</div><div class="le-stat-sub" id="outFeesSub">—</div></div>
+            <div class="fd-stat"><div class="fd-stat-label">Total Outlay</div><div class="fd-stat-value" id="outOutlay">—</div><div class="le-stat-sub">Incl. upfront fees</div></div>
+            <div class="fd-stat"><div class="fd-stat-label">Interest Saved</div><div class="fd-stat-value" id="outInterestSaved">—</div><div class="le-stat-sub" id="outInterestSavedSub">—</div></div>
+            <div class="fd-stat"><div class="fd-stat-label">Time Saved</div><div class="fd-stat-value" id="outTimeSaved">—</div><div class="le-stat-sub" id="outTimeSavedSub">—</div></div>
+          </div>
+          <p class="le-fee-note"><strong>Fee-inclusive cost:</strong> total outlay = principal + interest + upfront fees. It is a simple cash total, not a regulatory APR.</p>
+
+          <div class="le-chart-box">
+            <div class="fd-row-between fd-mb-8">
+              <strong style="font-size:12.5px">Principal vs Interest</strong>
+              <span class="fd-small fd-muted tabular" id="donutReadout">—</span>
+            </div>
+            <div class="le-donut-wrap" id="donutWrap"></div>
+            <div class="le-legend" id="donutLegend">
+              <button type="button" class="le-legend-item" data-leg="principal"><span class="le-dot" style="background:var(--accent-solid)"></span><span>Principal</span><strong class="mono tabular" id="legPrincipal">—</strong></button>
+              <button type="button" class="le-legend-item" data-leg="interest"><span class="le-dot" style="background:var(--warning)"></span><span>Interest</span><strong class="mono tabular" id="legInterest">—</strong></button>
+            </div>
+          </div>
+
+          <div class="le-export-row no-print">
+            <button type="button" class="fd-btn fd-btn-accent" id="downloadPdfBtn"></button>
+            <button type="button" class="fd-btn fd-btn-primary" id="copySummaryBtn"></button>
+            <button type="button" class="fd-btn fd-btn-sm" id="downloadCsvBtn"></button>
+            <button type="button" class="fd-btn fd-btn-sm" id="downloadJsonBtn"></button>
+            <button type="button" class="fd-btn fd-btn-sm le-span2" id="printBtn"></button>
+          </div>
+          <div class="fd-row-between fd-small fd-muted no-print">
+            <span id="saveStatus" aria-live="polite">Autosaved locally</span>
+            <a href="/tools/freelance-rate-calculator/">Open Rate &amp; Quote Studio →</a>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Baseline vs prepayment comparison -->
+    <section class="fd-panel fd-mt-16 fd-enter" aria-labelledby="compareTitle">
+      <div class="fd-panel-header">
+        <h2 class="fd-panel-title" id="compareTitle" style="margin:0">Baseline vs Prepayment Comparison</h2>
+        <span class="fd-badge" id="compBadge">—</span>
+      </div>
+      <div class="fd-panel-pad">
+        <div class="fd-table-wrap" id="compareWrap"></div>
+        <div class="fd-status le-mt-12" id="feeNoteBox"></div>
+        <div class="fd-status warn le-mt-12" id="cappedNoteBox" hidden></div>
+      </div>
+    </section>
+
+    <!-- Balance over time + yearly stacked bars -->
+    <div class="le-mid-grid fd-mt-16">
+      <section class="fd-panel fd-panel-pad le-chart-panel" aria-labelledby="balanceTitle">
+        <div class="fd-row-between fd-mb-8">
+          <h2 class="le-sec-title" id="balanceTitle" style="margin:0">Balance Over Time</h2>
+          <div class="le-legend le-legend-inline">
+            <span class="le-legend-item le-static"><span class="le-dot le-dot-dash"></span>Baseline</span>
+            <span class="le-legend-item le-static"><span class="le-dot" style="background:var(--accent-solid)"></span>With prepayments</span>
+            <span class="le-legend-item le-static"><span class="le-dot" style="background:var(--success)"></span>Payoff</span>
+          </div>
+        </div>
+        <div class="le-chart-wrap" id="balanceWrap"></div>
+        <div class="le-readout" id="balanceReadout">—</div>
+      </section>
+      <section class="fd-panel fd-panel-pad le-chart-panel" aria-labelledby="yearlyTitle">
+        <div class="fd-row-between fd-mb-8">
+          <h2 class="le-sec-title" id="yearlyTitle" style="margin:0">Yearly Principal vs Interest</h2>
+          <div class="le-legend le-legend-inline" id="yearlyLegend">
+            <span class="le-legend-item le-static"><span class="le-dot" style="background:var(--accent-solid)"></span>Principal</span>
+            <span class="le-legend-item le-static" id="yearlyExtraLegend" hidden><span class="le-dot" style="background:var(--success)"></span>Extra</span>
+            <span class="le-legend-item le-static"><span class="le-dot" style="background:var(--warning)"></span>Interest</span>
+          </div>
+        </div>
+        <div class="le-chart-wrap" id="yearlyWrap"></div>
+        <div class="le-readout" id="yearlyReadout">Hover or tap a bar to inspect yearly principal, extra prepayments, and interest.</div>
+      </section>
+    </div>
+
+    <!-- Amortization schedule -->
+    <section class="fd-panel fd-mt-16 le-sched-panel" aria-labelledby="schedTitle">
+      <div class="fd-panel-header">
+        <div class="fd-row">
+          <h2 class="fd-panel-title" id="schedTitle" style="margin:0">Amortization Schedule</h2>
+          <span class="fd-badge tabular" id="schedCount">—</span>
+        </div>
+        <div class="fd-row le-sched-controls no-print">
+          <label for="yearFilter" class="fd-sr-only">Filter schedule by year</label>
+          <select id="yearFilter" class="fd-select fd-select-sm" style="width:auto;min-width:124px"></select>
+          <button type="button" class="fd-btn fd-btn-sm" id="expandAllBtn">Expand All</button>
+          <button type="button" class="fd-btn fd-btn-sm" id="collapseAllBtn">Collapse All</button>
+        </div>
+      </div>
+      <div class="fd-panel-pad">
+        <p class="fd-small fd-muted le-sched-hint no-print">Click any year row to expand or collapse its monthly payments. <span class="le-hint-extra">Tinted rows</span> mark extra prepayments; <span class="le-hint-payoff">green rows</span> mark the payoff month.</p>
+        <div class="fd-table-wrap le-sched-wrap" id="schedWrap"></div>
+      </div>
+    </section>
+
+    <section class="fd-pro-banner fd-mt-24 no-print">
+      <div>
+        <h3>Multi-Currency Finance &amp; Profit Dashboard — $19</h3>
+        <p>Tracking several loans, rental properties, or freelance cash flow side by side? ForgeDesk's one-time Multi-Currency Finance &amp; Profit Dashboard ($19) bundles offline spreadsheets, multi-currency ledgers, and printable report templates — a transparent one-time purchase, no subscription.</p>
+      </div>
+      <a class="fd-btn fd-btn-primary" href="/pricing/">View Pricing &amp; Pro Kits</a>
+    </section>
+
+    <section class="fd-mt-24 no-print" aria-label="Frequently asked questions">
+      <h2 style="font-size:18px;letter-spacing:-0.02em;margin:0 0 12px">Frequently Asked Questions</h2>
+      <div class="fd-faq">
+        <details>
+          <summary>
+            <span>How is the monthly EMI calculated?</span>
+            <svg class="fd-icon fd-icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div>For a reducing-balance loan the EMI is <code>P × r × (1 + r)<sup>n</sup> / ((1 + r)<sup>n</sup> − 1)</code>, where <code>P</code> is the principal, <code>r</code> is the annual rate divided by 12 and 100, and <code>n</code> is the tenure in months. A 0% loan simply divides the principal by <code>n</code>. Each month's interest and principal are rounded to the currency's minor unit (cents, or whole yen for JPY) and the final payment is adjusted so the closing balance lands on exactly zero.</div>
+        </details>
+        <details>
+          <summary>
+            <span>How do extra monthly, recurring and one-time prepayments work?</span>
+            <svg class="fd-icon fd-icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div>Every prepayment is applied to principal immediately after the scheduled EMI, so future interest is charged on a smaller balance. Your EMI stays the same and the loan simply closes earlier. If a prepayment is larger than the remaining balance, only the balance is charged. The comparison table and charts show the exact months and interest saved versus the baseline schedule.</div>
+        </details>
+        <details>
+          <summary>
+            <span>Is total outlay the same as APR?</span>
+            <svg class="fd-icon fd-icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div>No. Total outlay is a simple cash total of principal, interest, processing fee and other upfront fees. It is not a regulatory APR: APR calculations also reflect compounding, the timing of fees and the time value of money, which this studio intentionally does not attempt to model.</div>
+        </details>
+        <details>
+          <summary>
+            <span>How are processing fees handled?</span>
+            <svg class="fd-icon fd-icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div>A processing fee can be entered as a percentage of the original loan amount or as a flat amount, and other upfront fees can be added separately. Fees are paid at closing, so they do not change the EMI or the amortization schedule; they are added to upfront fees and total outlay. To finance the fee, increase the loan amount instead.</div>
+        </details>
+        <details>
+          <summary>
+            <span>Does my financial data leave my browser?</span>
+            <svg class="fd-icon fd-icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div>Never. Every calculation, chart, PDF, CSV and JSON export runs locally in your browser. Your draft and saved scenarios live only in this browser's localStorage, and nothing is uploaded to any server.</div>
+        </details>
+      </div>
+    </section>
+
+    <section class="fd-container" style="padding-top:32px"><div id="fd-related-slot"></div></section>
+  </main>
+
+  <div id="fd-footer-slot"></div>
+
+  <script type="module">
+    import { initShell, createUndoStack, initSlidingTabs, escapeHtml } from "/assets/shell.js";
+    import { icon } from "/assets/icons.js";
+    import {
+      CURRENCIES,
+      MONTH_NAMES,
+      MONTH_SHORT,
+      PRESET_LIST,
+      getPreset,
+      createDefaultInput,
+      createSampleInput,
+      sanitizeDraft,
+      validateLoanInput,
+      calculateLoan,
+      tenureToMonths,
+      addMonths,
+      formatMoney,
+      formatDuration,
+      buildComparisonRows,
+      buildDonutSvg,
+      buildBalanceChartSvg,
+      buildYearlyBarsSvg,
+      loanToCsv,
+      loanToSummaryText,
+      loanToJsonExport,
+      buildLoanPdfBytes,
+    } from "./tool.js";
+
+    const shell = initShell({ toolSlug: "loan-emi-studio" });
+
+    // Related strip fallback when the shared catalog does not yet list this tool.
+    const relSlot = document.getElementById("fd-related-slot");
+    if (relSlot && !relSlot.innerHTML.trim()) {
+      const relTools = [
+        { slug: "invoice-calculator", icon: "invoice", title: "Invoice Studio", tagline: "Drag-reorder line items, saved profiles, compound GST/VAT and real PDF binary export." },
+        { slug: "freelance-rate-calculator", icon: "calculator", title: "Rate & Quote Studio", tagline: "Model PTO, utilization, expenses, 3-tier quotes, retainer break-even and SVG charts." },
+        { slug: "csv-converter", icon: "table", title: "CSV Studio", tagline: "Sortable table, column stats, key-dedupe cleaner and JSON/SQL/Markdown export." },
+      ];
+      relSlot.innerHTML = `<h2 style="font-size:17px;letter-spacing:-0.02em;margin:0 0 12px">Related Utilities</h2>
+        <div class="fd-related-grid">${relTools.map((t) => `<a class="fd-related-card fd-spotlight" href="/tools/${t.slug}/">
+          <div class="fd-row" style="gap:8px"><span class="fd-tool-icon-tile" style="width:28px;height:28px;border-radius:7px">${icon(t.icon, "fd-icon-sm")}</span><strong style="font-size:14px">${escapeHtml(t.title)}</strong></div>
+          <p>${escapeHtml(t.tagline)}</p></a>`).join("")}</div>`;
+    }
+
+    const DRAFT_KEY = "forgedesk_loan_emi_draft_v1";
+    const SCENARIOS_KEY = "forgedesk_loan_emi_scenarios_v1";
+
+    const $ = (id) => document.getElementById(id);
+    const IDS = [
+      "heroIcon", "heroBadge", "undoBtn", "redoBtn", "resetBtn", "errorBox", "presetRow", "loadSampleBtn",
+      "currency", "scenarioName", "loanAmount", "annualRatePct", "annualRateSlider", "rateHint",
+      "tenureValue", "tenureTabs", "tenureHint", "startMonth", "startYear", "startHint",
+      "processingFee", "feeTabs", "feeHint", "otherUpfrontFees", "upfrontBadge",
+      "extraMonthly", "recurringExtraAmount", "recurringExtraEvery", "recurringExtraUnit", "prepayBadge",
+      "addOtBtn", "otHead", "otList", "otEmpty", "scenarioSaveName", "saveScenarioBtn", "scenarioCountBadge", "scenarioList",
+      "resultsPanel", "staleNote", "outEmi", "outEmiSub", "outPayoffBadge", "outSavedBadge",
+      "outInterest", "outInterestSub", "outTotalPI", "outFees", "outFeesSub", "outOutlay",
+      "outInterestSaved", "outInterestSavedSub", "outTimeSaved", "outTimeSavedSub",
+      "donutWrap", "donutReadout", "donutLegend", "legPrincipal", "legInterest",
+      "downloadPdfBtn", "copySummaryBtn", "downloadCsvBtn", "downloadJsonBtn", "printBtn", "saveStatus",
+      "compareWrap", "compBadge", "feeNoteBox", "cappedNoteBox",
+      "balanceWrap", "balanceReadout", "yearlyWrap", "yearlyReadout", "yearlyExtraLegend",
+      "schedCount", "yearFilter", "expandAllBtn", "collapseAllBtn", "schedWrap",
+    ];
+    const els = Object.fromEntries(IDS.map((id) => [id, $(id)]));
+
+    const readJson = (key, fallback) => {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    };
+    const writeJson = (key, value) => {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+        return true;
+      } catch {
+        shell.showToast("Local storage unavailable or full — changes stay in this tab only", "warn");
+        return false;
+      }
+    };
+
+    let state = sanitizeDraft(readJson(DRAFT_KEY, null), new Date());
+    let scenarios = loadScenarios();
+    let lastResult = null;
+    let lastErrors = [];
+    let stale = false;
+    let undoTimer = null;
+    let lastChartW = 0;
+    let otCounter = 0;
+    const ui = { expandedYears: new Set(), yearFilter: "all", balanceHover: 0 };
+    const undoStack = createUndoStack(state, 60);
+
+    function loadScenarios() {
+      const raw = readJson(SCENARIOS_KEY, []);
+      if (!Array.isArray(raw)) return [];
+      return raw
+        .filter((s) => s && typeof s === "object" && s.data && typeof s.data === "object")
+        .slice(0, 12)
+        .map((s, i) => ({
+          id: typeof s.id === "string" && s.id ? s.id : `sc-${i}`,
+          name: typeof s.name === "string" && s.name.trim() ? s.name.trim().slice(0, 48) : `Scenario ${i + 1}`,
+          savedAt: typeof s.savedAt === "string" ? s.savedAt : "",
+          data: sanitizeDraft(s.data, new Date()),
+        }));
+    }
+
+    /* ---------------- Static icon + select setup ---------------- */
+    els.heroIcon.innerHTML = icon("bank", "fd-icon-lg");
+    els.undoBtn.innerHTML = `${icon("undo", "fd-icon-sm")} Undo`;
+    els.redoBtn.innerHTML = `${icon("redo", "fd-icon-sm")} Redo`;
+    els.resetBtn.innerHTML = `${icon("refresh", "fd-icon-sm")} Reset`;
+    els.loadSampleBtn.innerHTML = `${icon("sparkles", "fd-icon-sm")} Load Sample`;
+    els.addOtBtn.innerHTML = `${icon("plus", "fd-icon-sm")} Add Prepayment`;
+    els.downloadPdfBtn.innerHTML = `${icon("download", "fd-icon-sm")} Download PDF`;
+    els.copySummaryBtn.innerHTML = `${icon("copy", "fd-icon-sm")} Copy Summary`;
+    els.downloadCsvBtn.innerHTML = `${icon("table", "fd-icon-sm")} Export CSV`;
+    els.downloadJsonBtn.innerHTML = `${icon("braces", "fd-icon-sm")} Export JSON`;
+    els.printBtn.innerHTML = `${icon("printer", "fd-icon-sm")} Print / Save as PDF`;
+
+    Object.entries(CURRENCIES).forEach(([code, cfg]) => {
+      const opt = document.createElement("option");
+      opt.value = code;
+      opt.textContent = cfg.label;
+      els.currency.appendChild(opt);
+    });
+    MONTH_NAMES.forEach((name, i) => {
+      const opt = document.createElement("option");
+      opt.value = String(i + 1);
+      opt.textContent = name;
+      els.startMonth.appendChild(opt);
+    });
+    els.presetRow.innerHTML = PRESET_LIST.map(
+      (p) => `<button type="button" class="le-preset-btn" data-preset="${p.id}" aria-pressed="false"><strong>${escapeHtml(p.label)}</strong><span>${escapeHtml(p.hint)}</span></button>`
+    ).join("");
+
+    /* ---------------- Tabs ---------------- */
+    const tenureTabs = initSlidingTabs(els.tenureTabs, (tabId) => {
+      const next = tabId === "months" ? "months" : "years";
+      if (state.tenureUnit === next) return;
+      if (Number.isFinite(state.tenureValue) && state.tenureValue > 0) {
+        if (next === "months") state.tenureValue = Math.max(1, Math.round(state.tenureValue * 12));
+        else state.tenureValue = Math.round((state.tenureValue / 12) * 100) / 100;
+      }
+      state.tenureUnit = next;
+      markCustom();
+      syncInputs();
+      commit(true);
+    });
+    const feeTabs = initSlidingTabs(els.feeTabs, (tabId) => {
+      const next = tabId === "flat" ? "flat" : "percent";
+      if (state.feeMode === next) return;
+      const loan = Number.isFinite(state.loanAmount) && state.loanAmount > 0 ? state.loanAmount : 0;
+      if (loan > 0 && Number.isFinite(state.processingFee) && state.processingFee >= 0) {
+        if (next === "flat") state.processingFee = Math.round(loan * (state.processingFee / 100) * 100) / 100;
+        else state.processingFee = Math.round((state.processingFee / loan) * 100 * 1000) / 1000;
+      }
+      state.feeMode = next;
+      markCustom();
+      syncInputs();
+      commit(true);
+    });
+
+    function setActiveTab(container, id, api) {
+      container.querySelectorAll(".fd-tab").forEach((t) => {
+        const on = t.dataset.tab === id;
+        t.classList.toggle("is-active", on);
+        t.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      requestAnimationFrame(() => api && api.refresh && api.refresh());
+    }
+
+    function updatePresetButtons() {
+      els.presetRow.querySelectorAll("[data-preset]").forEach((btn) => {
+        const on = btn.dataset.preset === state.preset;
+        btn.classList.toggle("is-active", on);
+        btn.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    }
+
+    function markCustom() {
+      if (state.preset !== "custom") {
+        state.preset = "custom";
+        updatePresetButtons();
+      }
+    }
+
+    function syncUndo() {
+      els.undoBtn.disabled = !undoStack.canUndo();
+      els.redoBtn.disabled = !undoStack.canRedo();
+    }
+
+    /* ---------------- Hints ---------------- */
+    function syncHints() {
+      const cur = CURRENCIES[state.currency] ? state.currency : "USD";
+      document.querySelectorAll(".le-cur-code").forEach((el) => {
+        el.textContent = cur;
+      });
+      const months = tenureToMonths(state.tenureValue, state.tenureUnit);
+      if (Number.isFinite(months)) els.tenureHint.textContent = state.tenureUnit === "months" ? `= ${formatDuration(months)}` : `= ${months} months`;
+      else els.tenureHint.textContent = "—";
+      els.rateHint.textContent = Number.isFinite(state.annualRatePct) ? `${state.annualRatePct}% p.a.` : "—";
+      const loan = Number.isFinite(state.loanAmount) && state.loanAmount > 0 ? state.loanAmount : NaN;
+      const fee = Number.isFinite(state.processingFee) && state.processingFee >= 0 ? state.processingFee : NaN;
+      let feePreview = NaN;
+      if (Number.isFinite(fee)) feePreview = state.feeMode === "percent" ? (Number.isFinite(loan) ? (loan * fee) / 100 : NaN) : fee;
+      els.feeHint.textContent = Number.isFinite(feePreview) ? `= ${formatMoney(feePreview, cur)}` : "—";
+      if (Number.isFinite(feePreview)) {
+        const other = Number.isFinite(state.otherUpfrontFees) && state.otherUpfrontFees >= 0 ? state.otherUpfrontFees : 0;
+        els.upfrontBadge.textContent = `Upfront total ${formatMoney(feePreview + other, cur)}`;
+      } else {
+        els.upfrontBadge.textContent = "Upfront total —";
+      }
+    }
+
+    /* ---------------- Sync state -> inputs ---------------- */
+    function syncInputs() {
+      els.scenarioName.value = typeof state.name === "string" ? state.name : "";
+      els.currency.value = CURRENCIES[state.currency] ? state.currency : "USD";
+      els.loanAmount.value = Number.isFinite(state.loanAmount) ? state.loanAmount : "";
+      els.annualRatePct.value = Number.isFinite(state.annualRatePct) ? state.annualRatePct : "";
+      els.annualRateSlider.value = String(Math.min(30, Math.max(0, Number.isFinite(state.annualRatePct) ? state.annualRatePct : 0)));
+      els.tenureValue.value = Number.isFinite(state.tenureValue) ? state.tenureValue : "";
+      els.startMonth.value = String(Number.isFinite(state.startMonth) ? state.startMonth : 1);
+      els.startYear.value = Number.isFinite(state.startYear) ? state.startYear : "";
+      els.processingFee.value = Number.isFinite(state.processingFee) ? state.processingFee : "";
+      els.otherUpfrontFees.value = Number.isFinite(state.otherUpfrontFees) ? state.otherUpfrontFees : 0;
+      els.extraMonthly.value = Number.isFinite(state.extraMonthly) ? state.extraMonthly : 0;
+      els.recurringExtraAmount.value = Number.isFinite(state.recurringExtraAmount) ? state.recurringExtraAmount : 0;
+      els.recurringExtraEvery.value = Number.isFinite(state.recurringExtraEvery) ? state.recurringExtraEvery : 1;
+      els.recurringExtraUnit.value = state.recurringExtraUnit === "months" ? "months" : "years";
+      setActiveTab(els.tenureTabs, state.tenureUnit === "months" ? "months" : "years", tenureTabs);
+      setActiveTab(els.feeTabs, state.feeMode === "flat" ? "flat" : "percent", feeTabs);
+      updatePresetButtons();
+      syncHints();
+      renderOneTimeRows();
+    }
+
+    /* ---------------- One-time prepayment rows ---------------- */
+    function renderOneTimeRows() {
+      const cur = CURRENCIES[state.currency] ? state.currency : "USD";
+      const rows = Array.isArray(state.oneTimePrepayments) ? state.oneTimePrepayments : [];
+      const maxMonth = tenureToMonths(state.tenureValue, state.tenureUnit);
+      els.otHead.hidden = rows.length === 0;
+      els.otEmpty.hidden = rows.length > 0;
+      els.otList.innerHTML = "";
+      rows.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "le-ot-row";
+
+        const mInp = document.createElement("input");
+        mInp.type = "number";
+        mInp.min = "1";
+        mInp.step = "1";
+        mInp.max = String(Number.isFinite(maxMonth) ? Math.min(600, maxMonth) : 600);
+        mInp.className = "fd-input fd-input-sm tabular";
+        mInp.value = Number.isFinite(item.month) ? item.month : "";
+        mInp.setAttribute("aria-label", `One-time prepayment ${idx + 1} month number`);
+        mInp.dataset.field = `oneTime[${idx}].month`;
+        mInp.addEventListener("input", () => {
+          state.oneTimePrepayments[idx].month = mInp.value === "" ? NaN : Number(mInp.value);
+          markCustom();
+          commit(false);
+        });
+
+        const aInp = document.createElement("input");
+        aInp.type = "number";
+        aInp.min = "0";
+        aInp.step = "100";
+        aInp.inputMode = "decimal";
+        aInp.className = "fd-input fd-input-sm tabular";
+        aInp.value = Number.isFinite(item.amount) ? item.amount : "";
+        aInp.setAttribute("aria-label", `One-time prepayment ${idx + 1} amount in ${cur}`);
+        aInp.dataset.field = `oneTime[${idx}].amount`;
+        aInp.addEventListener("input", () => {
+          state.oneTimePrepayments[idx].amount = aInp.value === "" ? 0 : Number(aInp.value);
+          markCustom();
+          commit(false);
+        });
+
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.className = "le-rm-btn no-print";
+        rm.setAttribute("aria-label", `Remove one-time prepayment ${idx + 1}`);
+        rm.innerHTML = icon("trash", "fd-icon-sm");
+        rm.addEventListener("click", () => {
+          const [removed] = state.oneTimePrepayments.splice(idx, 1);
+          renderOneTimeRows();
+          markCustom();
+          commit(true);
+          shell.showToast(`Removed one-time prepayment (month ${Number.isFinite(removed.month) ? removed.month : "?"})`, "info", {
+            actionLabel: "Undo",
+            onAction: () => {
+              state.oneTimePrepayments.splice(idx, 0, removed);
+              renderOneTimeRows();
+              commit(true);
+            },
+          });
+        });
+
+        row.append(mInp, aInp, rm);
+        els.otList.appendChild(row);
+      });
+    }
+
+    /* ---------------- Errors & stale state ---------------- */
+    function applyFieldErrors(errors) {
+      const fields = new Set(errors.map((e) => e.field));
+      document.querySelectorAll("[data-field]").forEach((el) => {
+        const bad = fields.has(el.dataset.field);
+        el.classList.toggle("le-invalid", bad);
+        if (bad) el.setAttribute("aria-invalid", "true");
+        else el.removeAttribute("aria-invalid");
+      });
+    }
+
+    function showErrors(errors) {
+      lastErrors = errors;
+      const shown = errors.slice(0, 6);
+      els.errorBox.hidden = false;
+      els.errorBox.innerHTML = `<span class="le-error-ic">${icon("alert", "fd-icon-sm")}</span><div><strong>Fix ${errors.length} input${errors.length === 1 ? "" : "s"} to update your results</strong><ul>${shown
+        .map((e) => `<li>${escapeHtml(e.message)}</li>`)
+        .join("")}${errors.length > shown.length ? `<li>…and ${errors.length - shown.length} more</li>` : ""}</ul></div>`;
+      applyFieldErrors(errors);
+    }
+
+    function clearErrors() {
+      lastErrors = [];
+      els.errorBox.hidden = true;
+      els.errorBox.innerHTML = "";
+      applyFieldErrors([]);
+    }
+
+    function setStale(isStale, count) {
+      stale = isStale;
+      els.staleNote.hidden = !isStale;
+      if (isStale) {
+        els.staleNote.innerHTML = `${icon("alert", "fd-icon-sm")}<span>Showing the last valid result. Fix ${count} highlighted input${count === 1 ? "" : "s"} above to refresh.</span>`;
+      } else {
+        els.staleNote.innerHTML = "";
+      }
+      [els.downloadPdfBtn, els.copySummaryBtn, els.downloadCsvBtn, els.downloadJsonBtn, els.printBtn].forEach((b) => {
+        b.disabled = isStale;
+      });
+      els.resultsPanel.classList.toggle("is-stale", isStale);
+    }
+
+    /* ---------------- Commit / persistence ---------------- */
+    function commit(immediate = false) {
+      if (immediate) {
+        clearTimeout(undoTimer);
+        undoStack.push(state);
+        syncUndo();
+      } else {
+        clearTimeout(undoTimer);
+        undoTimer = setTimeout(() => {
+          undoStack.push(state);
+          syncUndo();
+        }, 350);
+      }
+      if (writeJson(DRAFT_KEY, state)) {
+        els.saveStatus.textContent = `Saved ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+      }
+      render();
+    }
+
+    function applyState(next, immediate = true) {
+      state = sanitizeDraft(next, new Date());
+      ui.expandedYears.clear();
+      ui.yearFilter = "all";
+      ui.balanceHover = 0;
+      syncInputs();
+      commit(immediate);
+    }
+
+    /* ---------------- Rendering ---------------- */
+    function render() {
+      const res = calculateLoan(state);
+      if (!res.ok) {
+        showErrors(res.errors);
+        setStale(true, res.errors.length);
+        return;
+      }
+      clearErrors();
+      setStale(false, 0);
+      lastResult = res;
+      paint(res);
+    }
+
+    function paint(res) {
+      const cur = res.currency;
+      const m = (v, o) => formatMoney(v, cur, o);
+
+      els.heroBadge.textContent = `${m(res.emi)}/mo · ${res.actualMonths} payment${res.actualMonths === 1 ? "" : "s"} · ${res.payoffLabel}`;
+      els.outEmi.textContent = m(res.emi);
+      els.outEmiSub.textContent = `${m(res.loanAmount, { decimals: 0 })} at ${res.input.annualRatePct}% · ${res.actualMonths} of ${res.tenureMonths} months`;
+      els.outPayoffBadge.textContent = `Payoff ${res.payoffLabel}`;
+      els.outPayoffBadge.className = `fd-badge tabular ${res.monthsSaved > 0 ? "fd-badge-success" : "fd-badge-accent"}`;
+      els.outSavedBadge.hidden = res.monthsSaved <= 0;
+      if (res.monthsSaved > 0) els.outSavedBadge.textContent = `${formatDuration(res.monthsSaved)} earlier`;
+      els.startHint.textContent = `Payoff ${res.payoffLabel}`;
+
+      els.outInterest.textContent = m(res.totalInterest);
+      els.outInterestSub.textContent = `${res.loanAmount > 0 ? ((res.totalInterest / res.loanAmount) * 100).toFixed(1) : "0.0"}% of the loan amount`;
+      els.outTotalPI.textContent = m(res.totalPaid);
+      els.outFees.textContent = m(res.upfrontFees);
+      els.outFeesSub.textContent = `Processing ${m(res.processingFeeAmount)} + other ${m(res.otherUpfrontFees)}`;
+      els.outOutlay.textContent = m(res.totalOutlay);
+      els.outInterestSaved.textContent = res.interestSaved > 0 ? m(res.interestSaved) : "—";
+      els.outInterestSaved.classList.toggle("le-val-good", res.interestSaved > 0);
+      els.outInterestSavedSub.textContent = res.interestSaved > 0 ? `vs ${m(res.baseline.totalInterest)} baseline` : "No prepayment savings yet";
+      els.outTimeSaved.textContent = res.monthsSaved > 0 ? formatDuration(res.monthsSaved) : "—";
+      els.outTimeSaved.classList.toggle("le-val-good", res.monthsSaved > 0);
+      els.outTimeSavedSub.textContent = `Baseline payoff ${res.baseline.payoffLabel}`;
+
+      els.rateHint.textContent = `${res.input.annualRatePct}% p.a.`;
+      els.tenureHint.textContent = res.input.tenureUnit === "months" ? `= ${formatDuration(res.tenureMonths)}` : `= ${res.tenureMonths} months`;
+      els.feeHint.textContent = `= ${m(res.processingFeeAmount)}`;
+      els.upfrontBadge.textContent = `Upfront total ${m(res.upfrontFees)}`;
+      const extraKinds = [res.input.extraMonthly > 0, res.input.recurringExtraAmount > 0, res.input.oneTimePrepayments.some((p) => p.amount > 0)].filter(Boolean).length;
+      els.prepayBadge.textContent = extraKinds === 0 ? "None scheduled" : `${extraKinds} prepayment strateg${extraKinds === 1 ? "y" : "ies"} active`;
+      els.prepayBadge.className = `fd-badge tabular ${extraKinds > 0 ? "fd-badge-accent" : ""}`;
+
+      // Comparison
+      els.compBadge.textContent = res.monthsSaved > 0 ? `Saves ${m(res.interestSaved, { decimals: 0 })} · ${formatDuration(res.monthsSaved)} earlier` : "No savings yet — baseline schedule";
+      els.compBadge.className = `fd-badge tabular ${res.monthsSaved > 0 ? "fd-badge-success" : ""}`;
+      const cmpRows = buildComparisonRows(res);
+      els.compareWrap.innerHTML = `<table class="fd-table"><caption class="fd-sr-only">Baseline versus prepayment comparison</caption><thead><tr><th>Metric</th><th class="num">Baseline</th><th class="num">With Prepayments</th><th class="num">Change</th></tr></thead><tbody>${cmpRows
+        .map((r) => `<tr><td>${escapeHtml(r.label)}</td><td class="num">${escapeHtml(r.baselineText)}</td><td class="num">${escapeHtml(r.scenarioText)}</td><td class="num le-delta-${r.kind}">${escapeHtml(r.changeText)}</td></tr>`)
+        .join("")}</tbody></table>`;
+      els.feeNoteBox.innerHTML = `<span style="display:inline-flex;margin-top:2px">${icon("info", "fd-icon-sm")}</span><span><strong>Fee-inclusive cost note:</strong> Total outlay adds ${escapeHtml(m(res.upfrontFees))} in upfront fees (${escapeHtml(m(res.processingFeeAmount))} processing + ${escapeHtml(m(res.otherUpfrontFees))} other) to ${escapeHtml(m(res.totalPaid))} of scheduled payments and prepayments. It is a transparent cash total — not a regulatory APR, and it ignores compounding and the time value of money.</span>`;
+      if (res.cappedExtras.length) {
+        const c = res.cappedExtras[0];
+        els.cappedNoteBox.hidden = false;
+        els.cappedNoteBox.innerHTML = `<span style="display:inline-flex;margin-top:2px">${icon("alert", "fd-icon-sm")}</span><span><strong>Prepayment capped at remaining balance:</strong> In month ${c.month}, ${escapeHtml(m(c.requested))} was scheduled but only ${escapeHtml(m(c.applied))} was needed to close the loan (${escapeHtml(m(c.unused))} unused)${res.cappedExtras.length > 1 ? ` · ${res.cappedExtras.length - 1} more capped prepayment${res.cappedExtras.length - 1 === 1 ? "" : "s"}` : ""}.</span>`;
+      } else {
+        els.cappedNoteBox.hidden = true;
+        els.cappedNoteBox.innerHTML = "";
+      }
+
+      paintCharts(res);
+      renderSchedule(res);
+    }
+
+    /* ---------------- Charts ---------------- */
+    function chartWidth() {
+      const w = els.balanceWrap && els.balanceWrap.clientWidth ? els.balanceWrap.clientWidth : 560;
+      return Math.max(300, Math.min(760, Math.round(w)));
+    }
+
+    const defaultDonutReadout = (res) => `Interest is ${res.interestSharePct.toFixed(1)}% of every dollar paid.`;
+    const defaultBalanceReadout = (res) => `Baseline pays off ${res.baseline.payoffLabel} (${res.baseline.months} mo) · With prepayments ${res.payoffLabel} (${res.actualMonths} mo) · Hover, tap or use arrow keys to scrub.`;
+
+    function paintCharts(res) {
+      const W = chartWidth();
+      const compact = W < 470;
+      const H = compact ? 232 : 248;
+      lastChartW = W;
+      els.donutWrap.innerHTML = buildDonutSvg(res);
+      els.legPrincipal.textContent = formatMoney(res.loanAmount, res.currency, { decimals: 0 });
+      els.legInterest.textContent = formatMoney(res.totalInterest, res.currency, { decimals: 0 });
+      els.balanceWrap.innerHTML = buildBalanceChartSvg(res, { width: W, height: H, compact });
+      els.yearlyWrap.innerHTML = buildYearlyBarsSvg(res, { width: W, height: H, compact });
+      els.yearlyExtraLegend.hidden = !res.hasPrepayments;
+      els.donutReadout.textContent = defaultDonutReadout(res);
+      els.balanceReadout.textContent = defaultBalanceReadout(res);
+      els.yearlyReadout.textContent = "Hover or tap a bar to inspect yearly principal, extra prepayments, and interest.";
+      bindDonut(res);
+      bindBalance(res);
+      bindYearly(res);
+    }
+
+    function bindDonut(res) {
+      const cur = res.currency;
+      const highlight = (slice) => {
+        els.donutWrap.querySelectorAll(".le-donut-seg").forEach((el) => {
+          el.classList.toggle("is-dim", Boolean(slice) && el.dataset.slice !== slice);
+        });
+        els.donutLegend.querySelectorAll(".le-legend-item").forEach((el) => {
+          el.classList.toggle("is-active", Boolean(slice) && el.dataset.leg === slice);
+        });
+        if (!slice) {
+          els.donutReadout.textContent = defaultDonutReadout(res);
+          return;
+        }
+        const val = slice === "principal" ? res.loanAmount : res.totalInterest;
+        const pct = slice === "principal" ? 100 - res.interestSharePct : res.interestSharePct;
+        els.donutReadout.textContent = `${slice === "principal" ? "Principal" : "Interest"}: ${formatMoney(val, cur)} · ${pct.toFixed(1)}%`;
+      };
+      els.donutWrap.querySelectorAll(".le-donut-seg").forEach((el) => {
+        el.addEventListener("pointerenter", () => highlight(el.dataset.slice));
+        el.addEventListener("pointerleave", () => highlight(""));
+      });
+      els.donutLegend.querySelectorAll(".le-legend-item").forEach((b) => {
+        b.addEventListener("pointerenter", () => highlight(b.dataset.leg));
+        b.addEventListener("pointerleave", () => highlight(""));
+        b.addEventListener("focus", () => highlight(b.dataset.leg));
+        b.addEventListener("blur", () => highlight(""));
+      });
+    }
+
+    function bindBalance(res) {
+      const svg = els.balanceWrap.querySelector("svg[data-le-balance]");
+      if (!svg) return;
+      const padL = Number(svg.dataset.padl);
+      const plotW = Number(svg.dataset.plotw);
+      const padT = Number(svg.dataset.padt);
+      const plotH = Number(svg.dataset.ploth);
+      const W = Number(svg.dataset.w);
+      const maxMonths = Number(svg.dataset.maxmonths);
+      const maxBal = Number(svg.dataset.maxbal);
+      const line = svg.querySelector(".le-cross-line");
+      const dotB = svg.querySelector(".le-cross-base");
+      const dotP = svg.querySelector(".le-cross-prep");
+      const cur = res.currency;
+      const yFor = (b) => padT + plotH - (Math.min(maxBal, Math.max(0, b)) / maxBal) * plotH;
+
+      const setHover = (month, show) => {
+        if (!show) {
+          line.setAttribute("visibility", "hidden");
+          dotB.setAttribute("visibility", "hidden");
+          dotP.setAttribute("visibility", "hidden");
+          els.balanceReadout.textContent = defaultBalanceReadout(res);
+          return;
+        }
+        const mm = Math.max(0, Math.min(maxMonths, month));
+        const x = padL + (mm / maxMonths) * plotW;
+        const base = res.baselineBalanceSeries[Math.min(mm, res.baselineBalanceSeries.length - 1)] ?? 0;
+        const prep = mm < res.balanceSeries.length ? res.balanceSeries[mm] : 0;
+        line.setAttribute("x1", x.toFixed(1));
+        line.setAttribute("x2", x.toFixed(1));
+        line.setAttribute("visibility", "visible");
+        dotB.setAttribute("cx", x.toFixed(1));
+        dotB.setAttribute("cy", yFor(base).toFixed(1));
+        dotB.setAttribute("visibility", "visible");
+        dotP.setAttribute("cx", x.toFixed(1));
+        dotP.setAttribute("cy", yFor(prep).toFixed(1));
+        dotP.setAttribute("visibility", "visible");
+        const dt = addMonths(res.input.startYear, res.input.startMonth, mm);
+        const label = mm === 0 ? `Start ${MONTH_SHORT[dt.month - 1]} ${dt.year}` : `${MONTH_SHORT[dt.month - 1]} ${dt.year} (month ${mm})`;
+        els.balanceReadout.textContent = `${label} · Baseline ${formatMoney(base, cur, { decimals: 0 })} · With prepayments ${formatMoney(prep, cur, { decimals: 0 })} · Lower by ${formatMoney(Math.max(0, base - prep), cur, { decimals: 0 })}`;
+      };
+
+      const fromPointer = (e) => {
+        const rect = svg.getBoundingClientRect();
+        if (!rect.width) return;
+        const vx = ((e.clientX - rect.left) / rect.width) * W;
+        const month = Math.round(((vx - padL) / plotW) * maxMonths);
+        ui.balanceHover = Math.max(0, Math.min(maxMonths, month));
+        setHover(ui.balanceHover, true);
+      };
+      svg.addEventListener("pointermove", fromPointer);
+      svg.addEventListener("pointerdown", fromPointer);
+      svg.addEventListener("pointerleave", () => setHover(0, false));
+      svg.addEventListener("blur", () => setHover(0, false));
+      svg.addEventListener("focus", () => setHover(ui.balanceHover ?? 0, true));
+      svg.addEventListener("keydown", (e) => {
+        const step = Math.max(1, Math.round(maxMonths / 24));
+        let mm = ui.balanceHover ?? 0;
+        if (e.key === "ArrowRight") mm = Math.min(maxMonths, mm + step);
+        else if (e.key === "ArrowLeft") mm = Math.max(0, mm - step);
+        else if (e.key === "Home") mm = 0;
+        else if (e.key === "End") mm = maxMonths;
+        else if (e.key === "Escape") {
+          setHover(0, false);
+          return;
+        } else return;
+        e.preventDefault();
+        ui.balanceHover = mm;
+        setHover(mm, true);
+      });
+    }
+
+    function bindYearly(res) {
+      const cur = res.currency;
+      const groups = els.yearlyWrap.querySelectorAll(".le-bar-group");
+      groups.forEach((g) => {
+        g.addEventListener("pointerenter", () => {
+          const y = res.yearly.find((yr) => String(yr.year) === g.dataset.year);
+          if (!y) return;
+          els.yearlyReadout.textContent = `${y.year} · Principal ${formatMoney(y.principal, cur)} · Extra ${formatMoney(y.extra, cur)} · Interest ${formatMoney(y.interest, cur)} · Total paid ${formatMoney(y.totalPaid, cur)} · Closing ${formatMoney(y.closing, cur)}`;
+        });
+        g.addEventListener("pointerleave", () => {
+          els.yearlyReadout.textContent = "Hover or tap a bar to inspect yearly principal, extra prepayments, and interest.";
+        });
+      });
+    }
+
+    /* ---------------- Amortization schedule ---------------- */
+    function renderSchedule(res, forceAll = false) {
+      const cur = res.currency;
+      const m = (v) => formatMoney(v, cur);
+      const years = res.yearly;
+      const validYears = new Set(years.map((y) => y.year));
+      [...ui.expandedYears].forEach((y) => {
+        if (!validYears.has(y)) ui.expandedYears.delete(y);
+      });
+      if (ui.yearFilter !== "all" && !validYears.has(Number(ui.yearFilter))) ui.yearFilter = "all";
+      if (ui.yearFilter !== "all") ui.expandedYears.add(Number(ui.yearFilter));
+      if (ui.yearFilter === "all" && ui.expandedYears.size === 0 && years.length) ui.expandedYears.add(years[0].year);
+
+      els.yearFilter.innerHTML =
+        `<option value="all">All years (${years.length})</option>` +
+        years.map((y) => `<option value="${y.year}">${y.year}${y.isPayoffYear ? " · payoff" : y.hasPrepayment ? " · extra" : ""}</option>`).join("");
+      els.yearFilter.value = ui.yearFilter;
+
+      const byYear = new Map();
+      res.rows.forEach((row) => {
+        if (!byYear.has(row.year)) byYear.set(row.year, []);
+        byYear.get(row.year).push(row);
+      });
+
+      const body = [];
+      let shownMonths = 0;
+      years.forEach((y) => {
+        if (ui.yearFilter !== "all" && y.year !== Number(ui.yearFilter)) return;
+        const expanded = forceAll || ui.expandedYears.has(y.year);
+        shownMonths += y.months;
+        body.push(`<tr class="le-year-row" data-year="${y.year}">
+          <td colspan="2"><button type="button" class="le-year-toggle" data-year-toggle="${y.year}" aria-expanded="${expanded ? "true" : "false"}">${icon("chevronRight", "fd-icon-sm le-chev")}<span>${y.year}</span><span class="le-year-meta">${y.months} pmt${y.months === 1 ? "" : "s"}</span>${y.isPayoffYear ? `<span class="le-tag le-tag-payoff">Payoff</span>` : y.hasPrepayment ? `<span class="le-tag le-tag-extra">Extra</span>` : ""}</button></td>
+          <td class="num tabular">${m(y.opening)}</td>
+          <td class="num tabular">${m(y.payment)}</td>
+          <td class="num tabular">${m(y.interest)}</td>
+          <td class="num tabular">${m(y.principal)}</td>
+          <td class="num tabular">${m(y.extra)}</td>
+          <td class="num tabular"><strong>${m(y.totalPaid)}</strong></td>
+          <td class="num tabular">${m(y.closing)}</td>
+        </tr>`);
+        (byYear.get(y.year) || []).forEach((row) => {
+          const cls = row.isPayoff ? "is-payoff" : row.hasPrepayment ? "is-extra" : "";
+          const tag = row.isPayoff ? `<span class="le-tag le-tag-payoff">Payoff</span>` : row.hasPrepayment ? `<span class="le-tag le-tag-extra">Extra</span>` : "";
+          body.push(`<tr class="le-month-row ${cls}" data-year="${y.year}"${expanded ? "" : " hidden"}>
+            <td class="num tabular">${row.month}</td>
+            <td>${escapeHtml(row.dateLabel)}</td>
+            <td class="num tabular">${m(row.opening)}</td>
+            <td class="num tabular">${m(row.payment)}</td>
+            <td class="num tabular">${m(row.interest)}</td>
+            <td class="num tabular">${m(row.principal)}</td>
+            <td class="num tabular">${row.extra > 0 ? m(row.extra) : "—"}</td>
+            <td class="num tabular"><strong>${m(row.totalPaid)}</strong></td>
+            <td class="num tabular">${m(row.closing)} ${tag}</td>
+          </tr>`);
+        });
+      });
+
+      els.schedWrap.innerHTML = `<table class="fd-table le-sched-table">
+        <caption class="fd-sr-only">Amortization schedule grouped by calendar year. Expand a year to see monthly payments.</caption>
+        <thead><tr><th class="num">#</th><th>Date</th><th class="num">Opening</th><th class="num">EMI</th><th class="num">Interest</th><th class="num">Principal</th><th class="num">Extra</th><th class="num">Total Paid</th><th class="num">Closing</th></tr></thead>
+        <tbody>${body.join("")}</tbody>
+      </table>`;
+
+      els.schedCount.textContent = ui.yearFilter === "all" ? `${res.actualMonths} payments · ${formatDuration(res.actualMonths)}` : `${ui.yearFilter} · ${shownMonths} payment${shownMonths === 1 ? "" : "s"}`;
+    }
+
+    /* ---------------- Scenarios ---------------- */
+    function renderScenarios() {
+      els.scenarioCountBadge.textContent = String(scenarios.length);
+      els.scenarioList.innerHTML = "";
+      if (!scenarios.length) {
+        els.scenarioList.innerHTML = `<div class="fd-small fd-muted le-scen-empty">Save two or more scenarios (for example "30-year baseline" vs "15-year + $300 extra") to switch between them instantly.</div>`;
+        return;
+      }
+      scenarios.forEach((s) => {
+        const res = calculateLoan(s.data);
+        const cur = CURRENCIES[s.data.currency] ? s.data.currency : "USD";
+        const meta = res.ok
+          ? `${formatMoney(res.emi, cur)}/mo · ${res.payoffLabel} · ${res.monthsSaved > 0 ? `saves ${formatMoney(res.interestSaved, cur, { decimals: 0 })}` : "no prepayments"}`
+          : "Invalid saved inputs — load to review";
+        const row = document.createElement("div");
+        row.className = "le-scen-row";
+        row.innerHTML = `<div style="min-width:0"><div class="le-scen-name">${escapeHtml(s.name)}</div><div class="le-scen-meta">${escapeHtml(meta)}</div></div>
+          <div class="fd-row"><button type="button" class="fd-btn fd-btn-sm" data-scen-load>Load</button><button type="button" class="fd-btn fd-btn-sm fd-btn-danger" data-scen-del aria-label="Delete scenario ${escapeHtml(s.name)}">${icon("trash", "fd-icon-sm")}</button></div>`;
+        row.querySelector("[data-scen-load]").addEventListener("click", () => {
+          applyState(s.data, true);
+          shell.showToast(`Loaded "${s.name}"`, "ok");
+        });
+        row.querySelector("[data-scen-del]").addEventListener("click", () => {
+          scenarios = scenarios.filter((x) => x.id !== s.id);
+          writeJson(SCENARIOS_KEY, scenarios);
+          renderScenarios();
+          shell.showToast(`Deleted "${s.name}"`, "info");
+        });
+        els.scenarioList.appendChild(row);
+      });
+    }
+
+    /* ---------------- File names & exports ---------------- */
+    const fileSlug = (name, fallback) => {
+      const s = String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48);
+      return s || fallback;
+    };
+
+    /* ---------------- Event wiring ---------------- */
+    const numBindings = [
+      ["loanAmount", "loanAmount", false],
+      ["annualRatePct", "annualRatePct", false],
+      ["tenureValue", "tenureValue", false],
+      ["startYear", "startYear", false],
+      ["processingFee", "processingFee", false],
+      ["otherUpfrontFees", "otherUpfrontFees", true],
+      ["extraMonthly", "extraMonthly", true],
+      ["recurringExtraAmount", "recurringExtraAmount", true],
+      ["recurringExtraEvery", "recurringExtraEvery", false],
+    ];
+    numBindings.forEach(([id, key, optional]) => {
+      els[id].addEventListener("input", () => {
+        if (els[id].value === "") state[key] = optional ? 0 : NaN;
+        else {
+          const n = Number(els[id].value);
+          state[key] = Number.isFinite(n) ? n : NaN;
+        }
+        markCustom();
+        syncHints();
+        commit(false);
+      });
+    });
+
+    els.annualRateSlider.addEventListener("input", () => {
+      state.annualRatePct = Number(els.annualRateSlider.value);
+      els.annualRatePct.value = els.annualRateSlider.value;
+      markCustom();
+      syncHints();
+      commit(false);
+    });
+    els.currency.addEventListener("change", () => {
+      state.currency = CURRENCIES[els.currency.value] ? els.currency.value : "USD";
+      markCustom();
+      syncInputs();
+      commit(true);
+    });
+    els.startMonth.addEventListener("change", () => {
+      state.startMonth = Number(els.startMonth.value) || NaN;
+      markCustom();
+      commit(true);
+    });
+    els.recurringExtraUnit.addEventListener("change", () => {
+      state.recurringExtraUnit = els.recurringExtraUnit.value === "months" ? "months" : "years";
+      markCustom();
+      commit(true);
+    });
+    els.scenarioName.addEventListener("input", () => {
+      state.name = els.scenarioName.value.slice(0, 80);
+      markCustom();
+      commit(false);
+    });
+
+    els.presetRow.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-preset]");
+      if (!btn) return;
+      const id = btn.dataset.preset;
+      const label = PRESET_LIST.find((p) => p.id === id)?.label || "Loan";
+      applyState(getPreset(id, new Date(), state.currency), true);
+      shell.showToast(`Loaded ${label} preset — every field is editable`, "ok");
+    });
+    els.loadSampleBtn.addEventListener("click", () => {
+      applyState(createSampleInput(new Date(), state.currency), true);
+      shell.showToast("Loaded sample: $250 extra monthly + $5,000 yearly + two one-time prepayments", "ok");
+    });
+
+    els.addOtBtn.addEventListener("click", () => {
+      const arr = state.oneTimePrepayments;
+      const maxMonth = tenureToMonths(state.tenureValue, state.tenureUnit);
+      const last = arr.length ? arr[arr.length - 1].month : 0;
+      let suggested = (Number.isFinite(last) ? last : 0) + 12;
+      if (Number.isFinite(maxMonth) && maxMonth >= 1) suggested = Math.min(Math.max(1, suggested), maxMonth);
+      else suggested = Math.min(600, Math.max(1, suggested));
+      otCounter += 1;
+      arr.push({ id: `ot-${Date.now().toString(36)}-${otCounter}`, month: suggested, amount: 0 });
+      renderOneTimeRows();
+      markCustom();
+      commit(true);
+      const idx = arr.length - 1;
+      const target = els.otList.querySelector(`[data-field="oneTime[${idx}].amount"]`);
+      if (target) target.focus();
+    });
+
+    els.schedWrap.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-year-toggle]");
+      if (!btn || !lastResult) return;
+      const y = Number(btn.dataset.yearToggle);
+      if (ui.expandedYears.has(y)) ui.expandedYears.delete(y);
+      else ui.expandedYears.add(y);
+      renderSchedule(lastResult);
+      const again = els.schedWrap.querySelector(`[data-year-toggle="${y}"]`);
+      if (again) again.focus();
+    });
+    els.yearFilter.addEventListener("change", () => {
+      ui.yearFilter = els.yearFilter.value;
+      if (!lastResult) return;
+      if (ui.yearFilter !== "all") ui.expandedYears.add(Number(ui.yearFilter));
+      renderSchedule(lastResult);
+    });
+    els.expandAllBtn.addEventListener("click", () => {
+      if (!lastResult) return;
+      lastResult.yearly.forEach((y) => ui.expandedYears.add(y.year));
+      renderSchedule(lastResult);
+    });
+    els.collapseAllBtn.addEventListener("click", () => {
+      if (!lastResult) return;
+      ui.expandedYears.clear();
+      renderSchedule(lastResult);
+    });
+
+    // Scenarios
+    els.saveScenarioBtn.addEventListener("click", () => {
+      const typed = els.scenarioSaveName.value.trim();
+      const name = (typed || state.name || `Scenario ${scenarios.length + 1}`).trim().slice(0, 48) || `Scenario ${scenarios.length + 1}`;
+      state.name = name.slice(0, 80);
+      els.scenarioName.value = state.name;
+      const entry = {
+        id: `sc-${Date.now().toString(36)}-${Math.floor(Math.random() * 10000)}`,
+        name,
+        savedAt: new Date().toISOString(),
+        data: JSON.parse(JSON.stringify(state)),
+      };
+      scenarios.unshift(entry);
+      scenarios = scenarios.slice(0, 12);
+      writeJson(SCENARIOS_KEY, scenarios);
+      els.scenarioSaveName.value = "";
+      renderScenarios();
+      shell.showToast(`Saved scenario "${name}"`, "ok");
+    });
+
+    // Undo / Redo / Reset
+    const doUndo = () => {
+      const prev = undoStack.undo();
+      if (!prev) return;
+      state = sanitizeDraft(prev, new Date());
+      ui.expandedYears.clear();
+      ui.yearFilter = "all";
+      syncInputs();
+      writeJson(DRAFT_KEY, state);
+      render();
+      syncUndo();
+      shell.showToast("Undid change", "info");
+    };
+    const doRedo = () => {
+      const next = undoStack.redo();
+      if (!next) return;
+      state = sanitizeDraft(next, new Date());
+      ui.expandedYears.clear();
+      ui.yearFilter = "all";
+      syncInputs();
+      writeJson(DRAFT_KEY, state);
+      render();
+      syncUndo();
+      shell.showToast("Redid change", "info");
+    };
+    els.undoBtn.addEventListener("click", doUndo);
+    els.redoBtn.addEventListener("click", doRedo);
+    els.resetBtn.addEventListener("click", () => {
+      const prev = JSON.parse(JSON.stringify(state));
+      applyState(createDefaultInput(new Date()), true);
+      shell.showToast("Reset to default Home Mortgage", "info", {
+        actionLabel: "Undo",
+        onAction: () => applyState(prev, true),
+      });
+    });
+
+    document.addEventListener("keydown", (e) => {
+      const tag = document.activeElement && document.activeElement.tagName;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT") {
+        e.preventDefault();
+        if (e.shiftKey) doRedo();
+        else doUndo();
+      }
+    });
+
+    // Exports
+    els.downloadPdfBtn.addEventListener("click", () => {
+      if (!lastResult || stale) return;
+      const res = lastResult;
+      const bytes = buildLoanPdfBytes(res);
+      const slug = fileSlug(res.input.name, "loan-report");
+      shell.downloadBlob(`${slug}-emi-report.pdf`, new Blob([bytes], { type: "application/pdf" }));
+      shell.showToast(`Downloaded ${slug}-emi-report.pdf`, "ok");
+    });
+    els.copySummaryBtn.addEventListener("click", () => {
+      if (!lastResult || stale) return;
+      shell.copyText(loanToSummaryText(lastResult), "Loan summary copied to clipboard");
+    });
+    els.downloadCsvBtn.addEventListener("click", () => {
+      if (!lastResult || stale) return;
+      const res = lastResult;
+      const slug = fileSlug(res.input.name, "loan-report");
+      shell.downloadFile(`${slug}-amortization.csv`, loanToCsv(res), "text/csv;charset=utf-8");
+    });
+    els.downloadJsonBtn.addEventListener("click", () => {
+      if (!lastResult || stale) return;
+      const res = lastResult;
+      const slug = fileSlug(res.input.name, "loan-report");
+      shell.downloadFile(`${slug}-scenario.json`, JSON.stringify(loanToJsonExport(res), null, 2), "application/json;charset=utf-8");
+    });
+    els.printBtn.addEventListener("click", () => {
+      if (!lastResult || stale) return;
+      window.print();
+    });
+
+    window.addEventListener("beforeprint", () => {
+      if (lastResult) renderSchedule(lastResult, true);
+    });
+    window.addEventListener("afterprint", () => {
+      if (lastResult) renderSchedule(lastResult);
+    });
+
+    let resizeTimer = null;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (!lastResult) return;
+        const w = chartWidth();
+        if (Math.abs(w - lastChartW) >= 10) paintCharts(lastResult);
+      }, 150);
+    });
+
+    /* ---------------- Boot ---------------- */
+    syncInputs();
+    render();
+    syncUndo();
+    renderScenarios();
+  </script>
+</body>
+</html>

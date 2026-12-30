@@ -1,0 +1,2061 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cron Builder &amp; Explainer — Next Runs, Presets &amp; YAML | ForgeDesk</title>
+  <meta name="description" content="Build and validate 5- or 6-field cron expressions with plain-English explanations, next-run previews in UTC or local time, 19 presets, a 24-hour timeline, 30-day activity, and crontab, GitHub Actions YAML &amp; systemd exports." />
+  <link rel="canonical" href="https://forgedesk-7pd.pages.dev/tools/cron-builder/" />
+  <meta property="og:title" content="Cron Builder &amp; Explainer — ForgeDesk" />
+  <meta property="og:description" content="Vixie-compatible cron parser, visual field builder, next-run previews with timezone offsets, plain-English explainer, and honest crontab, GitHub Actions YAML &amp; systemd exports." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://forgedesk-7pd.pages.dev/tools/cron-builder/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <style>
+    .fd-hidden { display: none !important; }
+    main code {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 1px 5px;
+      font-size: 0.9em;
+      color: var(--text);
+      overflow-wrap: anywhere;
+    }
+    main.fd-wb-main > section.fd-container { padding-left: 0; padding-right: 0; max-width: none; }
+
+    .cr-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .cr-min-w-0 { min-width: 0; }
+
+    /* Segmented mode controls (expression mode + timezone) */
+    .cr-mode-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface-subtle);
+      max-width: 100%;
+    }
+    .cr-mode-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .cr-mode-btn:hover { color: var(--text); }
+    .cr-mode-btn[aria-checked="true"] {
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      box-shadow: 0 0 0 1px var(--border), var(--shadow-xs);
+    }
+    .cr-mini { font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; color: var(--text-muted); }
+    .cr-mode-btn[aria-checked="true"] .cr-mini { color: var(--accent); }
+
+    /* Expression input shell */
+    .cr-expr-shell {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-code);
+      overflow: hidden;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .cr-expr-shell:focus-within { border-color: var(--border-focus); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .cr-expr-shell.is-bad { border-color: var(--danger-border); }
+    .cr-expr-shell.is-bad:focus-within { border-color: var(--danger); box-shadow: 0 0 0 3px var(--danger-soft); }
+    .cr-expr-tag {
+      align-self: stretch;
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      background: var(--surface-subtle);
+      border-right: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      user-select: none;
+    }
+    .cr-expr-input {
+      width: 100%;
+      height: 52px;
+      padding: 0 12px;
+      border: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      outline: none;
+      font-family: var(--font-mono);
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: var(--text);
+    }
+    .cr-expr-input::placeholder { color: var(--text-muted); font-weight: 500; }
+    .cr-expr-actions { display: flex; align-items: center; gap: 4px; padding-right: 8px; }
+    @media (max-width: 520px) {
+      .cr-expr-input { font-size: 14.5px; height: 46px; padding: 0 9px; }
+      .cr-expr-tag { padding: 0 8px; font-size: 9.5px; }
+    }
+
+    /* Parsed field tiles */
+    .cr-tokens { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+    .cr-tokens.is-six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    @media (max-width: 640px) {
+      .cr-tokens, .cr-tokens.is-six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    .cr-token {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      min-width: 0;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease, transform 0.08s ease;
+    }
+    .cr-token:hover { border-color: var(--border-strong); background: var(--surface-subtle); }
+    .cr-token:active { transform: scale(0.98); }
+    .cr-token.is-bad { border-color: var(--danger-border); background: var(--danger-soft); }
+    .cr-token.is-bad .cr-token-val { color: var(--danger); }
+    .cr-token.is-active { border-color: var(--accent-border); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent-border); }
+    .cr-token-val {
+      max-width: 100%;
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .cr-token-label { font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+    .cr-token-hint { margin: 8px 0 0; font-size: 12px; color: var(--text-muted); }
+    .cr-errors { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .cr-err-row { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; line-height: 1.45; color: var(--danger); }
+    .cr-err-row .fd-badge { flex-shrink: 0; }
+
+    /* Explanation panel */
+    .cr-desc-quote {
+      margin: 0;
+      padding: 14px 16px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 10px 10px 0;
+      background: var(--surface-subtle);
+      font-size: 16px;
+      line-height: 1.5;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+    .cr-desc-quote.is-muted { border-left-color: var(--border-strong); color: var(--text-muted); font-weight: 400; font-size: 14px; }
+    @media (max-width: 640px) { .cr-desc-quote { font-size: 15px; padding: 12px 14px; } }
+    .cr-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .cr-notes { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+    .cr-note {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-subtle);
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+    }
+    .cr-note .cr-note-ic { display: inline-flex; margin-top: 1px; color: var(--accent); }
+    .cr-note.warn { border-color: var(--warning-border); background: var(--warning-soft); color: var(--warning); }
+    .cr-note.warn .cr-note-ic { color: var(--warning); }
+    .cr-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+    .cr-kpi { min-width: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-subtle); }
+    .cr-kpi-label { font-size: 11px; font-weight: 600; color: var(--text-muted); }
+    .cr-kpi-value { margin-top: 1px; font-size: 17px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--text); overflow-wrap: anywhere; }
+    .cr-kpi-sub { margin-top: 1px; font-size: 11px; color: var(--text-muted); line-height: 1.35; overflow-wrap: anywhere; }
+
+    /* Schedule preview controls */
+    .cr-sched-controls { display: grid; grid-template-columns: minmax(0, 1.5fr) auto auto 92px; gap: 10px; align-items: end; margin-bottom: 12px; }
+    .cr-sched-controls .fd-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    @media (max-width: 900px) {
+      .cr-sched-controls { grid-template-columns: minmax(0, 1fr) auto; }
+      .cr-sched-tz-wrap { grid-column: 1 / -1; }
+    }
+    .cr-next-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      border: 1px solid var(--accent-border);
+      border-radius: 10px;
+      background: var(--accent-soft);
+    }
+    .cr-next-eyebrow { font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+    .cr-next-date { margin-top: 2px; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; color: var(--text); }
+    .cr-next-time-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+    .cr-next-time { font-family: var(--font-mono); font-size: 15px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+    .cr-next-alt { margin-top: 6px; font-size: 12px; color: var(--text-muted); }
+    .cr-next-rel { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; text-align: right; }
+    .cr-next-rel-main { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .cr-next-rel-sub { font-size: 11px; color: var(--text-muted); }
+    @media (max-width: 520px) { .cr-next-rel { align-items: flex-start; text-align: left; } }
+
+    .cr-runs-wrap { max-height: 420px; overflow: auto; }
+    .cr-runs-table td { padding: 8px 10px; }
+    .cr-runs-table tr.is-next td { background: var(--accent-soft); }
+    .cr-runs-table tr.is-next td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+
+    /* 24-hour timeline */
+    .cr-hour-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
+    @media (max-width: 760px) { .cr-hour-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+    @media (max-width: 420px) { .cr-hour-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .cr-hour {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      padding: 7px 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--accent) calc(var(--k, 0) * 100%), var(--surface));
+    }
+    .cr-hour.has-runs { border-color: var(--accent-border); }
+    .cr-hour-label { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .cr-hour-count { font-size: 15px; font-weight: 700; line-height: 1.2; color: var(--text); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; }
+    .cr-hour.is-zero .cr-hour-count { color: var(--text-muted); font-weight: 500; }
+    .cr-hour-bar { height: 3px; margin-top: 2px; border-radius: 999px; background: var(--surface-subtle); overflow: hidden; }
+    .cr-hour-bar > span { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+
+    /* 30-day activity */
+    .cr-day-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 6px; }
+    @media (max-width: 420px) { .cr-day-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .cr-day {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1px;
+      min-width: 0;
+      padding: 7px 9px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--accent) calc(var(--k, 0) * 100%), var(--surface));
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.14s ease, transform 0.08s ease;
+    }
+    .cr-day:hover { border-color: var(--accent); }
+    .cr-day:active { transform: scale(0.98); }
+    .cr-day.has-runs { border-color: var(--accent-border); }
+    .cr-day-top { font-size: 10.5px; font-weight: 500; color: var(--text-muted); }
+    .cr-day-date { font-size: 13.5px; font-weight: 700; letter-spacing: -0.01em; color: var(--text); }
+    .cr-day-count { font-size: 11px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+    .cr-day.is-zero .cr-day-count { color: var(--text-muted); }
+
+    .cr-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 28px 16px;
+      border: 1px dashed var(--border-strong);
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+    .cr-empty .cr-empty-ic { display: inline-flex; color: var(--text-muted); }
+    .cr-empty strong { color: var(--text); font-size: 13.5px; }
+    .cr-empty span.cr-empty-msg { max-width: 440px; line-height: 1.5; }
+
+    /* Visual builder */
+    .cr-builder-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .cr-builder-title { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; color: var(--text); }
+    .cr-builder-token {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .cr-seg {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 2px;
+      padding: 3px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface-subtle);
+      max-width: 100%;
+    }
+    .cr-seg-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+    .cr-seg-btn:hover { color: var(--text); }
+    .cr-seg-btn[aria-checked="true"] { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 0 0 1px var(--border), var(--shadow-xs); }
+    .cr-builder-hint { margin: 0 0 10px; font-size: 12.5px; line-height: 1.5; color: var(--text-muted); }
+    .cr-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 6px; }
+    .cr-chips.is-month { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); }
+    .cr-chips.is-dow { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
+    .cr-chip {
+      height: 32px;
+      padding: 0 6px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.08s ease;
+    }
+    .cr-chip:hover { border-color: var(--border-strong); color: var(--text); }
+    .cr-chip:active { transform: scale(0.96); }
+    .cr-chip.is-on { background: var(--accent-solid); border-color: var(--accent-solid); color: var(--accent-on-solid); font-weight: 600; }
+    .cr-strip-wrap { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-subtle); }
+    .cr-strip { display: flex; align-items: stretch; gap: 2px; height: 22px; }
+    .cr-tick { flex: 1 1 0; min-width: 0; border-radius: 2px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
+    .cr-tick.is-on { background: var(--accent); box-shadow: none; }
+    .cr-strip-labels { display: grid; gap: 2px; margin-top: 4px; }
+    .cr-strip-labels span { text-align: center; font-family: var(--font-mono); font-size: 9.5px; color: var(--text-muted); overflow: hidden; }
+    .cr-strip-labels span.is-on { color: var(--accent); font-weight: 700; }
+    .cr-strip-caption { margin-top: 8px; font-size: 12px; line-height: 1.45; color: var(--text-muted); }
+    .cr-strip-caption strong { color: var(--text-secondary); font-weight: 600; }
+    .cr-field-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+    .cr-mini-field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 130px; min-width: 110px; }
+    .cr-mini-field label { font-size: 11.5px; font-weight: 600; color: var(--text-muted); }
+    .cr-mini-field .fd-select, .cr-mini-field .fd-input { height: 34px; }
+    .cr-inline-err { display: flex; align-items: flex-start; gap: 6px; margin-top: 8px; font-size: 12.5px; line-height: 1.45; color: var(--danger); }
+    .cr-inline-err svg { margin-top: 2px; }
+
+    /* Presets + saved */
+    .cr-preset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 8px; }
+    @media (max-width: 460px) { .cr-preset-grid { grid-template-columns: minmax(0, 1fr); } }
+    .cr-preset {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface);
+      text-align: left;
+      cursor: pointer;
+      color: var(--text);
+      transition: border-color 0.14s ease, background 0.14s ease, transform 0.14s var(--ease-out);
+    }
+    .cr-preset:hover { border-color: var(--accent-border); background: var(--surface-subtle); transform: translateY(-1px); }
+    .cr-preset.is-active { border-color: var(--accent-border); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent-border); }
+    .cr-preset-label { font-size: 12.5px; font-weight: 600; color: var(--text); }
+    .cr-preset-expr { font-family: var(--font-mono); font-size: 11.5px; color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cr-preset-note { font-size: 11.5px; line-height: 1.4; color: var(--text-muted); }
+    .cr-cat-chip.is-active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+    .cr-saved-list { display: flex; flex-direction: column; gap: 6px; }
+    .cr-saved-row { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-subtle); }
+    .cr-saved-load { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; padding: 2px 0; border: 0; background: transparent; text-align: left; cursor: pointer; color: var(--text); }
+    .cr-saved-name { font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cr-saved-expr { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Export panel */
+    .cr-export-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .cr-export-panel[hidden] { display: none !important; }
+    .cr-code { max-height: 320px; margin: 0; white-space: pre; font-size: 12.5px; line-height: 1.6; }
+    .cr-export-notes { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+
+    /* Cheat sheet */
+    .cr-cheat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+    .cr-cheat-card { min-width: 0; padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-subtle); }
+    .cr-cheat-card h3 { display: flex; align-items: center; gap: 7px; margin: 0 0 8px; font-size: 13px; font-weight: 600; letter-spacing: -0.01em; color: var(--text); }
+    .cr-cheat-card h3 svg { color: var(--accent); }
+    .cr-cheat-card ul { margin: 0; padding-left: 17px; display: flex; flex-direction: column; gap: 6px; }
+    .cr-cheat-card li { font-size: 12.5px; line-height: 1.55; color: var(--text-secondary); }
+    .cr-op-list { display: flex; flex-direction: column; gap: 8px; }
+    .cr-op-row { display: flex; align-items: flex-start; gap: 10px; font-size: 12.5px; line-height: 1.5; color: var(--text-secondary); }
+    .cr-op-token {
+      flex: 0 0 36px;
+      padding: 2px 0;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .cr-cheat-card .fd-table-wrap { background: var(--surface); }
+    .cr-cheat-card .fd-table th, .cr-cheat-card .fd-table td { padding: 6px 8px; font-size: 12px; }
+    .cr-cheat-card .fd-table th { position: static; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "ForgeDesk Cron Builder & Explainer",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Web Browser",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "url": "https://forgedesk-7pd.pages.dev/tools/cron-builder/",
+        "description": "Vixie-compatible 5- and 6-field cron parser, visual field builder, plain-English explainer, next-run preview with timezone offsets, presets, and crontab, GitHub Actions YAML and systemd OnCalendar exports."
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Does this Cron Builder support seconds?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Switch to 6-field mode to add a leading seconds field (0–59). Classic crontab and GitHub Actions accept only five fields, so those exports drop the seconds field and warn you whenever doing so changes the schedule."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why does 0 9 1 * 1 run on Mondays and also on the 1st of the month?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "In Vixie cron, when both day-of-month and day-of-week are restricted, the job runs when either field matches (OR). A field that starts with an asterisk, such as */2, counts as unrestricted, so 0 9 */2 * 1 uses AND and runs only on odd-day Mondays."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is the systemd OnCalendar export exact?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "It is a best-effort approximation. Vixie OR rules are split into two OnCalendar lines and steps map to systemd repetitions, but month-end days and daylight-saving changes can behave differently. Verify on the target host with systemd-analyze calendar."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which timezone do the next-run previews use?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "You choose. UTC evaluates and labels runs in UTC; Local uses your browser timezone and shows each run's offset label so daylight-saving shifts are visible. Cron itself runs in the scheduler host's timezone, not your laptop's."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is my cron expression uploaded anywhere?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Parsing, next-run simulation, and exports run entirely in your browser. Your draft and saved schedules stay in localStorage on this device."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why is the next run for February 29 years away?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "February 29 exists only in leap years, and 2100 is not a leap year, so the gap between 2096 and 2104 is eight years. The preview searches up to 12 years ahead and reports impossible dates such as February 31 honestly."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div id="fd-header-slot"></div>
+
+  <main class="fd-container fd-wb-main">
+    <!-- Hero -->
+    <section class="fd-tool-hero fd-enter">
+      <div class="fd-tool-hero-top">
+        <div>
+          <div class="fd-tool-title-row">
+            <span class="fd-tool-icon-tile" id="heroIcon"></span>
+            <h1>Cron Expression Builder, Parser &amp; Schedule Preview</h1>
+          </div>
+          <p class="fd-tool-sub">Write or click together a 5-field (or 6-field with seconds) cron schedule, read it back in plain English with honest Vixie OR/AND rules, preview the next runs in UTC or local time, and export crontab, GitHub Actions YAML, or a systemd timer.</p>
+          <div class="fd-tool-meta-bar">
+            <span class="fd-badge fd-badge-success"><span class="fd-pulse-dot"></span> 100% Browser-Side</span>
+            <span class="fd-badge">Vixie OR / AND Semantics</span>
+            <span class="fd-badge fd-badge-accent">Next 12 Runs + 30-Day Activity</span>
+            <span class="fd-small fd-muted"><kbd class="fd-kbd">⌘</kbd>+<kbd class="fd-kbd">Z</kbd> Undo</span>
+            <span class="fd-small fd-muted"><kbd class="fd-kbd">⌘</kbd>+<kbd class="fd-kbd">K</kbd> Jump</span>
+          </div>
+        </div>
+        <div class="cr-toolbar">
+          <button type="button" class="fd-btn fd-btn-sm" id="btnUndo" disabled aria-label="Undo expression edit"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="btnRedo" disabled aria-label="Redo expression edit"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="btnCopyExpr">Copy Expression</button>
+          <button type="button" class="fd-btn fd-btn-sm" id="btnExportReport">Export Report .json</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Expression editor -->
+    <section class="fd-panel fd-panel-pad fd-mb-12 fd-enter fd-enter-d1" aria-label="Cron expression editor">
+      <div class="fd-row-between fd-mb-8">
+        <label class="fd-label" for="crExpr" style="margin:0">Cron expression</label>
+        <div class="cr-toolbar">
+          <div class="cr-mode-switch" role="radiogroup" aria-label="Expression field mode" id="crModeGroup">
+            <button type="button" class="cr-mode-btn" role="radio" aria-checked="true" data-mode="standard" id="crModeStd">5-field <span class="cr-mini">std</span></button>
+            <button type="button" class="cr-mode-btn" role="radio" aria-checked="false" data-mode="seconds" id="crModeSec">6-field <span class="cr-mini">+ seconds</span></button>
+          </div>
+          <button type="button" class="fd-btn fd-btn-sm" id="crClear">Clear</button>
+        </div>
+      </div>
+      <div class="cr-expr-shell" id="crExprShell">
+        <span class="cr-expr-tag" aria-hidden="true">CRON</span>
+        <input id="crExpr" type="text" class="cr-expr-input" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="*/15 9-17 * * 1-5" aria-describedby="crStatus crFieldHint" />
+        <div class="cr-expr-actions">
+          <button type="button" class="fd-icon-btn" id="btnCopyExprBar" aria-label="Copy cron expression" title="Copy expression"></button>
+        </div>
+      </div>
+      <div class="cr-tokens" id="crTokens" role="group" aria-label="Parsed cron fields — select one to edit it in the visual builder"></div>
+      <p class="cr-token-hint" id="crFieldHint">5 fields: minute · hour · day of month · month · day of week. Select a field tile to edit it in the visual builder.</p>
+      <div id="crStatus" class="fd-status fd-mt-8" role="status" aria-live="polite"></div>
+      <div id="crErrors" class="cr-errors" aria-live="polite"></div>
+    </section>
+
+    <!-- Schedule preview + Explanation -->
+    <div class="fd-split-wide fd-mb-12 fd-enter fd-enter-d2">
+      <section class="fd-panel" aria-label="Schedule preview">
+        <div class="fd-panel-header">
+          <span class="fd-panel-title">Schedule Preview</span>
+          <span class="fd-badge tabular" id="crZoneBadge">UTC+00:00</span>
+        </div>
+        <div class="fd-panel-pad">
+          <div class="cr-sched-controls">
+            <div class="cr-min-w-0">
+              <label class="fd-label" for="crStart" id="crStartLabel">Start date &amp; time (UTC)</label>
+              <input type="datetime-local" id="crStart" class="fd-input tabular" step="60" />
+            </div>
+            <div>
+              <button type="button" class="fd-btn" id="btnNow" title="Reset the start to the current time">Now</button>
+            </div>
+            <div class="cr-sched-tz-wrap">
+              <span class="fd-label" id="crTzLabel">Evaluation &amp; display timezone</span>
+              <div class="cr-mode-switch" role="radiogroup" aria-labelledby="crTzLabel" id="crTzGroup">
+                <button type="button" class="cr-mode-btn" role="radio" aria-checked="true" data-tz="utc" id="crTzUtc">UTC</button>
+                <button type="button" class="cr-mode-btn" role="radio" aria-checked="false" data-tz="local" id="crTzLocal">Local</button>
+              </div>
+            </div>
+            <div>
+              <label class="fd-label" for="crCount">Runs</label>
+              <select id="crCount" class="fd-select tabular">
+                <option value="5">5</option>
+                <option value="8" selected>8</option>
+                <option value="12">12</option>
+              </select>
+            </div>
+          </div>
+          <div class="fd-tabs" role="tablist" aria-label="Schedule view" id="crViewTabs">
+            <button type="button" class="fd-tab is-active" role="tab" data-tab="upcoming" aria-selected="true" aria-controls="crViewUpcoming" id="crTabUpcoming">Upcoming Runs</button>
+            <button type="button" class="fd-tab" role="tab" data-tab="timeline" aria-selected="false" aria-controls="crViewTimeline" id="crTabTimeline">24-Hour Timeline</button>
+            <button type="button" class="fd-tab" role="tab" data-tab="activity" aria-selected="false" aria-controls="crViewActivity" id="crTabActivity">30-Day Activity</button>
+          </div>
+          <div class="fd-mt-12">
+            <div id="crViewUpcoming" role="tabpanel" aria-labelledby="crTabUpcoming">
+              <div id="crNextCard"></div>
+              <div id="crRunsArea"></div>
+            </div>
+            <div id="crViewTimeline" role="tabpanel" aria-labelledby="crTabTimeline" hidden>
+              <div id="crTimelineArea"></div>
+            </div>
+            <div id="crViewActivity" role="tabpanel" aria-labelledby="crTabActivity" hidden>
+              <div id="crActivityArea"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="fd-panel" aria-label="Plain-English explanation">
+        <div class="fd-panel-header">
+          <span class="fd-panel-title">Plain-English Explanation</span>
+          <span class="fd-badge" id="crFieldBadge">5 fields</span>
+        </div>
+        <div class="fd-panel-pad">
+          <p class="cr-desc-quote" id="crDescText"></p>
+          <div class="cr-badges" id="crDescBadges"></div>
+          <div class="cr-notes" id="crNotes"></div>
+          <div class="cr-kpis" id="crStats"></div>
+          <div class="fd-mt-12">
+            <div class="fd-label" style="margin-bottom:6px">Field-by-field breakdown</div>
+            <div class="fd-table-wrap">
+              <table class="fd-table" aria-label="Cron field breakdown">
+                <thead><tr><th>Field</th><th>Token</th><th>Meaning</th></tr></thead>
+                <tbody id="crFieldBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Visual builder + Presets -->
+    <div class="fd-split-wide fd-mb-12">
+      <section class="fd-panel" aria-label="Visual field builder">
+        <div class="fd-panel-header" style="padding:8px 12px">
+          <div class="fd-tabs" role="tablist" aria-label="Cron field to edit" id="crBuilderTabs">
+            <button type="button" class="fd-tab" role="tab" data-tab="second" aria-selected="false" aria-controls="crBuilderPanel" id="crBTabSecond" hidden>Seconds</button>
+            <button type="button" class="fd-tab is-active" role="tab" data-tab="minute" aria-selected="true" aria-controls="crBuilderPanel" id="crBTabMinute">Minute</button>
+            <button type="button" class="fd-tab" role="tab" data-tab="hour" aria-selected="false" aria-controls="crBuilderPanel" id="crBTabHour">Hour</button>
+            <button type="button" class="fd-tab" role="tab" data-tab="dom" aria-selected="false" aria-controls="crBuilderPanel" id="crBTabDom">Day</button>
+            <button type="button" class="fd-tab" role="tab" data-tab="month" aria-selected="false" aria-controls="crBuilderPanel" id="crBTabMonth">Month</button>
+            <button type="button" class="fd-tab" role="tab" data-tab="dow" aria-selected="false" aria-controls="crBuilderPanel" id="crBTabDow">Weekday</button>
+          </div>
+        </div>
+        <div class="fd-panel-pad">
+          <div id="crBuilderPanel" role="tabpanel" aria-label="Field builder controls"></div>
+        </div>
+      </section>
+
+      <section class="fd-panel" aria-label="Presets and saved schedules">
+        <div class="fd-panel-header">
+          <span class="fd-panel-title">Presets</span>
+          <button type="button" class="fd-btn fd-btn-sm" id="btnSaveCurrent">Save Current</button>
+        </div>
+        <div class="fd-panel-pad">
+          <div class="cr-toolbar fd-mb-8" id="crPresetCats" role="group" aria-label="Filter presets by category"></div>
+          <div class="cr-preset-grid" id="crPresetGrid"></div>
+          <div class="fd-mt-16">
+            <div class="fd-label" style="margin-bottom:6px">Saved Schedules (stored locally)</div>
+            <div class="cr-saved-list" id="crSavedList"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Export & Deploy -->
+    <section class="fd-panel fd-mb-12" aria-label="Export and deploy">
+      <div class="fd-panel-header" style="padding:8px 12px">
+        <div class="fd-tabs" role="tablist" aria-label="Export format" id="crExportTabs">
+          <button type="button" class="fd-tab is-active" role="tab" data-tab="crontab" aria-selected="true" aria-controls="crExportCrontab" id="crETabCrontab">crontab</button>
+          <button type="button" class="fd-tab" role="tab" data-tab="actions" aria-selected="false" aria-controls="crExportActions" id="crETabActions">GitHub Actions</button>
+          <button type="button" class="fd-tab" role="tab" data-tab="systemd" aria-selected="false" aria-controls="crExportSystemd" id="crETabSystemd">systemd OnCalendar</button>
+        </div>
+      </div>
+      <div class="fd-panel-pad">
+        <div class="cr-export-opts">
+          <div>
+            <label class="fd-label" for="crCmd">Command / script</label>
+            <input id="crCmd" type="text" class="fd-input mono" spellcheck="false" autocomplete="off" placeholder="/usr/local/bin/backup.sh >> /var/log/backup.log 2>&1" />
+          </div>
+          <div>
+            <label class="fd-label" for="crComment">Crontab comment <span class="fd-muted" style="font-weight:400">(optional)</span></label>
+            <input id="crComment" type="text" class="fd-input" autocomplete="off" placeholder="Defaults to the plain-English description" />
+          </div>
+          <div>
+            <label class="fd-label" for="crWorkflow">Workflow / job name</label>
+            <input id="crWorkflow" type="text" class="fd-input" autocomplete="off" placeholder="Scheduled job" />
+          </div>
+        </div>
+
+        <div id="crExportCrontab" role="tabpanel" aria-labelledby="crETabCrontab" class="cr-export-panel">
+          <div class="fd-row-between fd-mb-8">
+            <span class="fd-small fd-muted">Paste into <code>crontab -e</code> on the scheduler host. The host's scheduler timezone applies.</span>
+            <div class="cr-toolbar">
+              <button type="button" class="fd-btn fd-btn-sm" id="btnCopyCrontab">Copy</button>
+              <button type="button" class="fd-btn fd-btn-sm" id="btnDlCrontab">Download .txt</button>
+            </div>
+          </div>
+          <pre id="crOutCrontab" class="fd-pre mono cr-code" tabindex="0" aria-label="crontab export"></pre>
+          <div id="crNoteCrontab" class="cr-export-notes"></div>
+        </div>
+
+        <div id="crExportActions" role="tabpanel" aria-labelledby="crETabActions" class="cr-export-panel" hidden>
+          <div class="fd-row-between fd-mb-8">
+            <span class="fd-small fd-muted">Add this file at <code>.github/workflows/&lt;name&gt;.yml</code>. Schedules always run in UTC.</span>
+            <div class="cr-toolbar">
+              <button type="button" class="fd-btn fd-btn-sm" id="btnCopyActions">Copy</button>
+              <button type="button" class="fd-btn fd-btn-sm" id="btnDlActions">Download .yml</button>
+            </div>
+          </div>
+          <pre id="crOutActions" class="fd-pre mono cr-code" tabindex="0" aria-label="GitHub Actions workflow export"></pre>
+          <div id="crNoteActions" class="cr-export-notes"></div>
+        </div>
+
+        <div id="crExportSystemd" role="tabpanel" aria-labelledby="crETabSystemd" class="cr-export-panel" hidden>
+          <div class="fd-row-between fd-mb-8">
+            <span class="fd-small fd-muted">Save as <code>forgedesk-cron.timer</code> next to a matching <code>.service</code> unit. Verify before enabling.</span>
+            <div class="cr-toolbar">
+              <button type="button" class="fd-btn fd-btn-sm" id="btnCopySystemd">Copy</button>
+              <button type="button" class="fd-btn fd-btn-sm" id="btnDlSystemd">Download .timer</button>
+            </div>
+          </div>
+          <pre id="crOutSystemd" class="fd-pre mono cr-code" tabindex="0" aria-label="systemd timer export"></pre>
+          <div id="crNoteSystemd" class="cr-export-notes"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cheat sheet -->
+    <section class="fd-panel fd-mb-12" aria-labelledby="cheatHeading">
+      <div class="fd-panel-header">
+        <span class="fd-panel-title" id="cheatHeading">Cron Cheat Sheet &amp; Production Gotchas</span>
+        <span class="fd-badge">Vixie / cronie Reference</span>
+      </div>
+      <div class="fd-panel-pad">
+        <div class="cr-cheat-grid">
+          <div class="cr-cheat-card">
+            <h3>Field reference</h3>
+            <div class="fd-table-wrap">
+              <table class="fd-table" aria-label="Cron field reference">
+                <thead><tr><th>Field</th><th>Values</th><th>Names</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>Second</strong> <span class="fd-muted">(6-field only)</span></td><td class="mono">0–59</td><td class="fd-muted">—</td></tr>
+                  <tr><td><strong>Minute</strong></td><td class="mono">0–59</td><td class="fd-muted">—</td></tr>
+                  <tr><td><strong>Hour</strong></td><td class="mono">0–23</td><td class="fd-muted">—</td></tr>
+                  <tr><td><strong>Day of month</strong></td><td class="mono">1–31</td><td class="fd-muted">—</td></tr>
+                  <tr><td><strong>Month</strong></td><td class="mono">1–12</td><td class="mono">JAN–DEC</td></tr>
+                  <tr><td><strong>Day of week</strong></td><td class="mono">0–7 <span class="fd-muted">(0 &amp; 7 = Sun)</span></td><td class="mono">SUN–SAT</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="cr-cheat-card">
+            <h3>Operators</h3>
+            <div class="cr-op-list">
+              <div class="cr-op-row"><span class="cr-op-token">*</span><span>Every value in the field's range. <code>* * * * *</code> runs every minute.</span></div>
+              <div class="cr-op-row"><span class="cr-op-token">,</span><span>List: <code>0,15,30,45</code> matches any listed value.</span></div>
+              <div class="cr-op-row"><span class="cr-op-token">-</span><span>Range: <code>9-17</code> matches every value from 9 through 17, inclusive.</span></div>
+              <div class="cr-op-row"><span class="cr-op-token">/</span><span>Step: <code>*/15</code> means every 15th value from the range start; <code>5-30/5</code> gives 5, 10, 15, 20, 25, 30.</span></div>
+            </div>
+            <p class="fd-small fd-muted" style="margin:10px 0 0"><code>?</code>, <code>L</code>, <code>W</code> and <code>#</code> are Quartz tokens and are rejected here with an explanation.</p>
+          </div>
+          <div class="cr-cheat-card">
+            <h3>Macros</h3>
+            <div class="fd-table-wrap">
+              <table class="fd-table" aria-label="Cron macros">
+                <thead><tr><th>Macro</th><th>Equivalent</th></tr></thead>
+                <tbody>
+                  <tr><td class="mono">@yearly / @annually</td><td class="mono">0 0 1 1 *</td></tr>
+                  <tr><td class="mono">@monthly</td><td class="mono">0 0 1 * *</td></tr>
+                  <tr><td class="mono">@weekly</td><td class="mono">0 0 * * 0</td></tr>
+                  <tr><td class="mono">@daily / @midnight</td><td class="mono">0 0 * * *</td></tr>
+                  <tr><td class="mono">@hourly</td><td class="mono">0 * * * *</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="fd-small fd-muted" style="margin:10px 0 0">Macros expand to their field form on export. <code>@reboot</code> is rejected because it has no calendar schedule to preview.</p>
+          </div>
+          <div class="cr-cheat-card" style="grid-column: 1 / -1">
+            <h3>Gotchas that bite in production</h3>
+            <ul>
+              <li><strong>Vixie OR rule:</strong> when both day-of-month and day-of-week are restricted, the job runs when <em>either</em> matches. <code>0 9 1 * 1</code> fires on the 1st of the month and on every Monday. A day field that starts with <code>*</code> (like <code>*/2</code>) counts as unrestricted, so it switches to AND.</li>
+              <li><strong>Steps restart every range:</strong> <code>*/15</code> in the hour field means hours 0 and 15 only — not every 15 hours. <code>*/7</code> in minutes runs at :00, :07, :14 … :56 and then restarts at the top of the next hour.</li>
+              <li><strong>Sunday is 0 or 7:</strong> both mean Sunday here. Some third-party parsers reject 7, so 0 is the safer choice when exporting.</li>
+              <li><strong>Timezone belongs to the scheduler:</strong> cron uses the host's timezone, not your laptop's. A 02:30 job can be skipped or run twice around a daylight-saving change — schedule critical jobs in UTC where possible.</li>
+              <li><strong>Percent signs in crontab:</strong> an unescaped <code>%</code> in a crontab command becomes a newline. Escape it as <code>\%</code> (for example <code>date +\%F</code>).</li>
+              <li><strong>GitHub Actions limits:</strong> schedules are always UTC, run only from the default branch, have a 5-minute minimum interval, and may be delayed during high load.</li>
+              <li><strong>No last-day token in Vixie cron:</strong> schedule days 28–31 and check the date inside the job instead of relying on <code>L</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pro banner -->
+    <section class="fd-pro-banner fd-mt-24">
+      <div>
+        <h3>Indie Dev Toolkit — $11 one-time</h3>
+        <p>This Cron Builder stays free and runs entirely in your browser. If you want offline reference sheets, starter automation scripts, and boilerplate for shipping side projects, the Indie Dev Toolkit is a one-time $11 bundle — no subscription, no fake checkout, and a 14-day refund policy.</p>
+      </div>
+      <a class="fd-btn fd-btn-primary" href="/pricing/">View Pricing &amp; Pro Kits</a>
+    </section>
+
+    <section class="fd-container" style="padding-top:32px"><div id="fd-related-slot"></div></section>
+
+    <!-- FAQ -->
+    <section class="fd-mt-24" aria-labelledby="faqHeading">
+      <h2 id="faqHeading" style="font-size:17px;letter-spacing:-0.02em;margin:0 0 12px">Frequently Asked Questions</h2>
+      <div class="fd-faq">
+        <details>
+          <summary><span>Does this Cron Builder support seconds?</span><span class="fd-chevron-slot"></span></summary>
+          <div>Yes. Switch to 6-field mode to add a leading seconds field (0–59). Classic crontab and GitHub Actions accept only five fields, so those exports drop the seconds field and warn you whenever doing so changes the schedule. systemd timers support seconds natively.</div>
+        </details>
+        <details>
+          <summary><span>Why does <code>0 9 1 * 1</code> run on Mondays and also on the 1st of the month?</span><span class="fd-chevron-slot"></span></summary>
+          <div>In Vixie cron, when both day-of-month and day-of-week are restricted, the job runs when <em>either</em> field matches (OR). That is why <code>0 9 1 * 1</code> fires on the 1st even when it is not a Monday. A field that starts with an asterisk, such as <code>*/2</code>, counts as unrestricted, so <code>0 9 */2 * 1</code> uses AND and runs only on odd-day Mondays. The explainer always states which rule applies.</div>
+        </details>
+        <details>
+          <summary><span>Is the systemd OnCalendar export exact?</span><span class="fd-chevron-slot"></span></summary>
+          <div>It is a best-effort approximation. Vixie OR rules are split into two <code>OnCalendar=</code> lines (systemd treats multiple lines as a union) and steps map to systemd repetitions such as <code>09..17:0/15:00</code>. Month-end days and daylight-saving changes can still behave differently, so always verify on the target host with <code>systemd-analyze calendar '&lt;expression&gt;'</code>.</div>
+        </details>
+        <details>
+          <summary><span>Which timezone do the next-run previews use?</span><span class="fd-chevron-slot"></span></summary>
+          <div>You choose. <strong>UTC</strong> evaluates and labels runs in UTC; <strong>Local</strong> uses your browser's timezone and shows each run's offset label (for example <code>UTC+05:30</code>), so daylight-saving shifts are visible. Cron itself runs in the scheduler host's timezone, not your laptop's — the next-run card also shows the other zone when it differs.</div>
+        </details>
+        <details>
+          <summary><span>Is my cron expression uploaded anywhere?</span><span class="fd-chevron-slot"></span></summary>
+          <div>No. Parsing, next-run simulation, timeline math, and exports all run locally in your browser. Your draft and saved schedules stay in <code>localStorage</code> on this device, and nothing is sent to a server.</div>
+        </details>
+        <details>
+          <summary><span>Why is the next run for February 29 years away?</span><span class="fd-chevron-slot"></span></summary>
+          <div>February 29 exists only in leap years, and 2100 is not a leap year, so the gap between 2096 and 2104 is eight years. The preview searches up to 12 years ahead, and impossible dates such as February 31 are reported honestly instead of silently returning nothing.</div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <div id="fd-footer-slot"></div>
+
+  <script type="module">
+    import { initShell, createUndoStack, initSlidingTabs, escapeHtml } from "/assets/shell.js";
+    import { icon } from "/assets/icons.js";
+    import {
+      FIELD_DEFS,
+      FIELD_ORDER_STANDARD,
+      FIELD_ORDER_SECONDS,
+      MONTH_NAMES,
+      MONTH_SHORT,
+      MONTH_ABBR,
+      DOW_NAMES,
+      DOW_SHORT,
+      DOW_ABBR,
+      PRESETS,
+      parseCron,
+      parseField,
+      describeCron,
+      explainField,
+      buildScheduleReport,
+      buildFieldExpression,
+      parseFieldToBuilder,
+      replaceFieldInExpression,
+      convertExpressionMode,
+      exportCrontab,
+      exportGitHubActionsYaml,
+      exportSystemdOnCalendar,
+      getZonedParts,
+      formatZonedDateTime,
+      formatOffset,
+    } from "./tool.js";
+
+    const shell = initShell({ toolSlug: "cron-builder" });
+
+    const DRAFT_KEY = "fd_cron_builder_v1";
+    const SAVED_KEY = "fd_cron_builder_saved_v1";
+    const DEFAULT_EXPR = "*/15 9-17 * * 1-5";
+    const DEFAULT_COMMAND = "/usr/local/bin/backup.sh >> /var/log/backup.log 2>&1";
+    const FIELD_PLURALS = { second: "seconds", minute: "minutes", hour: "hours", dom: "days", month: "months", dow: "weekdays" };
+    const COUNT_OPTIONS = [5, 8, 12];
+    const VIEW_IDS = ["upcoming", "timeline", "activity"];
+    const EXPORT_IDS = ["crontab", "actions", "systemd"];
+
+    const $ = (id) => document.getElementById(id);
+
+    function readStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+    function writeStorage(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    const state = {
+      expr: DEFAULT_EXPR,
+      mode: "standard",
+      tz: "utc",
+      count: 8,
+      view: "upcoming",
+      builderTab: "minute",
+      exportTab: "crontab",
+      command: DEFAULT_COMMAND,
+      comment: "",
+      workflowName: "Scheduled job",
+      presetCat: "All",
+      startDate: null,
+      saved: [],
+    };
+
+    let parsed = null;
+    let report = null;
+    let builderState = {};
+    let builderTabsApi = null;
+    let undoStack = null;
+    let undoTimer = null;
+    let lastExports = { crontab: null, actions: null, systemd: null };
+
+    /* ---------------- Start date helpers ---------------- */
+
+    function inputValueFor(date, tz) {
+      const p = getZonedParts(date, tz);
+      if (!p) return "";
+      return `${p.year}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}T${String(p.hour).padStart(2, "0")}:${String(p.minute).padStart(2, "0")}`;
+    }
+
+    function dateFromInput(value, tz) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(value || ""));
+      if (!m) return null;
+      const y = Number(m[1]);
+      const mo = Number(m[2]);
+      const d = Number(m[3]);
+      const h = Number(m[4]);
+      const mi = Number(m[5]);
+      if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59) return null;
+      const dt = tz === "utc" ? new Date(Date.UTC(y, mo - 1, d, h, mi, 0)) : new Date(y, mo - 1, d, h, mi, 0);
+      return Number.isNaN(dt.getTime()) ? null : dt;
+    }
+
+    function syncStartInput() {
+      $("crStart").value = inputValueFor(state.startDate, state.tz);
+    }
+
+    function resetStartToNow() {
+      const now = new Date();
+      now.setSeconds(0, 0);
+      state.startDate = now;
+      syncStartInput();
+    }
+
+    /* ---------------- Small render helpers ---------------- */
+
+    function statCard(label, value, sub) {
+      return `<div class="cr-kpi"><div class="cr-kpi-label">${escapeHtml(label)}</div><div class="cr-kpi-value">${escapeHtml(value)}</div>${sub ? `<div class="cr-kpi-sub">${escapeHtml(sub)}</div>` : ""}</div>`;
+    }
+
+    function noteEl(level, message) {
+      const div = document.createElement("div");
+      div.className = `cr-note${level === "warn" ? " warn" : ""}`;
+      const ic = document.createElement("span");
+      ic.className = "cr-note-ic";
+      ic.innerHTML = icon(level === "warn" ? "alert" : "info", "fd-icon-sm");
+      const txt = document.createElement("span");
+      txt.textContent = message;
+      div.append(ic, txt);
+      return div;
+    }
+
+    function emptyState(iconName, title, message) {
+      return `<div class="cr-empty"><span class="cr-empty-ic">${icon(iconName)}</span><strong>${escapeHtml(title)}</strong><span class="cr-empty-msg">${escapeHtml(message)}</span></div>`;
+    }
+
+    function shortValues(vals, max = 18) {
+      const head = vals.slice(0, max).join(", ");
+      return vals.length > max ? `${head}, … (+${vals.length - max} more)` : head;
+    }
+
+    /* ---------------- Mode + timezone UI ---------------- */
+
+    function applyModeUi() {
+      const isSec = state.mode === "seconds";
+      document.querySelectorAll("#crModeGroup .cr-mode-btn").forEach((b) => {
+        const on = b.dataset.mode === state.mode;
+        b.setAttribute("aria-checked", String(on));
+        b.tabIndex = on ? 0 : -1;
+      });
+      $("crBTabSecond").hidden = !isSec;
+      if (!isSec && state.builderTab === "second") state.builderTab = "minute";
+      document.querySelectorAll("#crBuilderTabs .fd-tab").forEach((t) => {
+        const active = t.dataset.tab === state.builderTab;
+        t.classList.toggle("is-active", active);
+        t.setAttribute("aria-selected", String(active));
+      });
+      $("crTokens").classList.toggle("is-six", isSec);
+      $("crFieldHint").textContent = isSec
+        ? "6 fields: second · minute · hour · day of month · month · day of week. Select a field tile to edit it in the visual builder."
+        : "5 fields: minute · hour · day of month · month · day of week. Select a field tile to edit it in the visual builder.";
+      $("crFieldBadge").textContent = isSec ? "6 fields · seconds" : "5 fields";
+      requestAnimationFrame(() => {
+        if (builderTabsApi) builderTabsApi.refresh();
+      });
+    }
+
+    function applyTzUi() {
+      document.querySelectorAll("#crTzGroup .cr-mode-btn").forEach((b) => {
+        const on = b.dataset.tz === state.tz;
+        b.setAttribute("aria-checked", String(on));
+        b.tabIndex = on ? 0 : -1;
+      });
+      $("crStartLabel").textContent = state.tz === "utc" ? "Start date & time (UTC)" : "Start date & time (local)";
+    }
+
+    /* ---------------- Builder state sync ---------------- */
+
+    function syncBuilderFromParsed() {
+      builderState = {};
+      FIELD_ORDER_SECONDS.forEach((k) => {
+        const raw = parsed.fields && parsed.fields[k] !== undefined ? parsed.fields[k] : k === "second" ? "0" : "*";
+        builderState[k] = parseFieldToBuilder(raw, k);
+      });
+    }
+
+    /* ---------------- Render: status + tokens ---------------- */
+
+    function renderStatus() {
+      const el = $("crStatus");
+      const shellEl = $("crExprShell");
+      const errEl = $("crErrors");
+      el.textContent = "";
+      errEl.textContent = "";
+      shellEl.classList.toggle("is-bad", !parsed.ok && state.expr.trim() !== "");
+      $("crExpr").setAttribute("aria-invalid", String(!parsed.ok && state.expr.trim() !== ""));
+      const ic = document.createElement("span");
+      ic.style.display = "inline-flex";
+      const txt = document.createElement("span");
+      txt.style.minWidth = "0";
+      txt.style.overflowWrap = "anywhere";
+
+      if (parsed.ok) {
+        el.className = "fd-status ok fd-mt-8";
+        ic.innerHTML = icon("check", "fd-icon-sm");
+        const next = report && report.runs.length ? report.runs[0] : null;
+        let msg = parsed.macro
+          ? `Macro ${parsed.macro} expands to "${parsed.normalized}".`
+          : `Valid ${state.mode === "seconds" ? "6-field" : "5-field"} cron expression.`;
+        if (next) msg += ` Next run: ${next.dateLabel} at ${next.timeLabel} (${next.offsetLabel}), ${next.relativeText} after start.`;
+        else msg += ` ${(report && report.reason) || "No upcoming run found."}`;
+        txt.textContent = msg;
+      } else if (state.expr.trim() === "") {
+        el.className = "fd-status fd-mt-8";
+        ic.innerHTML = icon("info", "fd-icon-sm");
+        txt.textContent = "Type a cron expression (5 or 6 fields) or choose a preset below to get started.";
+      } else {
+        el.className = "fd-status err fd-mt-8";
+        ic.innerHTML = icon("alert", "fd-icon-sm");
+        txt.textContent = parsed.error || "Invalid cron expression.";
+        const singleExpressionError = parsed.errors.length === 1 && parsed.errors[0].key === "expression";
+        if (!singleExpressionError) {
+          parsed.errors.forEach((e) => {
+            const row = document.createElement("div");
+            row.className = "cr-err-row";
+            const badge = document.createElement("span");
+            badge.className = "fd-badge fd-badge-danger";
+            badge.textContent = e.field || "Expression";
+            const span = document.createElement("span");
+            span.textContent = e.message;
+            row.append(badge, span);
+            errEl.appendChild(row);
+          });
+        }
+      }
+      el.append(ic, txt);
+    }
+
+    function renderTokens() {
+      const wrap = $("crTokens");
+      wrap.textContent = "";
+      const order = state.mode === "seconds" ? FIELD_ORDER_SECONDS : FIELD_ORDER_STANDARD;
+      order.forEach((key) => {
+        const def = FIELD_DEFS[key];
+        const raw = parsed.fields && parsed.fields[key] !== undefined ? parsed.fields[key] : "—";
+        const fr = parsed.fieldResults ? parsed.fieldResults[key] : null;
+        const ok = fr ? fr.ok : false;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `cr-token${ok ? "" : " is-bad"}${state.builderTab === key ? " is-active" : ""}`;
+        btn.dataset.field = key;
+        btn.setAttribute("aria-label", `Edit ${def.label.toLowerCase()} field "${raw}" in the visual builder`);
+        btn.title = ok ? explainField(raw, key) : (fr && fr.error ? fr.error.message : "Invalid field");
+        const val = document.createElement("span");
+        val.className = "cr-token-val";
+        val.textContent = raw;
+        const lab = document.createElement("span");
+        lab.className = "cr-token-label";
+        lab.textContent = def.short;
+        btn.append(val, lab);
+        wrap.appendChild(btn);
+      });
+    }
+
+    /* ---------------- Render: explanation ---------------- */
+
+    function renderExplain() {
+      const quote = $("crDescText");
+      const badges = $("crDescBadges");
+      const notes = $("crNotes");
+      const stats = $("crStats");
+      const body = $("crFieldBody");
+      badges.textContent = "";
+      notes.textContent = "";
+      stats.textContent = "";
+      body.textContent = "";
+
+      if (!parsed.ok) {
+        quote.className = "cr-desc-quote is-muted";
+        quote.textContent = state.expr.trim() === ""
+          ? "Start typing a cron expression or pick a preset. The plain-English explanation, field breakdown, and run statistics appear here live."
+          : "Fix the expression above to see its plain-English explanation, field breakdown, and run statistics.";
+        body.innerHTML = `<tr><td colspan="3" class="fd-muted fd-small" style="padding:12px">No parsed fields yet.</td></tr>`;
+        stats.innerHTML = statCard("Runs / day (avg)", "—", "over 30 days") + statCard("Next 24 hours", "—", "scheduled runs") + statCard("Next 30 days", "—", "scheduled runs") + statCard("Next run after start", "—", "waiting for a valid expression");
+        return;
+      }
+
+      const desc = report.description;
+      quote.className = "cr-desc-quote";
+      quote.textContent = desc.text;
+
+      const badgeList = [
+        { text: parsed.macro ? `Macro ${parsed.macro}` : state.mode === "seconds" ? "6 fields · seconds" : "5 fields", cls: "" },
+      ];
+      if (parsed.flags.dayRule === "or") badgeList.push({ text: "Day rule: OR (Vixie)", cls: "fd-badge-warning" });
+      else if (parsed.flags.dayRule === "and") badgeList.push({ text: "Day rule: AND", cls: "fd-badge-accent" });
+      else badgeList.push({ text: "Day rule: every day", cls: "" });
+      if (parsed.hasSeconds) badgeList.push({ text: "Seconds granularity", cls: "fd-badge-accent" });
+      if (parsed.flags.dayRule === "and" && ((parsed.flags.domStar && !parsed.flags.domPlainStar) || (parsed.flags.dowStar && !parsed.flags.dowPlainStar))) {
+        badgeList.push({ text: "Star-step quirk", cls: "" });
+      }
+      badgeList.forEach((b) => {
+        const s = document.createElement("span");
+        s.className = `fd-badge ${b.cls}`.trim();
+        s.textContent = b.text;
+        badges.appendChild(s);
+      });
+
+      parsed.warnings.forEach((w) => notes.appendChild(noteEl(w.level === "warn" ? "warn" : "info", w.message)));
+
+      const s = report.stats;
+      stats.innerHTML =
+        statCard("Runs / day (avg)", s.avgPerDayLabel, "over the next 30 days") +
+        statCard("Next 24 hours", s.runsNext24h.toLocaleString("en-US"), "scheduled runs") +
+        statCard("Next 30 days", s.runsNext30Days.toLocaleString("en-US"), "scheduled runs") +
+        statCard("Next run after start", s.nextRelative, s.nextRun ? `${s.nextRun.dateLabel} · ${s.nextRun.timeLabel}` : "no run found");
+
+      const order = state.mode === "seconds" ? FIELD_ORDER_SECONDS : FIELD_ORDER_STANDARD;
+      order.forEach((key) => {
+        const def = FIELD_DEFS[key];
+        const raw = parsed.fields[key];
+        const tr = document.createElement("tr");
+        const tdF = document.createElement("td");
+        tdF.style.whiteSpace = "nowrap";
+        const strong = document.createElement("strong");
+        strong.textContent = def.label;
+        tdF.appendChild(strong);
+        const tdR = document.createElement("td");
+        const code = document.createElement("code");
+        code.textContent = raw;
+        tdR.appendChild(code);
+        const tdM = document.createElement("td");
+        tdM.className = "fd-small";
+        tdM.textContent = explainField(raw, key);
+        tr.append(tdF, tdR, tdM);
+        body.appendChild(tr);
+      });
+    }
+
+    /* ---------------- Render: schedule preview ---------------- */
+
+    function renderNextCard(run) {
+      const otherTz = state.tz === "utc" ? "local" : "utc";
+      const utcOffset = getZonedParts(run.date, "utc").offsetMinutes;
+      const localOffset = getZonedParts(run.date, "local").offsetMinutes;
+      const altLine = utcOffset === localOffset
+        ? ""
+        : `<div class="cr-next-alt">${state.tz === "utc" ? "Your local time" : "UTC"}: ${escapeHtml(formatZonedDateTime(run.date, otherTz))}</div>`;
+      return `<div class="cr-next-card">
+        <div style="min-width:0">
+          <div class="cr-next-eyebrow">Next run</div>
+          <div class="cr-next-date">${escapeHtml(run.dateLabel)}</div>
+          <div class="cr-next-time-row"><span class="cr-next-time">${escapeHtml(run.timeLabel)}</span><span class="fd-badge tabular">${escapeHtml(run.offsetLabel)}</span><span class="fd-small fd-muted">${escapeHtml(run.weekday)}</span></div>
+          ${altLine}
+        </div>
+        <div class="cr-next-rel">
+          <span class="cr-next-rel-main tabular">${escapeHtml(run.relativeText)}</span>
+          <span class="cr-next-rel-sub">after the start time</span>
+        </div>
+      </div>`;
+    }
+
+    function renderSchedule() {
+      const startParts = getZonedParts(state.startDate, state.tz);
+      $("crZoneBadge").textContent = startParts ? startParts.offsetLabel : "UTC+00:00";
+      const nextCard = $("crNextCard");
+      const runsArea = $("crRunsArea");
+      const tlArea = $("crTimelineArea");
+      const actArea = $("crActivityArea");
+
+      if (!parsed.ok || !report) {
+        const msg = state.expr.trim() === ""
+          ? "Enter a cron expression above to preview upcoming runs."
+          : "Fix the highlighted field errors above to preview upcoming runs.";
+        nextCard.innerHTML = "";
+        runsArea.innerHTML = emptyState("clock", "No schedule to preview", msg);
+        tlArea.innerHTML = emptyState("clock", "Timeline unavailable", msg);
+        actArea.innerHTML = emptyState("clock", "Activity unavailable", msg);
+        return;
+      }
+
+      // Upcoming runs
+      if (!report.runs.length) {
+        nextCard.innerHTML = "";
+        runsArea.innerHTML = emptyState("alert", "No upcoming runs", report.reason || "No matching run was found within the next 12 years.");
+      } else {
+        const first = report.runs[0];
+        nextCard.innerHTML = renderNextCard(first);
+        const rows = report.runs.map((run, i) => `<tr class="${i === 0 ? "is-next" : ""}">
+          <td class="tabular fd-muted">${i + 1}</td>
+          <td style="white-space:nowrap">${escapeHtml(run.dateLabel)}</td>
+          <td class="mono tabular" style="white-space:nowrap">${escapeHtml(run.timeLabel)}</td>
+          <td><span class="fd-badge tabular">${escapeHtml(run.offsetLabel)}</span></td>
+          <td class="tabular fd-small" style="white-space:nowrap">${escapeHtml(run.relativeText)}</td>
+        </tr>`).join("");
+        runsArea.innerHTML = `<div class="fd-table-wrap cr-runs-wrap"><table class="fd-table cr-runs-table" aria-label="Upcoming cron runs">
+          <thead><tr><th style="width:38px">#</th><th>Date</th><th>Time</th><th>Offset</th><th>After start</th></tr></thead>
+          <tbody>${rows}</tbody></table></div>`;
+      }
+
+      // 24-hour timeline
+      const tl = report.timeline;
+      if (tl.ok) {
+        const cells = tl.slots.map((slot) => {
+          const k = slot.count === 0 ? 0 : 0.07 + 0.2 * (slot.count / Math.max(1, tl.maxCount));
+          const pct = tl.maxCount ? Math.round((slot.count / tl.maxCount) * 100) : 0;
+          const label = `${slot.label} — ${slot.count} scheduled run${slot.count === 1 ? "" : "s"}`;
+          return `<div class="cr-hour${slot.count > 0 ? " has-runs" : " is-zero"}" style="--k:${k.toFixed(3)}" role="listitem" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">
+            <span class="cr-hour-label">${escapeHtml(slot.label)}</span>
+            <span class="cr-hour-count">${slot.count.toLocaleString("en-US")}</span>
+            <span class="cr-hour-bar" aria-hidden="true"><span style="width:${pct}%"></span></span>
+          </div>`;
+        }).join("");
+        tlArea.innerHTML = `<p class="fd-small fd-muted" style="margin:0 0 10px">Scheduled runs per hour across the 24 hours starting ${escapeHtml(tl.startLabel)} (${escapeHtml(startParts.offsetLabel)}).</p>
+          <div class="cr-hour-grid" role="list" aria-label="Hourly run counts for the next 24 hours">${cells}</div>
+          <p class="fd-small fd-muted" style="margin:10px 0 0"><strong class="tabular" style="color:var(--text)">${tl.total.toLocaleString("en-US")}</strong> scheduled run${tl.total === 1 ? "" : "s"} in this 24-hour window${tl.total === 0 ? " — see Upcoming Runs for the next match." : "."}</p>`;
+      }
+
+      // 30-day activity
+      const act = report.activity;
+      if (act.ok) {
+        const cells = act.days.map((d) => {
+          const k = d.count === 0 ? 0 : 0.06 + 0.2 * (d.count / Math.max(1, act.maxCount));
+          const label = `${d.weekdayShort} ${d.day} ${d.monthShort} ${d.year} — ${d.count} scheduled run${d.count === 1 ? "" : "s"}. Activate to preview from this day's midnight.`;
+          return `<button type="button" class="cr-day${d.count > 0 ? " has-runs" : " is-zero"}" style="--k:${k.toFixed(3)}" data-y="${d.year}" data-m="${d.month}" data-d="${d.day}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">
+            <span class="cr-day-top">${escapeHtml(d.weekdayShort)}</span>
+            <span class="cr-day-date tabular">${d.day} ${escapeHtml(d.monthShort)}</span>
+            <span class="cr-day-count">${d.count === 0 ? "—" : `${d.count.toLocaleString("en-US")} ${d.count === 1 ? "run" : "runs"}`}</span>
+          </button>`;
+        }).join("");
+        actArea.innerHTML = `<p class="fd-small fd-muted" style="margin:0 0 10px">Scheduled runs for each of the next 30 days. Select any day to move the preview start to its midnight.</p>
+          <div class="cr-day-grid" aria-label="Daily run counts for the next 30 days">${cells}</div>
+          <p class="fd-small fd-muted" style="margin:10px 0 0"><strong class="tabular" style="color:var(--text)">${act.total.toLocaleString("en-US")}</strong> scheduled run${act.total === 1 ? "" : "s"} across 30 days (${escapeHtml(act.avgPerDayLabel)} per day on average)${act.perMatchingDay > 0 ? ` · ${act.perMatchingDay.toLocaleString("en-US")} on each matching day` : ""}.</p>`;
+      }
+    }
+
+    /* ---------------- Render: visual builder ---------------- */
+
+    function builderValueLabel(key, v) {
+      if (key === "month") return MONTH_ABBR[v - 1];
+      if (key === "dow") return DOW_ABBR[v];
+      return String(v);
+    }
+
+    function builderValueTitle(key, v) {
+      if (key === "month") return MONTH_NAMES[v - 1];
+      if (key === "dow") return DOW_NAMES[v];
+      return `${FIELD_DEFS[key].label} ${v}`;
+    }
+
+    function valueRange(key) {
+      const def = FIELD_DEFS[key];
+      const out = [];
+      for (let v = def.min; v <= def.max; v++) out.push(v);
+      return out;
+    }
+
+    function renderValueStrip(key, activeValues, captionText) {
+      const all = valueRange(key);
+      const active = new Set(activeValues || []);
+      const labeled = key === "month" || key === "dow";
+      const ticks = all.map((v) => `<span class="cr-tick${active.has(v) ? " is-on" : ""}"></span>`).join("");
+      const labels = labeled
+        ? `<div class="cr-strip-labels" style="grid-template-columns:repeat(${all.length},minmax(0,1fr))" aria-hidden="true">${all.map((v) => `<span class="${active.has(v) ? "is-on" : ""}">${escapeHtml(builderValueLabel(key, v))}</span>`).join("")}</div>`
+        : "";
+      const summary = active.size === all.length ? `all ${all.length} ${FIELD_PLURALS[key]}` : `${active.size} of ${all.length} ${FIELD_PLURALS[key]}`;
+      return `<div class="cr-strip-wrap">
+        <div class="cr-strip" aria-hidden="true">${ticks}</div>
+        ${labels}
+        <div class="cr-strip-caption"><strong>Resolved:</strong> ${escapeHtml(captionText || "")} <span class="fd-muted">· ${escapeHtml(summary)} active</span></div>
+      </div>`;
+    }
+
+    function renderBuilderPanel() {
+      const key = state.builderTab;
+      const def = FIELD_DEFS[key];
+      const bs = builderState[key] || parseFieldToBuilder("*", key);
+      const raw = parsed.fields && parsed.fields[key] !== undefined ? parsed.fields[key] : key === "second" ? "0" : "*";
+      const fieldRes = parsed.fieldResults ? parsed.fieldResults[key] : null;
+      const fieldOk = fieldRes ? fieldRes.ok : false;
+      const resolvedValues = fieldOk ? fieldRes.values : [];
+      const panel = $("crBuilderPanel");
+
+      const modeLabels = [["every", "Every"], ["values", "Specific values"], ["range", "Range"], ["step", "Step"]];
+      const seg = `<div class="cr-seg" role="radiogroup" aria-label="${escapeHtml(def.label)} builder mode">${modeLabels.map(([m, l]) => `<button type="button" class="cr-seg-btn" role="radio" aria-checked="${bs.mode === m}" data-bmode="${m}" tabindex="${bs.mode === m ? 0 : -1}">${l}</button>`).join("")}</div>`;
+
+      let controls = "";
+      if (bs.mode === "every") {
+        const rangeNote = key === "month" ? " (January–December)" : key === "dow" ? " (Sunday–Saturday)" : key === "dom" ? " (1–31)" : ` (${def.min}–${def.max})`;
+        controls = `<p class="cr-builder-hint">Matches every ${escapeHtml(def.unit)}${rangeNote}. Writes <code>*</code> to the ${escapeHtml(def.label.toLowerCase())} field.</p>`;
+      } else if (bs.mode === "values") {
+        const sel = new Set(bs.values || []);
+        const chips = valueRange(key).map((v) => `<button type="button" class="cr-chip${sel.has(v) ? " is-on" : ""}" aria-pressed="${sel.has(v)}" data-bval="${v}" title="${escapeHtml(builderValueTitle(key, v))}">${escapeHtml(builderValueLabel(key, v))}</button>`).join("");
+        const cls = key === "month" ? " is-month" : key === "dow" ? " is-dow" : "";
+        const preview = buildFieldExpression(key, bs);
+        controls = `<p class="cr-builder-hint">Pick one or more ${escapeHtml(FIELD_PLURALS[key])}. Writes <code>${escapeHtml(preview.expr || "*")}</code>${sel.size === 0 ? " — nothing selected falls back to <code>*</code>." : ` (${sel.size} selected).`}</p>
+          <div class="cr-chips${cls}" role="group" aria-label="${escapeHtml(def.label)} values">${chips}</div>`;
+      } else if (bs.mode === "range") {
+        const opts = (sel) => valueRange(key).map((v) => `<option value="${v}"${Number(sel) === v ? " selected" : ""}>${escapeHtml(builderValueLabel(key, v))}${key === "month" || key === "dow" ? ` (${v})` : ""}</option>`).join("");
+        const res = buildFieldExpression(key, bs);
+        controls = `<div class="cr-field-row">
+            <div class="cr-mini-field"><label for="crRangeStart">From</label><select id="crRangeStart" class="fd-select">${opts(bs.rangeStart)}</select></div>
+            <div class="cr-mini-field"><label for="crRangeEnd">To</label><select id="crRangeEnd" class="fd-select">${opts(bs.rangeEnd)}</select></div>
+          </div>
+          <p class="cr-builder-hint" style="margin-top:10px">Matches every ${escapeHtml(def.unit)} from start through end, inclusive. Writes <code>${escapeHtml(res.ok ? res.expr : "—")}</code>.</p>
+          ${res.ok ? "" : `<div class="cr-inline-err" role="alert">${icon("alert", "fd-icon-sm")}<span>${escapeHtml(res.error)} The expression was not changed.</span></div>`}`;
+      } else {
+        const opts = [`<option value="*"${bs.stepBase === "*" ? " selected" : ""}>First value (${def.min})</option>`]
+          .concat(valueRange(key).map((v) => `<option value="${v}"${String(bs.stepBase) === String(v) ? " selected" : ""}>${escapeHtml(builderValueLabel(key, v))}</option>`))
+          .join("");
+        const res = buildFieldExpression(key, bs);
+        let previewVals = "";
+        if (res.ok) {
+          const pv = parseField(res.expr, key);
+          if (pv.ok) previewVals = ` → ${shortValues(pv.values, 18)}`;
+        }
+        controls = `<div class="cr-field-row">
+            <div class="cr-mini-field" style="max-width:170px"><label for="crStepN">Every N ${escapeHtml(FIELD_PLURALS[key])}</label><input id="crStepN" type="number" class="fd-input tabular" min="1" max="${def.stepMax}" step="1" value="${escapeHtml(String(bs.stepN))}" inputmode="numeric" /></div>
+            <div class="cr-mini-field"><label for="crStepBase">Starting at</label><select id="crStepBase" class="fd-select">${opts}</select></div>
+          </div>
+          <p class="cr-builder-hint" style="margin-top:10px">${res.ok ? `Writes <code>${escapeHtml(res.expr)}</code>${escapeHtml(previewVals)}.` : "Enter a valid step to update the expression."}</p>
+          ${res.ok ? "" : `<div class="cr-inline-err" role="alert">${icon("alert", "fd-icon-sm")}<span>${escapeHtml(res.error)} The expression was not changed.</span></div>`}`;
+      }
+
+      const invalidNote = !fieldOk && fieldRes
+        ? `<div class="fd-status err fd-mb-8" style="font-size:12.5px">${icon("alert", "fd-icon-sm")}<span style="min-width:0">This field is currently invalid (<code>${escapeHtml(raw)}</code>): ${escapeHtml(fieldRes.error.message)} Pick a mode below to rewrite it.</span></div>`
+        : "";
+
+      const caption = fieldOk ? explainField(raw, key) : "No valid values yet";
+      const namesNote = def.names ? ` · accepts ${def.names[0]}–${def.names[def.names.length - 1]}` : "";
+      panel.innerHTML = `
+        <div class="cr-builder-head">
+          <div class="cr-builder-title">${escapeHtml(def.label)} <span class="cr-builder-token">${escapeHtml(raw)}</span></div>
+          <span class="fd-small fd-muted">Range ${def.min}–${def.maxInput ?? def.max}${namesNote}</span>
+        </div>
+        ${invalidNote}
+        ${seg}
+        ${controls}
+        ${renderValueStrip(key, resolvedValues, caption)}
+      `;
+    }
+
+    function focusAfterRender(selector) {
+      if (!selector) return;
+      requestAnimationFrame(() => {
+        const el = document.querySelector(`#crBuilderPanel ${selector}`);
+        if (el && typeof el.focus === "function") el.focus({ preventScroll: true });
+      });
+    }
+
+    function writeBuilderField(key, focusSelector) {
+      const bs = builderState[key];
+      const res = buildFieldExpression(key, bs);
+      if (!res.ok) {
+        renderBuilderPanel();
+        focusAfterRender(focusSelector);
+        return;
+      }
+      const next = replaceFieldInExpression(state.expr, state.mode, key, res.expr);
+      if (next === state.expr) {
+        renderBuilderPanel();
+        focusAfterRender(focusSelector);
+        return;
+      }
+      state.expr = next;
+      $("crExpr").value = next;
+      undoStack.push({ expr: state.expr, mode: state.mode });
+      recompute(true);
+      focusAfterRender(focusSelector);
+    }
+
+    /* ---------------- Render: presets + saved ---------------- */
+
+    const PRESET_CATS = ["All", ...new Set(PRESETS.map((p) => p.category))];
+
+    function presetTargetExpr(preset) {
+      const pMode = preset.mode === "seconds" ? "seconds" : "standard";
+      if (state.mode === "seconds" && pMode === "standard") return `0 ${preset.expr}`;
+      return preset.expr;
+    }
+
+    function renderPresets() {
+      const catWrap = $("crPresetCats");
+      catWrap.textContent = "";
+      PRESET_CATS.forEach((cat) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `fd-btn fd-btn-sm cr-cat-chip${state.presetCat === cat ? " is-active" : ""}`;
+        b.textContent = cat;
+        b.setAttribute("aria-pressed", String(state.presetCat === cat));
+        b.addEventListener("click", () => {
+          state.presetCat = cat;
+          renderPresets();
+        });
+        catWrap.appendChild(b);
+      });
+
+      const grid = $("crPresetGrid");
+      grid.textContent = "";
+      const list = state.presetCat === "All" ? PRESETS : PRESETS.filter((p) => p.category === state.presetCat);
+      list.forEach((p) => {
+        const target = presetTargetExpr(p);
+        const active = Boolean(parsed.ok && parsed.normalized === target);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `cr-preset${active ? " is-active" : ""}`;
+        btn.dataset.preset = p.id;
+        btn.setAttribute("aria-pressed", String(active));
+        btn.innerHTML = `<span class="cr-preset-label">${escapeHtml(p.label)}</span>
+          <span class="cr-preset-expr">${escapeHtml(target)}</span>
+          <span class="cr-preset-note">${escapeHtml(p.note)}</span>`;
+        btn.addEventListener("click", () => applyPreset(p));
+        grid.appendChild(btn);
+      });
+    }
+
+    function applyPreset(p) {
+      const pMode = p.mode === "seconds" ? "seconds" : "standard";
+      let target = p.expr;
+      let switched = false;
+      if (pMode === "seconds" && state.mode !== "seconds") {
+        state.mode = "seconds";
+        switched = true;
+      } else if (pMode === "standard" && state.mode === "seconds") {
+        target = `0 ${p.expr}`;
+      }
+      state.expr = target;
+      $("crExpr").value = target;
+      if (switched) applyModeUi();
+      undoStack.push({ expr: state.expr, mode: state.mode });
+      recompute();
+      shell.showToast(`Loaded "${p.label}" preset`, "info");
+    }
+
+    function renderSaved() {
+      const wrap = $("crSavedList");
+      wrap.textContent = "";
+      if (!state.saved.length) {
+        const p = document.createElement("p");
+        p.className = "fd-small fd-muted";
+        p.style.margin = "0";
+        p.textContent = "No saved schedules yet. Save the current expression to reuse it later — stored only in this browser.";
+        wrap.appendChild(p);
+        return;
+      }
+      state.saved.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "cr-saved-row";
+        const load = document.createElement("button");
+        load.type = "button";
+        load.className = "cr-saved-load";
+        load.dataset.savedLoad = item.id;
+        load.setAttribute("aria-label", `Load saved schedule ${item.name}`);
+        load.innerHTML = `<span class="cr-saved-name">${escapeHtml(item.name)}</span><span class="cr-saved-expr">${escapeHtml(`${item.mode === "seconds" ? "6-field" : "5-field"} · ${item.expr}`)}</span>`;
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "fd-btn fd-btn-ghost fd-btn-sm";
+        del.dataset.savedDelete = item.id;
+        del.setAttribute("aria-label", `Delete saved schedule ${item.name}`);
+        del.innerHTML = icon("trash", "fd-icon-sm");
+        row.append(load, del);
+        wrap.appendChild(row);
+      });
+    }
+
+    /* ---------------- Render: exports ---------------- */
+
+    function renderExports() {
+      const outCrontab = $("crOutCrontab");
+      const outActions = $("crOutActions");
+      const outSystemd = $("crOutSystemd");
+      const noteCrontab = $("crNoteCrontab");
+      const noteActions = $("crNoteActions");
+      const noteSystemd = $("crNoteSystemd");
+      noteCrontab.textContent = "";
+      noteActions.textContent = "";
+      noteSystemd.textContent = "";
+      const buttons = [$("btnCopyCrontab"), $("btnDlCrontab"), $("btnCopyActions"), $("btnDlActions"), $("btnCopySystemd"), $("btnDlSystemd")];
+
+      if (!parsed.ok) {
+        lastExports = { crontab: null, actions: null, systemd: null };
+        const msg = "Fix the cron expression to generate export snippets.";
+        outCrontab.textContent = msg;
+        outActions.textContent = msg;
+        outSystemd.textContent = msg;
+        buttons.forEach((b) => { b.disabled = true; });
+        $("crComment").placeholder = "Defaults to the plain-English description";
+        return;
+      }
+      buttons.forEach((b) => { b.disabled = false; });
+
+      const description = report ? report.description.text : describeCron(parsed).text;
+      const crontab = exportCrontab(parsed, { command: state.command, comment: state.comment, description });
+      const actions = exportGitHubActionsYaml(parsed, { workflowName: state.workflowName, command: state.command });
+      const systemd = exportSystemdOnCalendar(parsed, { description });
+      lastExports = { crontab, actions, systemd };
+      outCrontab.textContent = crontab.text;
+      outActions.textContent = actions.text;
+      outSystemd.textContent = systemd.text;
+      crontab.warnings.forEach((w) => noteCrontab.appendChild(noteEl(w.level === "warn" ? "warn" : "info", w.message)));
+      actions.warnings.forEach((w) => noteActions.appendChild(noteEl(w.level === "warn" ? "warn" : "info", w.message)));
+      systemd.warnings.forEach((w) => noteSystemd.appendChild(noteEl(w.level === "warn" ? "warn" : "info", w.message)));
+      const ph = `Defaults to: ${description}`;
+      $("crComment").placeholder = ph.length > 120 ? `${ph.slice(0, 117)}…` : ph;
+    }
+
+    /* ---------------- Master recompute ---------------- */
+
+    function persistDraft() {
+      writeStorage(DRAFT_KEY, {
+        expr: state.expr,
+        mode: state.mode,
+        tz: state.tz,
+        count: state.count,
+        command: state.command,
+        comment: state.comment,
+        workflowName: state.workflowName,
+      });
+    }
+
+    function updateUndoButtons() {
+      $("btnUndo").disabled = !undoStack.canUndo();
+      $("btnRedo").disabled = !undoStack.canRedo();
+    }
+
+    function recompute(keepBuilder = false) {
+      parsed = parseCron(state.expr, { mode: state.mode });
+      report = parsed.ok ? buildScheduleReport(parsed, { from: state.startDate, timezone: state.tz, count: state.count }) : null;
+      if (!keepBuilder) syncBuilderFromParsed();
+      renderStatus();
+      renderTokens();
+      renderBuilderPanel();
+      renderExplain();
+      renderSchedule();
+      renderExports();
+      renderPresets();
+      updateUndoButtons();
+      persistDraft();
+    }
+
+    /* ---------------- Mode + timezone switching ---------------- */
+
+    function setMode(nextMode, opts = {}) {
+      const target = nextMode === "seconds" ? "seconds" : "standard";
+      if (state.mode === target) return;
+      const converted = convertExpressionMode(state.expr, state.mode, target);
+      state.mode = target;
+      state.expr = converted.expr;
+      $("crExpr").value = state.expr;
+      applyModeUi();
+      undoStack.push({ expr: state.expr, mode: state.mode });
+      recompute();
+      if (opts.toast !== false) {
+        if (converted.warning) shell.showToast(converted.warning, "warn");
+        else shell.showToast(target === "seconds" ? "Seconds mode enabled — leading seconds field added" : "Standard 5-field mode enabled", "info");
+      }
+    }
+
+    function setTz(tz) {
+      const target = tz === "local" ? "local" : "utc";
+      if (state.tz === target) return;
+      // Keep the same absolute instant and re-express it in the new zone.
+      state.tz = target;
+      applyTzUi();
+      syncStartInput();
+      recompute(true);
+      const p = getZonedParts(state.startDate, state.tz);
+      shell.showToast(`Preview timezone: ${state.tz === "utc" ? "UTC" : "local"} (${p ? p.offsetLabel : "UTC+00:00"}) — start instant kept`, "info");
+    }
+
+    function setStartDate(d, toastMsg) {
+      if (!d || Number.isNaN(d.getTime())) return;
+      state.startDate = d;
+      syncStartInput();
+      recompute(true);
+      if (toastMsg) shell.showToast(toastMsg, "info");
+    }
+
+    /* ---------------- Undo / redo ---------------- */
+
+    function applySnapshot(snap) {
+      state.expr = snap.expr;
+      state.mode = snap.mode === "seconds" ? "seconds" : "standard";
+      $("crExpr").value = state.expr;
+      applyModeUi();
+      recompute();
+    }
+    function doUndo() {
+      const prev = undoStack.undo();
+      if (!prev) return;
+      applySnapshot(prev);
+    }
+    function doRedo() {
+      const next = undoStack.redo();
+      if (!next) return;
+      applySnapshot(next);
+    }
+
+    /* ---------------- Keyboard helpers ---------------- */
+
+    function enableTabKeys(tablist) {
+      tablist.addEventListener("keydown", (e) => {
+        const tabs = [...tablist.querySelectorAll(".fd-tab:not([hidden])")];
+        const idx = tabs.indexOf(document.activeElement);
+        if (idx === -1) return;
+        let next = null;
+        if (e.key === "ArrowRight") next = tabs[(idx + 1) % tabs.length];
+        else if (e.key === "ArrowLeft") next = tabs[(idx - 1 + tabs.length) % tabs.length];
+        else if (e.key === "Home") next = tabs[0];
+        else if (e.key === "End") next = tabs[tabs.length - 1];
+        if (next) {
+          e.preventDefault();
+          next.click();
+          next.focus();
+        }
+      });
+    }
+
+    function bindRadioKeys(container) {
+      container.addEventListener("keydown", (e) => {
+        const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"];
+        if (!keys.includes(e.key)) return;
+        const radios = [...container.querySelectorAll('[role="radio"]:not([hidden])')];
+        const idx = radios.indexOf(document.activeElement);
+        if (idx === -1) return;
+        e.preventDefault();
+        let next = null;
+        if (e.key === "ArrowRight" || e.key === "ArrowDown") next = radios[(idx + 1) % radios.length];
+        else if (e.key === "ArrowLeft" || e.key === "ArrowUp") next = radios[(idx - 1 + radios.length) % radios.length];
+        else if (e.key === "Home") next = radios[0];
+        else next = radios[radios.length - 1];
+        if (next) {
+          next.focus();
+          next.click();
+        }
+      });
+    }
+
+    /* ---------------- Init: icons, storage, tabs ---------------- */
+
+    $("heroIcon").innerHTML = icon("clock", "fd-icon-lg");
+    $("btnUndo").innerHTML = `${icon("undo", "fd-icon-sm")} Undo`;
+    $("btnRedo").innerHTML = `${icon("redo", "fd-icon-sm")} Redo`;
+    $("btnCopyExprBar").innerHTML = icon("copy", "fd-icon-sm");
+    document.querySelectorAll(".fd-chevron-slot").forEach((el) => {
+      el.innerHTML = icon("chevronDown", "fd-icon-chevron");
+    });
+
+    // Hydrate persisted draft (never the start instant — that always starts at "now").
+    const draft = readStorage(DRAFT_KEY, null);
+    if (draft && typeof draft === "object") {
+      if (typeof draft.expr === "string" && draft.expr.length <= 200) state.expr = draft.expr;
+      if (draft.mode === "seconds" || draft.mode === "standard") state.mode = draft.mode;
+      if (draft.tz === "local" || draft.tz === "utc") state.tz = draft.tz;
+      if (COUNT_OPTIONS.includes(Number(draft.count))) state.count = Number(draft.count);
+      if (typeof draft.command === "string" && draft.command.length <= 500) state.command = draft.command;
+      if (typeof draft.comment === "string" && draft.comment.length <= 200) state.comment = draft.comment;
+      if (typeof draft.workflowName === "string" && draft.workflowName.length <= 120) state.workflowName = draft.workflowName;
+    }
+    const savedRaw = readStorage(SAVED_KEY, []);
+    if (Array.isArray(savedRaw)) {
+      state.saved = savedRaw
+        .filter((s) => s && typeof s.id === "string" && typeof s.name === "string" && typeof s.expr === "string" && (s.mode === "seconds" || s.mode === "standard"))
+        .slice(0, 12)
+        .map((s) => ({ id: s.id.slice(0, 80), name: s.name.slice(0, 80), expr: s.expr.slice(0, 200), mode: s.mode }));
+    }
+
+    state.startDate = new Date();
+    state.startDate.setSeconds(0, 0);
+    undoStack = createUndoStack({ expr: state.expr, mode: state.mode }, 60);
+
+    $("crExpr").value = state.expr;
+    $("crCmd").value = state.command;
+    $("crComment").value = state.comment;
+    $("crWorkflow").value = state.workflowName;
+    $("crCount").value = String(state.count);
+
+    // Sliding tabs + keyboard support
+    enableTabKeys($("crBuilderTabs"));
+    enableTabKeys($("crViewTabs"));
+    enableTabKeys($("crExportTabs"));
+    builderTabsApi = initSlidingTabs($("crBuilderTabs"), (tabId) => {
+      state.builderTab = tabId;
+      renderBuilderPanel();
+      renderTokens();
+    });
+    initSlidingTabs($("crViewTabs"), (tabId) => {
+      state.view = tabId;
+      VIEW_IDS.forEach((id) => {
+        const panel = $(`crView${id[0].toUpperCase()}${id.slice(1)}`);
+        panel.hidden = id !== tabId;
+        if (id === tabId) {
+          panel.classList.remove("fd-panel-swap");
+          void panel.offsetWidth;
+          panel.classList.add("fd-panel-swap");
+        }
+      });
+    });
+    initSlidingTabs($("crExportTabs"), (tabId) => {
+      state.exportTab = tabId;
+      EXPORT_IDS.forEach((id) => {
+        const panel = $(`crExport${id[0].toUpperCase()}${id.slice(1)}`);
+        panel.hidden = id !== tabId;
+        if (id === tabId) {
+          panel.classList.remove("fd-panel-swap");
+          void panel.offsetWidth;
+          panel.classList.add("fd-panel-swap");
+        }
+      });
+    });
+
+    /* ---------------- Events: expression bar ---------------- */
+
+    $("crExpr").addEventListener("input", () => {
+      state.expr = $("crExpr").value;
+      clearTimeout(undoTimer);
+      undoTimer = setTimeout(() => {
+        undoStack.push({ expr: state.expr, mode: state.mode });
+        updateUndoButtons();
+      }, 350);
+      recompute();
+    });
+    $("crExpr").addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
+        e.preventDefault();
+        doUndo();
+      } else if ((e.metaKey || e.ctrlKey) && ((e.key.toLowerCase() === "z" && e.shiftKey) || e.key.toLowerCase() === "y")) {
+        e.preventDefault();
+        doRedo();
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "z") return;
+      const tag = (e.target && e.target.tagName) || "";
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      e.preventDefault();
+      if (e.shiftKey) doRedo();
+      else doUndo();
+    });
+    $("btnUndo").addEventListener("click", doUndo);
+    $("btnRedo").addEventListener("click", doRedo);
+
+    $("crClear").addEventListener("click", () => {
+      state.expr = "";
+      $("crExpr").value = "";
+      undoStack.push({ expr: "", mode: state.mode });
+      recompute();
+      $("crExpr").focus();
+      shell.showToast("Cleared the expression — pick a preset or start typing", "info");
+    });
+
+    document.querySelectorAll("#crModeGroup .cr-mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => setMode(btn.dataset.mode));
+    });
+    bindRadioKeys($("crModeGroup"));
+
+    $("crTokens").addEventListener("click", (e) => {
+      const btn = e.target.closest(".cr-token");
+      if (!btn) return;
+      const key = btn.dataset.field;
+      if (!key || (key === "second" && state.mode !== "seconds")) return;
+      if (builderTabsApi) builderTabsApi.activateById(key);
+      const panel = $("crBuilderPanel");
+      const rect = panel.getBoundingClientRect();
+      if (rect.top < 0 || rect.bottom > window.innerHeight) panel.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+
+    /* ---------------- Events: schedule preview ---------------- */
+
+    $("crStart").addEventListener("change", () => {
+      const dt = dateFromInput($("crStart").value, state.tz);
+      if (!dt) {
+        shell.showToast("Enter a valid start date and time", "warn");
+        syncStartInput();
+        return;
+      }
+      state.startDate = dt;
+      recompute(true);
+    });
+    $("btnNow").addEventListener("click", () => {
+      resetStartToNow();
+      recompute(true);
+      shell.showToast("Start reset to the current time", "info");
+    });
+    document.querySelectorAll("#crTzGroup .cr-mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => setTz(btn.dataset.tz));
+    });
+    bindRadioKeys($("crTzGroup"));
+    $("crCount").addEventListener("change", () => {
+      const v = Number($("crCount").value);
+      state.count = COUNT_OPTIONS.includes(v) ? v : 8;
+      recompute(true);
+    });
+    $("crActivityArea").addEventListener("click", (e) => {
+      const btn = e.target.closest(".cr-day");
+      if (!btn) return;
+      const y = Number(btn.dataset.y);
+      const m = Number(btn.dataset.m);
+      const d = Number(btn.dataset.d);
+      const dt = state.tz === "utc" ? new Date(Date.UTC(y, m - 1, d, 0, 0, 0)) : new Date(y, m - 1, d, 0, 0, 0);
+      if (Number.isNaN(dt.getTime())) return;
+      const p = getZonedParts(dt, state.tz);
+      setStartDate(dt, `Preview start moved to ${p.weekdayShort} ${d} ${MONTH_SHORT[m - 1]} ${y}, 00:00 (${p.offsetLabel})`);
+    });
+
+    /* ---------------- Events: visual builder ---------------- */
+
+    $("crBuilderPanel").addEventListener("click", (e) => {
+      const key = state.builderTab;
+      const bs = builderState[key];
+      if (!bs) return;
+      const modeBtn = e.target.closest("[data-bmode]");
+      if (modeBtn) {
+        const mode = modeBtn.dataset.bmode;
+        if (bs.mode === mode) return;
+        bs.mode = mode;
+        // Prepare sensible control values without rewriting the expression until the next edit.
+        if (mode === "values") {
+          const raw = parsed.fields && parsed.fields[key] !== undefined ? parsed.fields[key] : "";
+          const fr = parsed.fieldResults ? parsed.fieldResults[key] : null;
+          if ((!Array.isArray(bs.values) || bs.values.length === 0) && fr && fr.ok && raw !== "*") bs.values = fr.values.slice();
+          else if (!Array.isArray(bs.values)) bs.values = [];
+        } else if (mode === "range") {
+          const fr = parsed.fieldResults ? parsed.fieldResults[key] : null;
+          if (fr && fr.ok && fr.values.length) {
+            bs.rangeStart = fr.values[0];
+            bs.rangeEnd = fr.values[fr.values.length - 1];
+          }
+        } else if (mode === "step") {
+          if (!Number.isInteger(Number(bs.stepN)) || Number(bs.stepN) < 1) bs.stepN = 2;
+          if (bs.stepBase === undefined) bs.stepBase = "*";
+        }
+        renderBuilderPanel();
+        const again = $("crBuilderPanel").querySelector(`[data-bmode="${mode}"]`);
+        if (again) again.focus();
+        return;
+      }
+      const chip = e.target.closest("[data-bval]");
+      if (chip) {
+        const v = Number(chip.dataset.bval);
+        const set = new Set(bs.values || []);
+        if (set.has(v)) set.delete(v);
+        else set.add(v);
+        bs.values = [...set].sort((a, b) => a - b);
+        writeBuilderField(key, `.cr-chip[data-bval="${v}"]`);
+      }
+    });
+
+    $("crBuilderPanel").addEventListener("change", (e) => {
+      const key = state.builderTab;
+      const bs = builderState[key];
+      if (!bs) return;
+      const id = e.target.id;
+      if (id === "crRangeStart") {
+        bs.rangeStart = Number(e.target.value);
+        writeBuilderField(key, "#crRangeStart");
+      } else if (id === "crRangeEnd") {
+        bs.rangeEnd = Number(e.target.value);
+        writeBuilderField(key, "#crRangeEnd");
+      } else if (id === "crStepN") {
+        bs.stepN = e.target.value === "" ? "" : Number(e.target.value);
+        writeBuilderField(key, "#crStepN");
+      } else if (id === "crStepBase") {
+        bs.stepBase = e.target.value === "*" ? "*" : Number(e.target.value);
+        writeBuilderField(key, "#crStepBase");
+      }
+    });
+
+    $("crBuilderPanel").addEventListener("keydown", (e) => {
+      const seg = e.target.closest(".cr-seg");
+      if (!seg) return;
+      const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"];
+      if (!keys.includes(e.key)) return;
+      const radios = [...seg.querySelectorAll('[role="radio"]')];
+      const idx = radios.indexOf(document.activeElement);
+      if (idx === -1) return;
+      e.preventDefault();
+      let next = null;
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") next = radios[(idx + 1) % radios.length];
+      else if (e.key === "ArrowLeft" || e.key === "ArrowUp") next = radios[(idx - 1 + radios.length) % radios.length];
+      else if (e.key === "Home") next = radios[0];
+      else next = radios[radios.length - 1];
+      if (next) {
+        next.focus();
+        next.click();
+      }
+    });
+
+    /* ---------------- Events: saved schedules ---------------- */
+
+    function persistSaved() {
+      writeStorage(SAVED_KEY, state.saved);
+    }
+
+    $("btnSaveCurrent").addEventListener("click", () => {
+      if (!parsed.ok) {
+        shell.showToast("Fix the expression before saving it", "warn");
+        return;
+      }
+      if (state.saved.length >= 12) {
+        shell.showToast("Saved list is full (12) — delete one first", "warn");
+        return;
+      }
+      const preset = PRESETS.find((p) => presetTargetExpr(p) === parsed.normalized);
+      let name = preset ? preset.label : (report ? report.description.text : parsed.normalized).replace(/\.$/, "");
+      if (name.length > 64) name = `${name.slice(0, 61).trimEnd()}…`;
+      state.saved.unshift({ id: `s-${Date.now()}-${Math.floor(Math.random() * 1000)}`, name, expr: state.expr.trim(), mode: state.mode });
+      state.saved = state.saved.slice(0, 12);
+      persistSaved();
+      renderSaved();
+      shell.showToast(`Saved "${name}" locally`, "ok");
+    });
+
+    $("crSavedList").addEventListener("click", (e) => {
+      const loadBtn = e.target.closest("[data-saved-load]");
+      if (loadBtn) {
+        const item = state.saved.find((s) => s.id === loadBtn.dataset.savedLoad);
+        if (!item) return;
+        state.expr = item.expr;
+        state.mode = item.mode === "seconds" ? "seconds" : "standard";
+        $("crExpr").value = state.expr;
+        applyModeUi();
+        undoStack.push({ expr: state.expr, mode: state.mode });
+        recompute();
+        shell.showToast(`Loaded saved schedule "${item.name}"`, "info");
+        return;
+      }
+      const delBtn = e.target.closest("[data-saved-delete]");
+      if (delBtn) {
+        const idx = state.saved.findIndex((s) => s.id === delBtn.dataset.savedDelete);
+        if (idx === -1) return;
+        const [removed] = state.saved.splice(idx, 1);
+        persistSaved();
+        renderSaved();
+        shell.showToast(`Deleted "${removed.name}"`, "info");
+      }
+    });
+
+    /* ---------------- Events: exports ---------------- */
+
+    $("crCmd").addEventListener("input", () => {
+      state.command = $("crCmd").value;
+      renderExports();
+      persistDraft();
+    });
+    $("crComment").addEventListener("input", () => {
+      state.comment = $("crComment").value;
+      renderExports();
+      persistDraft();
+    });
+    $("crWorkflow").addEventListener("input", () => {
+      state.workflowName = $("crWorkflow").value;
+      renderExports();
+      persistDraft();
+    });
+
+    $("btnCopyExpr").addEventListener("click", () => shell.copyText(state.expr, "Copied cron expression"));
+    $("btnCopyExprBar").addEventListener("click", () => shell.copyText(state.expr, "Copied cron expression"));
+    $("btnCopyCrontab").addEventListener("click", () => {
+      if (lastExports.crontab) shell.copyText(lastExports.crontab.text, "Copied crontab entry");
+    });
+    $("btnCopyActions").addEventListener("click", () => {
+      if (lastExports.actions) shell.copyText(lastExports.actions.text, "Copied GitHub Actions YAML");
+    });
+    $("btnCopySystemd").addEventListener("click", () => {
+      if (lastExports.systemd) shell.copyText(lastExports.systemd.text, "Copied systemd timer");
+    });
+    $("btnDlCrontab").addEventListener("click", () => {
+      if (lastExports.crontab) shell.downloadFile("crontab-entry.txt", `${lastExports.crontab.text}\n`, "text/plain;charset=utf-8");
+    });
+    $("btnDlActions").addEventListener("click", () => {
+      if (lastExports.actions) shell.downloadFile("github-actions-schedule.yml", lastExports.actions.text, "text/yaml;charset=utf-8");
+    });
+    $("btnDlSystemd").addEventListener("click", () => {
+      if (lastExports.systemd) shell.downloadFile("forgedesk-cron.timer", lastExports.systemd.text, "text/plain;charset=utf-8");
+    });
+    $("btnExportReport").addEventListener("click", () => {
+      if (!parsed.ok || !report) {
+        shell.showToast("Fix the cron expression before exporting a report", "warn");
+        return;
+      }
+      const reportObj = {
+        tool: "ForgeDesk Cron Builder",
+        generatedAt: new Date().toISOString(),
+        expression: state.expr,
+        normalized: parsed.normalized,
+        mode: state.mode,
+        macro: parsed.macro,
+        description: report.description.text,
+        dayRule: parsed.flags.dayRule,
+        values: parsed.values,
+        notes: parsed.warnings,
+        start: state.startDate.toISOString(),
+        timezone: state.tz,
+        nextRuns: report.runs.map((r) => ({ iso: r.iso, dateLabel: r.dateLabel, timeLabel: r.timeLabel, offset: r.offsetLabel, relative: r.relativeText })),
+        stats: {
+          runsNext24h: report.stats.runsNext24h,
+          runsNext30Days: report.stats.runsNext30Days,
+          avgPerDay: report.stats.avgPerDayLabel,
+          perMatchingDay: report.stats.perMatchingDay,
+        },
+        exports: {
+          crontab: lastExports.crontab ? lastExports.crontab.text : null,
+          githubActions: lastExports.actions ? lastExports.actions.text : null,
+          systemd: lastExports.systemd ? lastExports.systemd.text : null,
+        },
+      };
+      shell.downloadFile("cron-schedule-report.json", JSON.stringify(reportObj, null, 2), "application/json;charset=utf-8");
+    });
+
+    /* ---------------- Boot ---------------- */
+
+    applyModeUi();
+    applyTzUi();
+    syncStartInput();
+    renderSaved();
+    recompute();
+  </script>
+</body>
+</html>

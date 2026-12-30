@@ -4,10 +4,10 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>ForgeDesk — Precision Browser Utilities for Freelancers, Developers &amp; Designers</title>
-  <meta name="description" content="12 commercial-grade, zero-login browser tools: Invoice Studio with real PDF export, JSON/TS/Zod Studio, CSV Workbench, Regex Lab, Offline Crypto/JWT, SVG Lab, WCAG/APCA Contrast, and more." />
+  <meta name="description" content="22 commercial-grade, zero-login browser tools: Invoice Studio with real PDF export, JSON/TS/Zod Studio, CSV Workbench, Regex Lab, Offline Crypto/JWT, SVG Lab, WCAG/APCA Contrast, and more." />
   <link rel="canonical" href="https://forgedesk-7pd.pages.dev/" />
   <meta property="og:title" content="ForgeDesk — Precision Browser Utilities" />
-  <meta property="og:description" content="12 fast, local-first tools with Command Palette, undo/redo, real exports, and zero signups." />
+  <meta property="og:description" content="22 fast, local-first tools with Command Palette, undo/redo, real exports, and zero signups." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://forgedesk-7pd.pages.dev/" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -31,11 +31,11 @@
     <section class="fd-hero">
       <div class="fd-container fd-hero-grid">
         <div class="fd-enter">
-          <span class="fd-badge fd-badge-success"><span class="fd-pulse-dot"></span> 12 Local-First Tools · Zero Uploads</span>
+          <span class="fd-badge fd-badge-success"><span class="fd-pulse-dot"></span> 22 Local-First Tools · Zero Uploads</span>
           <h1>Desktop-grade utilities.<br />Zero logins. Zero bloat.</h1>
           <p class="fd-hero-sub">Fast, private browser workbenches built for freelancers, engineers, and designers. Every calculation, parser, preview, and PDF export runs strictly on your device.</p>
           <div class="fd-row fd-enter fd-enter-d1">
-            <a class="fd-btn fd-btn-primary fd-btn-lg" href="#catalog">Explore 12 Tools</a>
+            <a class="fd-btn fd-btn-primary fd-btn-lg" href="#catalog">Explore 22 Tools</a>
             <button type="button" class="fd-btn fd-btn-lg" id="heroCmdBtn">Quick Jump <kbd class="fd-kbd">⌘K</kbd></button>
           </div>
           <div class="fd-hero-trust fd-enter fd-enter-d2">
@@ -58,7 +58,7 @@
 
           <div class="fd-panel-pad" id="heroPanelJson">
             <label class="fd-label" for="miniJsonIn">Paste compact JSON <span class="fd-muted mono">instant parse</span></label>
-            <textarea id="miniJsonIn" class="fd-textarea mono" rows="3" style="min-height:76px">{"brand":"ForgeDesk","tools":12,"localOnly":true,"exports":["PDF","TS","CSV"]}</textarea>
+            <textarea id="miniJsonIn" class="fd-textarea mono" rows="3" style="min-height:76px">{"brand":"ForgeDesk","tools":22,"localOnly":true,"exports":["PDF","TS","CSV"]}</textarea>
             <div class="fd-row-between fd-mt-8">
               <span class="fd-badge fd-badge-success" id="miniJsonStatus">Valid JSON</span>
               <a class="fd-small" style="font-weight:600" href="/tools/json-formatter/">Open full JSON / TS Studio →</a>
@@ -138,16 +138,31 @@
 
       <div class="fd-row-between fd-mb-12" style="margin-bottom:18px">
         <div class="fd-tabs" id="catTabs" role="tablist" aria-label="Tool categories">
-          <button type="button" class="fd-tab is-active" data-tab="all" role="tab" aria-selected="true">All (12)</button>
+          <button type="button" class="fd-tab is-active" data-tab="all" role="tab" aria-selected="true">All (22)</button>
           <button type="button" class="fd-tab" data-tab="business" role="tab" aria-selected="false">Business &amp; Docs</button>
           <button type="button" class="fd-tab" data-tab="developer" role="tab" aria-selected="false">Developer &amp; Data</button>
           <button type="button" class="fd-tab" data-tab="design" role="tab" aria-selected="false">Design &amp; Creator</button>
           <button type="button" class="fd-tab" data-tab="favorites" role="tab" aria-selected="false">Favorites</button>
         </div>
-        <span class="fd-small fd-muted tabular" id="catalogCount">Showing 12 of 12 tools</span>
+        <span class="fd-small fd-muted tabular" id="catalogCount">Showing 22 of 22 tools</span>
       </div>
 
       <div class="fd-tool-grid" id="toolGrid"></div>
+    </section>
+
+    <section class="fd-container fd-reveal" style="padding-top:48px">
+      <div class="fd-row-between fd-mb-12">
+        <div>
+          <h2 style="margin:0;font-size:20px;letter-spacing:-0.025em">Guides &amp; Playbooks</h2>
+          <p class="fd-muted fd-small" style="margin:4px 0 0">Example-driven guides with formulas, checklists and matching browser tools.</p>
+        </div>
+        <a class="fd-btn fd-btn-sm" href="/guides/">Browse all guides</a>
+      </div>
+      <div class="fd-related-grid">
+        <a class="fd-related-card fd-spotlight" href="/guides/freelance-proposal-to-paid-checklist/"><strong style="font-size:14px">Proposal to Paid Checklist</strong><p>Scope, price, contract, invoice and collect without chasing.</p></a>
+        <a class="fd-related-card fd-spotlight" href="/guides/compress-images-for-web/"><strong style="font-size:14px">Compress Images for the Web</strong><p>Dimensions, formats, target-size mode and safe-zone checks.</p></a>
+        <a class="fd-related-card fd-spotlight" href="/guides/cron-expressions-explained/"><strong style="font-size:14px">Cron Expressions Explained</strong><p>Steps, ranges, weekday rules and time-zone traps.</p></a>
+      </div>
     </section>
 
     <section class="fd-container fd-reveal" style="padding-top:48px">
@@ -173,11 +188,11 @@
         </details>
         <details>
           <summary>Why is everything free—how does ForgeDesk sustain development? <span class="fd-faq-chev"></span></summary>
-          <div>All 12 browser utilities are free to use without accounts or usage caps. Optional one-time downloadable Pro Kits (Excel/Sheets trackers, printable template bundles, and CLI scripts) fund ongoing engineering and new utilities.</div>
+          <div>All 22 browser utilities are free to use without accounts or usage caps. Optional one-time downloadable Pro Kits (Excel/Sheets trackers, printable template bundles, and CLI scripts) fund ongoing engineering and new utilities.</div>
         </details>
         <details>
           <summary>Can I navigate quickly with the keyboard? <span class="fd-faq-chev"></span></summary>
-          <div>Yes. Press <kbd class="fd-kbd">Ctrl</kbd>+<kbd class="fd-kbd">K</kbd> (or <kbd class="fd-kbd">⌘</kbd>+<kbd class="fd-kbd">K</kbd>) from any page to fuzzy-search all 12 tools, jump to pinned favorites, toggle light/dark mode, or copy the current URL.</div>
+          <div>Yes. Press <kbd class="fd-kbd">Ctrl</kbd>+<kbd class="fd-kbd">K</kbd> (or <kbd class="fd-kbd">⌘</kbd>+<kbd class="fd-kbd">K</kbd>) from any page to fuzzy-search all 22 tools, jump to pinned favorites, toggle light/dark mode, or copy the current URL.</div>
         </details>
       </div>
     </section>
@@ -279,7 +294,7 @@
     bindPair("miniBg", "miniBgHex");
     runMiniWcag();
 
-    // Filterable 12-tool Bento Grid
+    // Filterable 22-tool Bento Grid
     let activeCat = "all";
     let searchQuery = "";
     const grid = document.getElementById("toolGrid");

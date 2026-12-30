@@ -1,0 +1,55 @@
+{
+  "product": "Study & Focus Planner Pack",
+  "sku": "T038",
+  "version": "v1.0",
+  "price_usd": 9,
+  "built_at": "2026-12-30T08:09:25.319217Z",
+  "files": [
+    {
+      "name": "ForgeDesk_Study_Focus_Tracker.xlsx",
+      "size_bytes": 28905,
+      "sha256": "1bba0d0a67ce0a4340ed1c640d6aa0521107484e23d53b6bc0e175e1b53fb60f"
+    },
+    {
+      "name": "ForgeDesk_Study_Focus_Planner_A4.pdf",
+      "size_bytes": 34721,
+      "sha256": "bf8e820856356425b9434aa38a31579d4ab84a2d7237f1c12cd4bf325c4b3310"
+    },
+    {
+      "name": "preview_cover.png",
+      "size_bytes": 60264,
+      "sha256": "5b1ca23c241adbbc75614f094ac17a3a91de6c6d0213be1f617a0a1f572b4792"
+    },
+    {
+      "name": "BUYER_QUICK_START.md",
+      "size_bytes": 1462,
+      "sha256": "cc076518f74c60d6977fed6f816510c51efc73fd99688a700caa8b848a7dbd69"
+    },
+    {
+      "name": "ForgeDesk_Study_Focus_Planner_Pack_v1.zip",
+      "size_bytes": 48960,
+      "sha256": "fc6430835064bc3340e38a02827492d7725108575e7b02520d7707f5bfa32bd5"
+    }
+  ],
+  "zip_contents": [
+    "ForgeDesk_Study_Focus_Tracker.xlsx",
+    "ForgeDesk_Study_Focus_Planner_A4.pdf",
+    "BUYER_QUICK_START.md"
+  ],
+  "excel_verification": {
+    "sheets": [
+      "Dashboard",
+      "Weekly_Plan",
+      "Study_Log",
+      "Flashcard_Log",
+      "Syllabus_Tracker",
+      "Exam_Countdown"
+    ],
+    "formula_count": 531,
+    "charts": 2
+  },
+  "pdf_verification": {
+    "pages": 8,
+    "size_bytes": 34721
+  }
+}

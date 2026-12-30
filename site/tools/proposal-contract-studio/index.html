@@ -1,0 +1,2222 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Proposal &amp; Contract Studio — ForgeDesk</title>
+  <meta name="description" content="Build client-ready freelance proposals, scope-of-work contracts, and combined agreements with 6 industry presets, 3-tier packages, cent-exact pricing, validated milestone schedules, 13 clauses, typed e-signatures, live A4 preview, and real PDF, HTML, Markdown &amp; JSON exports." />
+  <link rel="canonical" href="https://forgedesk-7pd.pages.dev/tools/proposal-contract-studio/" />
+  <meta property="og:title" content="Proposal &amp; Contract Studio — ForgeDesk" />
+  <meta property="og:description" content="Freelance proposal and contract workbench: 6 industry presets, 3-tier packages, cent-exact tax/deposit math, 100%-validated payment schedules, 13-clause library, typed e-signature blocks, and multi-page vector PDF export. 100% local, not legal advice." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://forgedesk-7pd.pages.dev/tools/proposal-contract-studio/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <style>
+    [hidden] { display: none !important; }
+    [data-icon] { display: inline-flex; align-items: center; justify-content: center; }
+
+    /* ---------- KPI strip ---------- */
+    .pc-kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 1040px) { .pc-kpi-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 560px) { .pc-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .pc-kpi {
+      min-width: 0;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      background: var(--surface);
+      box-shadow: var(--shadow-xs);
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+    .pc-kpi.is-accent { border-color: var(--accent-border); background: var(--accent-soft); }
+    .pc-kpi.is-bad { border-color: var(--warning-border); background: var(--warning-soft); }
+    .pc-kpi.is-bad .pc-kpi-value { color: var(--warning); }
+    .pc-kpi-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.055em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pc-kpi-value {
+      margin-top: 3px;
+      font-size: 15.5px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pc-kpi-sub {
+      margin-top: 1px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ---------- Workbench layout ---------- */
+    .pc-workbench {
+      display: grid;
+      grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 1120px) {
+      .pc-workbench { grid-template-columns: minmax(0, 1fr); }
+    }
+    .pc-editor { min-width: 0; }
+    .pc-editor-head { padding: 8px 12px; align-items: center; }
+    .pc-editor-head .fd-tabs { flex: 0 1 auto; flex-wrap: wrap; overflow-x: visible; row-gap: 2px; }
+    .pc-editor-head .fd-tab { padding: 6px 8px; font-size: 12.5px; gap: 4px; }
+    .pc-editor-head .fd-tab .fd-badge { font-size: 10.5px; padding: 1px 6px; }
+    #autosaveStatus { flex: 0 0 auto; white-space: nowrap; font-size: 11.5px; }
+    .pc-preview-col {
+      position: sticky;
+      top: calc(var(--header-h) + 14px);
+      min-width: 0;
+    }
+    @media (max-width: 1120px) {
+      .pc-preview-col { position: static; }
+    }
+    .pc-preview-card { overflow: hidden; }
+
+    /* ---------- Editor building blocks ---------- */
+    .pc-sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 0 0 10px;
+    }
+    .pc-sec-label {
+      margin: 0;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .pc-hr { border: 0; border-top: 1px solid var(--border); margin: 18px 0; }
+    .pc-mt { margin-top: 16px; }
+    .pc-hint { font-size: 12px; line-height: 1.5; color: var(--text-muted); }
+    .pc-hint code { font-size: 11.5px; padding: 1px 4px; border-radius: 4px; background: var(--surface-subtle); border: 1px solid var(--border); }
+    .pc-label-opt { font-weight: 400; color: var(--text-muted); }
+    .pc-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 12px;
+    }
+    .pc-span-2 { grid-column: 1 / -1; }
+    .pc-textarea-sm { min-height: 58px; font-size: 13px; }
+    .pc-empty {
+      padding: 14px;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--r-md);
+      color: var(--text-muted);
+      font-size: 12.5px;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    /* Presets & modes */
+    .pc-preset-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+      gap: 8px;
+    }
+    .pc-preset-card, .pc-mode-btn {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--text);
+      text-align: left;
+      font: inherit;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease, transform 0.1s var(--ease-out);
+    }
+    .pc-preset-card:hover, .pc-mode-btn:hover { border-color: var(--border-strong); background: var(--surface-subtle); }
+    .pc-preset-card:active, .pc-mode-btn:active { transform: scale(0.99); }
+    .pc-preset-card.is-active, .pc-mode-btn.is-active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+    .pc-preset-top, .pc-mode-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .pc-preset-card.is-active .pc-preset-top, .pc-mode-btn.is-active .pc-mode-top { color: var(--accent); }
+    .pc-preset-desc, .pc-mode-desc { font-size: 11.5px; line-height: 1.35; color: var(--text-muted); }
+    .pc-mode-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 560px) {
+      .pc-mode-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    /* Tier cards */
+    .pc-stack { display: flex; flex-direction: column; gap: 10px; }
+    .pc-tier-edit {
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      background: var(--surface-subtle);
+      transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+    }
+    .pc-tier-edit.is-selected {
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+      box-shadow: inset 0 0 0 1px var(--accent-border);
+    }
+    .pc-tier-edit-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .pc-tier-tag {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .pc-tier-fields {
+      display: grid;
+      grid-template-columns: 118px minmax(0, 1fr);
+      gap: 8px 10px;
+    }
+    .pc-tf-full { grid-column: 1 / -1; }
+    .pc-price-label { display: block; }
+    .pc-autogrow { overflow-y: hidden; resize: vertical; }
+    .pc-include-radio input[type="checkbox"] { border-radius: 50%; }
+    .fd-check input[type="radio"] {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      border-radius: 50%;
+      border: 1.5px solid var(--border-strong);
+      background: var(--surface);
+      display: inline-grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+    }
+    .fd-check input[type="radio"]:checked {
+      border-color: var(--accent-solid);
+      background: var(--accent-solid);
+      box-shadow: inset 0 0 0 3px var(--surface);
+    }
+
+    /* Add-ons */
+    .pc-addon-row {
+      display: grid;
+      grid-template-columns: 24px minmax(0, 1fr) 112px 30px;
+      grid-template-areas: "chk name price del";
+      gap: 8px;
+      align-items: center;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+    }
+    .pc-addon-check { grid-area: chk; }
+    .pc-addon-name { grid-area: name; min-width: 0; }
+    .pc-addon-price { grid-area: price; }
+    .pc-addon-row .pc-icon-del { grid-area: del; }
+    @media (max-width: 520px) {
+      .pc-addon-row {
+        grid-template-columns: 24px minmax(0, 1fr) 30px;
+        grid-template-areas: "chk name del" ". price .";
+        row-gap: 6px;
+      }
+    }
+    .pc-price-wrap { position: relative; min-width: 0; }
+    .pc-cur-prefix {
+      position: absolute;
+      left: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 12px;
+      color: var(--text-muted);
+      pointer-events: none;
+      font-variant-numeric: tabular-nums;
+    }
+    .pc-price-wrap .fd-input { padding-left: 32px; }
+    .pc-icon-del { width: 30px; padding: 0 !important; color: var(--text-muted); }
+    .pc-icon-del:hover { color: var(--danger) !important; }
+
+    /* Payment schedule */
+    .pc-split-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .pc-ms-validation {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      margin-bottom: 10px;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+    .pc-ms-validation.is-valid { border-color: var(--success-border); background: var(--success-soft); }
+    .pc-ms-validation.is-invalid { border-color: var(--warning-border); background: var(--warning-soft); }
+    .pc-ms-bar {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--surface-hover);
+      overflow: hidden;
+      margin-bottom: 7px;
+    }
+    .pc-ms-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--success);
+      transition: width 0.26s var(--ease-out), background 0.2s ease;
+    }
+    .pc-ms-validation.is-invalid .pc-ms-fill { background: var(--warning); }
+    .pc-ms-text {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.45;
+      color: var(--text-secondary);
+    }
+    .pc-ms-validation.is-valid .pc-ms-text { color: var(--success); }
+    .pc-ms-validation.is-invalid .pc-ms-text { color: var(--warning); }
+    .pc-ms-ic { display: inline-flex; margin-top: 1px; flex-shrink: 0; }
+    .pc-ms-row {
+      display: grid;
+      grid-template-columns: 24px minmax(0, 1fr);
+      gap: 8px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+    }
+    .pc-ms-num {
+      width: 24px;
+      height: 24px;
+      margin-top: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      display: grid;
+      place-items: center;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .pc-ms-fields { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .pc-ms-line1 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 88px 30px;
+      gap: 6px;
+      align-items: center;
+    }
+    .pc-ms-line2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+    }
+    .pc-pct-wrap { position: relative; min-width: 0; }
+    .pc-pct-wrap .fd-input { padding-right: 22px; }
+    .pc-pct-suffix {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 12px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+    .pc-ms-amount {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      padding: 0 4px;
+    }
+
+    /* Clauses */
+    .pc-clause-edit {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      background: var(--surface);
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+    .pc-clause-edit.is-off { background: var(--surface-subtle); }
+    .pc-clause-edit.is-off [data-clause-body], .pc-clause-edit.is-off [data-clause-title] { opacity: 0.6; }
+    .pc-clause-edit.is-off .pc-clause-title-text { color: var(--text-muted); }
+    .pc-clause-edit-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pc-clause-toggle { align-items: flex-start; min-width: 0; font-weight: 600; font-size: 13px; }
+    .pc-clause-toggle input { margin-top: 2px; }
+    .pc-clause-toggle .pc-clause-title-text { overflow-wrap: anywhere; line-height: 1.4; }
+    .pc-clause-num {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    /* Signature & readiness */
+    .pc-callout { margin-bottom: 12px; }
+    .pc-callout-ic { display: inline-flex; margin-top: 1px; flex-shrink: 0; }
+    .pc-sign-edit-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 640px) { .pc-sign-edit-grid { grid-template-columns: minmax(0, 1fr); } }
+    .pc-panel-soft {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      background: var(--surface-subtle);
+    }
+    .pc-sig-input {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-size: 16px;
+      height: 40px;
+    }
+    .pc-accept-check {
+      align-items: flex-start;
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      line-height: 1.5;
+    }
+    .pc-accept-check input { margin-top: 2px; }
+    .pc-ready-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+    }
+    .pc-ready-row.is-ok { border-color: var(--success-border); background: var(--success-soft); color: var(--success); }
+    .pc-ready-row.is-warn { border-color: var(--warning-border); background: var(--warning-soft); color: var(--warning); }
+    .pc-ready-row.is-err { border-color: var(--danger-border); background: var(--danger-soft); color: var(--danger); }
+    .pc-ready-ic { display: inline-flex; margin-top: 2px; flex-shrink: 0; }
+
+    /* Drafts */
+    .pc-save-row { display: flex; gap: 8px; }
+    .pc-save-row .fd-input { flex: 1 1 auto; min-width: 0; }
+    .pc-draft-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+    }
+    .pc-draft-info { min-width: 0; flex: 1 1 200px; }
+    .pc-draft-name { font-size: 13.5px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+    .pc-draft-meta { margin-top: 2px; font-size: 11.5px; color: var(--text-muted); overflow-wrap: anywhere; }
+    .pc-narrative-field .fd-label { margin-bottom: 5px; }
+    .pc-field-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .pc-field-count { font-size: 11.5px; color: var(--text-muted); white-space: nowrap; }
+
+    /* Preview card chrome */
+    .pc-validity-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      margin: 10px 14px 0;
+      padding: 8px 11px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface-subtle);
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+    }
+    .pc-validity-banner.is-ok { border-color: var(--success-border); background: var(--success-soft); color: var(--success); }
+    .pc-validity-banner.is-err { border-color: var(--danger-border); background: var(--danger-soft); color: var(--danger); }
+    .pc-banner-ic { display: inline-flex; margin-top: 1px; flex-shrink: 0; }
+    .pc-stage {
+      margin-top: 10px;
+      padding: 16px 14px;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      background-color: var(--surface-subtle);
+      background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+      background-size: 18px 18px;
+      max-height: calc(100vh - 236px);
+      min-height: 320px;
+      overflow: auto;
+    }
+    @media (max-width: 1120px) {
+      .pc-stage { max-height: none; }
+    }
+    @media (max-width: 640px) {
+      .pc-stage { padding: 10px 8px; }
+    }
+    .pc-export-strip {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px 14px 14px;
+      background: var(--surface);
+    }
+    .pc-export-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pc-export-row .fd-btn:disabled { opacity: 0.42; }
+    .pc-preview-jump { text-decoration: none; }
+
+    /* ---------- Paper (always white, print-friendly) ---------- */
+    .pc-paper {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 34px 34px 28px;
+      background: #ffffff;
+      color: #18181b;
+      border: 1px solid rgba(9, 9, 11, 0.08);
+      border-radius: 4px;
+      box-shadow: 0 1px 2px rgba(9, 9, 11, 0.06), 0 14px 34px -16px rgba(9, 9, 11, 0.24);
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-size: 12px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 640px) {
+      .pc-paper { padding: 22px 18px 20px; }
+    }
+    .pc-paper .pc-doc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; flex-wrap: wrap; }
+    .pc-paper .pc-provider-name { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; color: #09090b; }
+    .pc-paper .pc-provider-meta { margin-top: 4px; font-size: 10.5px; line-height: 1.55; color: #52525b; }
+    .pc-paper .pc-doc-id { text-align: right; }
+    .pc-paper .pc-doc-kind { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; color: #1d4ed8; }
+    .pc-paper .pc-doc-meta { margin-top: 4px; font-size: 10.5px; line-height: 1.6; color: #52525b; font-variant-numeric: tabular-nums; }
+    .pc-paper .pc-project { margin-top: 18px; padding-top: 15px; border-top: 1px solid #e4e4e7; }
+    .pc-paper .pc-eyebrow { font-size: 9.5px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: #71717a; }
+    .pc-paper .pc-project-title { margin-top: 4px; font-size: 23px; font-weight: 700; letter-spacing: -0.028em; line-height: 1.16; color: #09090b; }
+    .pc-paper .pc-parties { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 16px; }
+    .pc-paper .pc-party-label { font-size: 9px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: #71717a; }
+    .pc-paper .pc-party-name { margin-top: 3px; font-size: 12.5px; font-weight: 700; color: #09090b; }
+    .pc-paper .pc-party-lines { margin-top: 2px; font-size: 11px; line-height: 1.55; color: #3f3f46; }
+    .pc-paper .pc-sec { margin-top: 20px; }
+    .pc-paper .pc-sec-title { margin: 0 0 9px; padding-bottom: 5px; border-bottom: 1px solid #e4e4e7; font-size: 10.5px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: #1d4ed8; }
+    .pc-paper .pc-prose p { margin: 0 0 7px; font-size: 11.8px; color: #27272a; }
+    .pc-paper .pc-prose ul { margin: 0 0 7px; padding-left: 17px; }
+    .pc-paper .pc-prose li { margin-bottom: 3px; font-size: 11.8px; color: #27272a; }
+    .pc-paper .pc-prose > :last-child { margin-bottom: 0; }
+    .pc-paper .pc-tier-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; align-items: stretch; }
+    .pc-paper .pc-tier { display: flex; flex-direction: column; padding: 10px; border: 1px solid #e4e4e7; border-radius: 8px; background: #ffffff; min-width: 0; }
+    .pc-paper .pc-tier.is-selected { border-color: #1d4ed8; background: #f5f8ff; box-shadow: inset 0 0 0 1px #1d4ed8; }
+    .pc-paper .pc-tier-badges { display: flex; flex-wrap: wrap; gap: 4px; min-height: 17px; margin-bottom: 5px; }
+    .pc-paper .pc-tier-badge { display: inline-block; padding: 2px 6px; border-radius: 999px; font-size: 8px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+    .pc-paper .pc-tier-badge.is-rec { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .pc-paper .pc-tier-badge.is-sel { background: #1d4ed8; color: #ffffff; border: 1px solid #1d4ed8; }
+    .pc-paper .pc-tier-name { font-size: 12px; font-weight: 700; color: #09090b; line-height: 1.3; }
+    .pc-paper .pc-tier-price { margin-top: 3px; font-size: 16px; font-weight: 700; letter-spacing: -0.02em; color: #09090b; font-variant-numeric: tabular-nums; }
+    .pc-paper .pc-tier-time { margin-top: 2px; font-size: 10px; color: #52525b; }
+    .pc-paper .pc-tier-list { list-style: none; margin: 7px 0 0; padding: 0; }
+    .pc-paper .pc-tier-list li { position: relative; padding-left: 12px; margin-bottom: 4px; font-size: 10.2px; line-height: 1.45; color: #3f3f46; }
+    .pc-paper .pc-tier-list li::before { content: "—"; position: absolute; left: 0; color: #1d4ed8; }
+    .pc-paper .pc-tier-empty { margin-top: 7px; font-size: 10px; color: #71717a; }
+    .pc-paper .pc-note { margin-top: 9px; font-size: 10px; color: #52525b; }
+    .pc-paper .pc-scope-box { padding: 13px; border: 1px solid #e4e4e7; border-radius: 8px; background: #fafafa; }
+    .pc-paper .pc-scope-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 5px; }
+    .pc-paper .pc-scope-name { font-size: 13.5px; font-weight: 700; color: #09090b; }
+    .pc-paper .pc-scope-time { font-size: 10.5px; color: #52525b; }
+    .pc-paper .pc-scope-price { font-size: 16px; font-weight: 700; color: #1d4ed8; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .pc-paper .pc-scope-box .pc-tier-list li { font-size: 11px; }
+    .pc-paper .pc-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 11.2px; }
+    .pc-paper .pc-table th { padding: 5px 5px; text-align: left; font-size: 9px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #71717a; border-bottom: 1px solid #d4d4d8; }
+    .pc-paper .pc-table td { padding: 6px 5px; border-bottom: 1px solid #f0f0f2; color: #27272a; vertical-align: top; overflow-wrap: anywhere; }
+    .pc-paper .pc-table .pc-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .pc-paper .pc-table .pc-idx { width: 26px; color: #71717a; font-variant-numeric: tabular-nums; }
+    .pc-paper .pc-col-idx { width: 26px; }
+    .pc-paper .pc-col-share { width: 58px; }
+    .pc-paper .pc-col-amount { width: 92px; }
+    .pc-paper .pc-cell-sub { margin-top: 2px; font-size: 10px; color: #71717a; }
+    .pc-paper .pc-summary-table td:first-child { color: #3f3f46; }
+    .pc-paper .pc-total-row td { font-weight: 700; color: #09090b; border-top: 2px solid #18181b; border-bottom: 1px solid #18181b; font-size: 12px; }
+    .pc-paper .pc-due-row td { font-weight: 700; color: #1d4ed8; }
+    .pc-paper .pc-warnbox { margin-top: 8px; padding: 8px 10px; border: 1px solid #fcd34d; border-radius: 6px; background: #fffbeb; color: #92400e; font-size: 10.5px; }
+    .pc-paper .pc-clause { margin-bottom: 10px; }
+    .pc-paper .pc-clause-title { font-size: 11.5px; font-weight: 700; color: #09090b; }
+    .pc-paper .pc-clause-num { color: #1d4ed8; }
+    .pc-paper .pc-clause-body { margin-top: 2px; font-size: 10.8px; color: #3f3f46; }
+    .pc-paper .pc-clause-body p { margin: 0 0 5px; }
+    .pc-paper .pc-clause-body ul { margin: 0 0 5px; padding-left: 15px; }
+    .pc-paper .pc-sign-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .pc-paper .pc-sign-box { padding: 11px; border: 1px solid #d4d4d8; border-radius: 8px; background: #ffffff; }
+    .pc-paper .pc-sign-role { font-size: 9px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: #1d4ed8; margin-bottom: 5px; }
+    .pc-paper .pc-sign-row { display: flex; flex-direction: column; gap: 1px; margin-bottom: 6px; }
+    .pc-paper .pc-sign-label { font-size: 8px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: #71717a; }
+    .pc-paper .pc-sign-val { font-size: 11.5px; color: #09090b; min-height: 16px; }
+    .pc-paper .pc-sign-typed { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 16px; line-height: 1.25; border-bottom: 1px solid #d4d4d8; padding-bottom: 2px; }
+    .pc-paper .pc-accept { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; padding: 9px 11px; border: 1px solid #e4e4e7; border-radius: 8px; background: #fafafa; font-size: 10.5px; color: #3f3f46; }
+    .pc-paper .pc-accept.is-accepted { border-color: #a7f3d0; background: #ecfdf5; color: #065f46; }
+    .pc-paper .pc-check { flex-shrink: 0; width: 14px; height: 14px; margin-top: 1px; display: inline-grid; place-items: center; border: 1.5px solid #a1a1aa; border-radius: 4px; background: #ffffff; font-size: 9.5px; font-weight: 700; color: #065f46; line-height: 1; }
+    .pc-paper .pc-accept.is-accepted .pc-check { border-color: #065f46; background: #d1fae5; }
+    .pc-paper .pc-disclaimer { margin-top: 9px; padding: 9px 11px; border: 1px solid #e4e4e7; border-radius: 8px; background: #fafafa; font-size: 9.6px; line-height: 1.55; color: #52525b; }
+    .pc-paper .pc-doc-foot { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 22px; padding-top: 9px; border-top: 1px solid #e4e4e7; font-size: 9.2px; color: #71717a; }
+    @media (max-width: 700px) {
+      .pc-paper .pc-tier-grid { grid-template-columns: minmax(0, 1fr); }
+      .pc-paper .pc-parties { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      .pc-paper .pc-sign-grid { grid-template-columns: minmax(0, 1fr); }
+      .pc-paper .pc-doc-id { text-align: left; }
+      .pc-paper .pc-project-title { font-size: 20px; }
+      .pc-paper .pc-table { font-size: 10.4px; }
+      .pc-paper .pc-col-share { width: 46px; }
+      .pc-paper .pc-col-amount { width: 76px; }
+    }
+
+    /* ---------- Print ---------- */
+    @media print {
+      @page { size: A4; margin: 13mm 12mm; }
+      body { background: #ffffff !important; }
+      .fd-header, .fd-footer, .fd-scroll-progress, .fd-toast-stack, .no-print,
+      .fd-tool-hero, .pc-kpi-strip, .pc-editor, .pc-preview-chrome, .pc-export-strip,
+      .pc-validity-banner, .fd-pro-banner, .fd-faq, #fd-related-slot { display: none !important; }
+      .fd-wb-main ~ .fd-container { display: none !important; }
+      .fd-container.fd-wb-main { max-width: none !important; padding: 0 !important; margin: 0 !important; }
+      .pc-workbench { display: block !important; }
+      .pc-preview-col { position: static !important; }
+      .pc-preview-card { border: 0 !important; box-shadow: none !important; background: transparent !important; overflow: visible !important; }
+      .pc-stage { padding: 0 !important; margin: 0 !important; border: 0 !important; background: #ffffff !important; max-height: none !important; overflow: visible !important; }
+      .pc-paper {
+        max-width: none !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .pc-paper .pc-tier, .pc-paper .pc-sign-box, .pc-paper .pc-scope-box, .pc-paper .pc-accept, .pc-paper .pc-disclaimer { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .pc-paper .pc-sec-title { break-after: avoid; }
+      .pc-paper .pc-clause, .pc-paper .pc-sign-box { break-inside: avoid; }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "ForgeDesk Proposal & Contract Studio",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web Browser",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "url": "https://forgedesk-7pd.pages.dev/tools/proposal-contract-studio/"
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Is a typed e-signature legally binding?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Typed signatures can record a party's intent to sign, but they are not cryptographic or qualified electronic signatures. ForgeDesk Proposal & Contract Studio does not provide legal advice; have important agreements reviewed by a qualified attorney in the relevant jurisdiction."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does the studio block exports when the payment schedule is wrong?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Milestone percentages must total exactly 100%. Until they do, the validity banner explains the shortfall or excess and the PDF, HTML, Markdown, JSON, copy and print actions stay disabled."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How are prices, tax, deposits and milestone amounts calculated?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Every amount is parsed into integer minor units (cents or paise) and computed with BigInt half-up rounding, so subtotals, tax, deposit, balance and milestone amounts never drift by a penny. Milestone amounts use cumulative rounding and always sum exactly to the contract total when the schedule balances."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What formats can I export?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "You can download a real multi-page vector PDF, a self-contained print-ready HTML file, a Markdown version and a JSON project file, plus copy Markdown or a plain-text summary. Everything is generated locally in your browser with zero uploads."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Are my proposals and client details stored anywhere?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Autosaved work and named drafts live only in your browser's localStorage. Nothing is uploaded, and you can export a JSON backup or delete drafts at any time."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div id="fd-header-slot"></div>
+
+  <main class="fd-container fd-wb-main">
+    <section class="fd-tool-hero fd-enter">
+      <div class="fd-tool-hero-top">
+        <div>
+          <div class="fd-tool-title-row">
+            <span class="fd-tool-icon-tile" id="heroIcon"></span>
+            <h1>Freelance Proposal, Scope &amp; Contract Studio</h1>
+          </div>
+          <p class="fd-tool-sub">Assemble client-ready proposals, scope-of-work contracts and combined agreements — 6 industry presets, a 3-tier package builder, cent-exact tax and deposit math, a 100%-validated payment schedule, 13 editable clauses, typed e-signature blocks, a live A4 preview and real PDF, HTML, Markdown &amp; JSON exports. 100% local, not legal advice.</p>
+          <div class="fd-tool-meta-bar">
+            <span class="fd-badge fd-badge-success"><span class="fd-pulse-dot"></span> 100% Browser-Side</span>
+            <span class="fd-badge fd-badge-accent">Real Vector PDF</span>
+            <span class="fd-badge">6 Industry Presets</span>
+            <span class="fd-small fd-muted"><kbd class="fd-kbd">Ctrl</kbd>+<kbd class="fd-kbd">Z</kbd> Undo</span>
+            <span class="fd-small fd-muted"><kbd class="fd-kbd">Ctrl</kbd>+<kbd class="fd-kbd">K</kbd> Jump</span>
+          </div>
+        </div>
+        <div class="fd-row no-print">
+          <button type="button" class="fd-btn fd-btn-sm" id="undoBtn" disabled aria-label="Undo last change"><span data-icon="undo"></span> Undo</button>
+          <button type="button" class="fd-btn fd-btn-sm" id="redoBtn" disabled aria-label="Redo change"><span data-icon="redo"></span> Redo</button>
+          <button type="button" class="fd-btn fd-btn-sm" id="heroSaveDraftBtn"><span data-icon="download"></span> Save Draft</button>
+          <button type="button" class="fd-btn fd-btn-sm" id="heroSampleBtn"><span data-icon="sparkles"></span> Load Sample</button>
+          <button type="button" class="fd-btn fd-btn-sm" id="heroResetBtn"><span data-icon="refresh"></span> Reset</button>
+          <a class="fd-btn fd-btn-sm pc-preview-jump" href="#previewCard" aria-label="Jump to live preview">Preview ↓</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live totals overview -->
+    <section class="pc-kpi-strip fd-enter fd-enter-d1 no-print" aria-label="Live project totals">
+      <div class="pc-kpi">
+        <div class="pc-kpi-label">Selected Package</div>
+        <div class="pc-kpi-value" id="kpiTierName">—</div>
+        <div class="pc-kpi-sub tabular" id="kpiTierPrice">—</div>
+      </div>
+      <div class="pc-kpi">
+        <div class="pc-kpi-label">Add-ons</div>
+        <div class="pc-kpi-value tabular" id="kpiAddons">$0.00</div>
+        <div class="pc-kpi-sub" id="kpiAddonsCount">0 selected</div>
+      </div>
+      <div class="pc-kpi">
+        <div class="pc-kpi-label">Subtotal</div>
+        <div class="pc-kpi-value tabular" id="kpiSubtotal">$0.00</div>
+        <div class="pc-kpi-sub" id="kpiTaxLabel">No tax applied</div>
+      </div>
+      <div class="pc-kpi">
+        <div class="pc-kpi-label">Tax</div>
+        <div class="pc-kpi-value tabular" id="kpiTax">$0.00</div>
+        <div class="pc-kpi-sub" id="kpiCurrency">USD</div>
+      </div>
+      <div class="pc-kpi is-accent">
+        <div class="pc-kpi-label">Total Contract Value</div>
+        <div class="pc-kpi-value tabular" id="kpiTotal">$0.00</div>
+        <div class="pc-kpi-sub tabular" id="kpiDeposit">Deposit $0.00 (0%)</div>
+      </div>
+      <div class="pc-kpi">
+        <div class="pc-kpi-label">Payment Schedule</div>
+        <div class="pc-kpi-value tabular" id="kpiSchedule">0%</div>
+        <div class="pc-kpi-sub" id="kpiScheduleState">Needs 100%</div>
+      </div>
+    </section>
+
+    <div class="pc-workbench fd-enter fd-enter-d2">
+      <!-- Left: editor -->
+      <section class="fd-panel pc-editor no-print" aria-label="Proposal and contract editor">
+        <div class="fd-panel-header pc-editor-head">
+          <div class="fd-tabs" id="editorTabs" role="tablist" aria-label="Editor sections">
+            <button type="button" class="fd-tab is-active" role="tab" aria-selected="true" data-tab="brief">Brief</button>
+            <button type="button" class="fd-tab" role="tab" aria-selected="false" data-tab="narrative">Narrative</button>
+            <button type="button" class="fd-tab" role="tab" aria-selected="false" data-tab="packages">Packages</button>
+            <button type="button" class="fd-tab" role="tab" aria-selected="false" data-tab="schedule">Schedule <span class="fd-badge tabular" id="scheduleTabBadge">100%</span></button>
+            <button type="button" class="fd-tab" role="tab" aria-selected="false" data-tab="clauses">Clauses <span class="fd-badge tabular" id="clausesTabBadge">0</span></button>
+            <button type="button" class="fd-tab" role="tab" aria-selected="false" data-tab="sign">Sign</button>
+            <button type="button" class="fd-tab" role="tab" aria-selected="false" data-tab="drafts">Drafts</button>
+          </div>
+          <span class="fd-small fd-muted tabular" id="autosaveStatus" aria-live="polite">Autosaved</span>
+        </div>
+
+        <!-- TAB: Brief -->
+        <div id="pane-brief" class="fd-panel-pad fd-panel-swap" role="tabpanel" aria-label="Brief and parties">
+          <div class="pc-sec-head">
+            <h2 class="pc-sec-label">Industry Preset</h2>
+            <span class="fd-small fd-muted">Swaps scope, packages, schedule &amp; narrative — your details stay.</span>
+          </div>
+          <div class="pc-preset-grid" id="presetGrid" role="group" aria-label="Industry presets"></div>
+
+          <div class="pc-sec-head pc-mt">
+            <h2 class="pc-sec-label">Document Mode</h2>
+            <span class="fd-small fd-muted">Clause defaults adapt to the mode you pick.</span>
+          </div>
+          <div class="pc-mode-grid" id="modeGrid" role="radiogroup" aria-label="Document mode"></div>
+
+          <hr class="pc-hr" />
+
+          <div class="pc-sec-head">
+            <h2 class="pc-sec-label">Project &amp; Commercial Terms</h2>
+          </div>
+          <div class="pc-grid-2">
+            <div class="pc-span-2">
+              <label class="fd-label" for="projectTitle">Project Title</label>
+              <input id="projectTitle" class="fd-input" type="text" data-field="projectTitle" maxlength="160" placeholder="e.g. Website Design &amp; Development" autocomplete="off" />
+            </div>
+            <div>
+              <label class="fd-label" for="docNumber">Document No.</label>
+              <input id="docNumber" class="fd-input mono" type="text" data-field="docNumber" maxlength="60" placeholder="PR-2026-001" autocomplete="off" />
+            </div>
+            <div>
+              <label class="fd-label" for="docDate">Issue Date</label>
+              <input id="docDate" class="fd-input tabular" type="date" data-field="date" />
+            </div>
+            <div>
+              <label class="fd-label" for="validityDays">Validity (days)</label>
+              <input id="validityDays" class="fd-input tabular" type="number" min="1" max="365" step="1" data-field="validityDays" />
+            </div>
+            <div>
+              <label class="fd-label" for="currency">Currency</label>
+              <select id="currency" class="fd-select" data-field="currency"></select>
+            </div>
+            <div>
+              <label class="fd-label" for="taxLabel">Tax Label</label>
+              <input id="taxLabel" class="fd-input" type="text" data-field="taxLabel" maxlength="30" placeholder="Tax / GST / VAT" autocomplete="off" />
+            </div>
+            <div>
+              <label class="fd-label" for="taxPct">Tax Rate (%)</label>
+              <input id="taxPct" class="fd-input tabular" type="number" min="0" max="100" step="0.01" data-field="taxPct" />
+            </div>
+            <div>
+              <label class="fd-label" for="depositPct">Deposit Due (%)</label>
+              <input id="depositPct" class="fd-input tabular" type="number" min="0" max="100" step="0.01" data-field="depositPct" />
+            </div>
+            <div class="pc-span-2">
+              <div class="pc-hint">Changing currency updates symbols and digit grouping only — package prices are not auto-converted.</div>
+            </div>
+          </div>
+
+          <hr class="pc-hr" />
+
+          <div class="pc-sec-head">
+            <h2 class="pc-sec-label">Provider Details</h2>
+            <span class="fd-small fd-muted">Shown as “Prepared By”</span>
+          </div>
+          <div class="pc-grid-2">
+            <div>
+              <label class="fd-label" for="provName">Contact Name</label>
+              <input id="provName" class="fd-input" type="text" data-field="provider.name" maxlength="120" placeholder="e.g. Avery Chen" autocomplete="off" />
+            </div>
+            <div>
+              <label class="fd-label" for="provCompany">Studio / Company</label>
+              <input id="provCompany" class="fd-input" type="text" data-field="provider.company" maxlength="140" placeholder="e.g. Northlight Studio" autocomplete="off" />
+            </div>
+            <div>
+              <label class="fd-label" for="provEmail">Email</label>
+              <input id="provEmail" class="fd-input" type="email" data-field="provider.email" maxlength="140" placeholder="hello@studio.com" autocomplete="off" />
+            </div>
+            <div>
+              <label class="fd-label" for="provPhone">Phone</label>
+              <input id="provPhone" class="fd-input" type="tel" data-field="provider.phone" maxlength="60" placeholder="+1 555 0100" autocomplete="off" />
+            </div>
+            <div>
+              <label class="fd-label" for="provWebsite">Website</label>
+              <input id="provWebsite" class="fd-input" type="text" data-field="provider.website" maxlength="160" placeholder="studio.com" autocomplete="off" />
+            </div>
+            <div>
+              <label class="fd-label" for="provAddress">Address</label>
+              <textarea id="provAddress" class="fd-textarea pc-textarea-sm" rows="2" data-field="provider.address" maxlength="400" placeholder="Street, City, Postal code"></textarea>
+            </div>
+          </div>
+
+          <hr class="pc-hr" />
+
+          <div class="pc-sec-head">
+            <h2 class="pc-sec-label">Client Details</h2>
+            <span class="fd-small fd-muted">Shown as “Prepared For”</span>
+          </div>
+          <div class="pc-grid-2">
+            <div>
+              <label class="fd-label" for="cliName">Contact Name</label>
+              <input id="cliName" class="fd-input" type="text" data-field="client.name" maxlength="120" placeholder="e.g. Jordan Patel" autocomplete="off" />
+            </div>
+            <div>
+              <label class="fd-label" for="cliCompany">Company</label>
+              <input id="cliCompany" class="fd-input" type="text" data-field="client.company" maxlength="140" placeholder="e.g. Meridian Dental Group" autocomplete="off" />
+            </div>
+            <div>
+              <label class="fd-label" for="cliEmail">Email</label>
+              <input id="cliEmail" class="fd-input" type="email" data-field="client.email" maxlength="140" placeholder="client@company.com" autocomplete="off" />
+            </div>
+            <div>
+              <label class="fd-label" for="cliPhone">Phone</label>
+              <input id="cliPhone" class="fd-input" type="tel" data-field="client.phone" maxlength="60" placeholder="+1 555 0199" autocomplete="off" />
+            </div>
+            <div class="pc-span-2">
+              <label class="fd-label" for="cliAddress">Address</label>
+              <textarea id="cliAddress" class="fd-textarea pc-textarea-sm" rows="2" data-field="client.address" maxlength="400" placeholder="Street, City, Postal code"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB: Narrative -->
+        <div id="pane-narrative" class="fd-panel-pad" role="tabpanel" aria-label="Proposal narrative" hidden>
+          <div class="pc-sec-head">
+            <h2 class="pc-sec-label">Proposal Narrative</h2>
+            <span class="fd-badge tabular" id="narrativeMeterBadge">0 words</span>
+          </div>
+          <div class="pc-hint fd-mb-12">Shown in Proposal and Proposal + Contract modes. Start any line with <code>-</code> to render a bullet point; blank lines separate paragraphs.</div>
+          <div class="pc-stack">
+            <div class="pc-narrative-field">
+              <div class="pc-field-head">
+                <label class="fd-label" for="narrProblem">Overview &amp; The Challenge</label>
+                <span class="pc-field-count tabular" id="cntProblem">0 words</span>
+              </div>
+              <textarea id="narrProblem" class="fd-textarea" rows="4" data-field="narrative.problem" maxlength="6000" placeholder="What problem or opportunity is the client facing?"></textarea>
+            </div>
+            <div class="pc-narrative-field">
+              <div class="pc-field-head">
+                <label class="fd-label" for="narrObjectives">Objectives &amp; Success Criteria</label>
+                <span class="pc-field-count tabular" id="cntObjectives">0 words</span>
+              </div>
+              <textarea id="narrObjectives" class="fd-textarea" rows="4" data-field="narrative.objectives" maxlength="6000" placeholder="- Outcome one&#10;- Outcome two"></textarea>
+            </div>
+            <div class="pc-narrative-field">
+              <div class="pc-field-head">
+                <label class="fd-label" for="narrApproach">Our Approach</label>
+                <span class="pc-field-count tabular" id="cntApproach">0 words</span>
+              </div>
+              <textarea id="narrApproach" class="fd-textarea" rows="5" data-field="narrative.approach" maxlength="6000" placeholder="How will you deliver the work, and what checkpoints will the client see?"></textarea>
+            </div>
+            <div class="pc-narrative-field">
+              <div class="pc-field-head">
+                <label class="fd-label" for="narrTimeline">Timeline Summary</label>
+                <span class="pc-field-count tabular" id="cntTimeline">0 words</span>
+              </div>
+              <textarea id="narrTimeline" class="fd-textarea" rows="4" data-field="narrative.timeline" maxlength="6000" placeholder="Week 1: Discovery…&#10;Weeks 2–3: Design…"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB: Packages -->
+        <div id="pane-packages" class="fd-panel-pad" role="tabpanel" aria-label="Packages and add-ons" hidden>
+          <div class="pc-sec-head">
+            <h2 class="pc-sec-label">3-Tier Package Builder</h2>
+            <span class="fd-small fd-muted">Include exactly one tier in the contract.</span>
+          </div>
+          <div class="pc-hint fd-mb-12">Proposal and Combined documents show all three tiers as options, but the Investment Summary, payment schedule and Contract scope are priced from the <strong>included</strong> tier only.</div>
+          <div id="tiersList" class="pc-stack"></div>
+
+          <hr class="pc-hr" />
+
+          <div class="pc-sec-head">
+            <h2 class="pc-sec-label">Optional Add-ons</h2>
+            <div class="fd-row">
+              <span class="fd-badge tabular" id="addonsTotalBadge">$0.00 selected</span>
+              <button type="button" class="fd-btn fd-btn-sm fd-btn-accent" id="addAddonBtn"><span data-icon="plus"></span> Add add-on</button>
+            </div>
+          </div>
+          <div id="addonsList" class="pc-stack"></div>
+        </div>
+
+        <!-- TAB: Schedule -->
+        <div id="pane-schedule" class="fd-panel-pad" role="tabpanel" aria-label="Payment schedule" hidden>
+          <div class="pc-sec-head">
+            <h2 class="pc-sec-label">Payment Schedule</h2>
+            <div class="fd-row">
+              <span class="fd-badge tabular" id="scheduleTotalBadge">100%</span>
+              <button type="button" class="fd-btn fd-btn-sm fd-btn-accent" id="addMilestoneBtn"><span data-icon="plus"></span> Add milestone</button>
+            </div>
+          </div>
+          <div class="pc-hint fd-mb-8">Milestone percentages must total <strong>exactly 100%</strong>. Amounts are calculated from the total contract value with cumulative cent-safe rounding. PDF, HTML, Markdown, JSON, copy and print stay blocked until the schedule balances.</div>
+          <div class="pc-split-btns" role="group" aria-label="Quick payment splits">
+            <span class="fd-small fd-muted">Quick splits:</span>
+            <button type="button" class="fd-btn fd-btn-sm" data-split="50-50">50 / 50</button>
+            <button type="button" class="fd-btn fd-btn-sm" data-split="40-30-30">40 / 30 / 30</button>
+            <button type="button" class="fd-btn fd-btn-sm" data-split="25-25-25-25">25 × 4</button>
+            <button type="button" class="fd-btn fd-btn-sm" data-split="33-33-34">33.33 × 3</button>
+            <button type="button" class="fd-btn fd-btn-sm" data-split="100">100% on delivery</button>
+          </div>
+          <div class="pc-ms-validation" id="msValidation" role="status" aria-live="polite">
+            <div class="pc-ms-bar" aria-hidden="true"><div class="pc-ms-fill" id="msBarFill"></div></div>
+            <div class="pc-ms-text" id="msValidationText"></div>
+          </div>
+          <div id="milestonesList" class="pc-stack"></div>
+        </div>
+
+        <!-- TAB: Clauses -->
+        <div id="pane-clauses" class="fd-panel-pad" role="tabpanel" aria-label="Terms and clauses" hidden>
+          <div class="pc-sec-head">
+            <h2 class="pc-sec-label">Clause Library</h2>
+            <div class="fd-row">
+              <span class="fd-badge tabular" id="clausesEnabledBadge">0 enabled</span>
+              <button type="button" class="fd-btn fd-btn-sm" id="clauseDefaultsBtn"><span data-icon="refresh"></span> Apply mode defaults</button>
+              <button type="button" class="fd-btn fd-btn-sm fd-btn-accent" id="addClauseBtn"><span data-icon="plus"></span> Custom clause</button>
+            </div>
+          </div>
+          <div class="pc-hint fd-mb-12">Toggle clauses on or off, edit any wording, or add your own. Tokens such as <code>{{validityDays}}</code>, <code>{{depositPct}}</code>, <code>{{currency}}</code>, <code>{{providerName}}</code> and <code>{{clientName}}</code> update live in the document. Library clauses can be reset to their default text.</div>
+          <div id="clausesList" class="pc-stack"></div>
+        </div>
+
+        <!-- TAB: Signature -->
+        <div id="pane-sign" class="fd-panel-pad" role="tabpanel" aria-label="Acceptance and signature" hidden>
+          <div class="fd-status warn pc-callout" role="note">
+            <span class="pc-callout-ic" data-icon="shield"></span>
+            <div><strong>Typed e-signature notice.</strong> Typed signatures record each party's intent to sign, but they are not cryptographic or qualified electronic signatures. ForgeDesk is not a law firm and this document is not legal advice — have important agreements reviewed by a qualified attorney in your jurisdiction.</div>
+          </div>
+          <div class="pc-sign-edit-grid">
+            <div class="pc-panel-soft">
+              <div class="pc-sec-label">Provider Signer</div>
+              <div>
+                <label class="fd-label" for="sigProvName">Legal Name</label>
+                <input id="sigProvName" class="fd-input fd-input-sm" type="text" data-field="signature.provider.name" maxlength="120" autocomplete="off" />
+              </div>
+              <div>
+                <label class="fd-label" for="sigProvTitle">Title</label>
+                <input id="sigProvTitle" class="fd-input fd-input-sm" type="text" data-field="signature.provider.title" maxlength="120" placeholder="e.g. Founder &amp; Creative Director" autocomplete="off" />
+              </div>
+              <div>
+                <label class="fd-label" for="sigProvSig">Typed Signature</label>
+                <input id="sigProvSig" class="fd-input pc-sig-input" type="text" data-field="signature.provider.signature" maxlength="120" placeholder="Type full legal name" autocomplete="off" />
+              </div>
+              <div>
+                <label class="fd-label" for="sigProvDate">Date</label>
+                <input id="sigProvDate" class="fd-input fd-input-sm tabular" type="date" data-field="signature.provider.date" />
+              </div>
+            </div>
+            <div class="pc-panel-soft">
+              <div class="pc-sec-label">Client Signer</div>
+              <div>
+                <label class="fd-label" for="sigCliName">Legal Name</label>
+                <input id="sigCliName" class="fd-input fd-input-sm" type="text" data-field="signature.client.name" maxlength="120" autocomplete="off" />
+              </div>
+              <div>
+                <label class="fd-label" for="sigCliTitle">Title</label>
+                <input id="sigCliTitle" class="fd-input fd-input-sm" type="text" data-field="signature.client.title" maxlength="120" placeholder="e.g. Practice Director" autocomplete="off" />
+              </div>
+              <div>
+                <label class="fd-label" for="sigCliSig">Typed Signature</label>
+                <input id="sigCliSig" class="fd-input pc-sig-input" type="text" data-field="signature.client.signature" maxlength="120" placeholder="Type full legal name" autocomplete="off" />
+              </div>
+              <div>
+                <label class="fd-label" for="sigCliDate">Date</label>
+                <input id="sigCliDate" class="fd-input fd-input-sm tabular" type="date" data-field="signature.client.date" />
+              </div>
+            </div>
+          </div>
+          <label class="fd-check pc-accept-check" for="sigAccepted">
+            <input type="checkbox" id="sigAccepted" data-field="signature.accepted" />
+            <span><strong>Client accepts this proposal / contract</strong> and agrees to the scope, fees, payment schedule and terms stated in the document.</span>
+          </label>
+
+          <hr class="pc-hr" />
+
+          <div class="pc-sec-head">
+            <h2 class="pc-sec-label">Document Readiness</h2>
+            <span class="fd-badge" id="readinessBadge">Checking…</span>
+          </div>
+          <div id="readinessList" class="pc-stack"></div>
+        </div>
+
+        <!-- TAB: Drafts -->
+        <div id="pane-drafts" class="fd-panel-pad" role="tabpanel" aria-label="Saved drafts and import" hidden>
+          <div class="pc-sec-head">
+            <h2 class="pc-sec-label">Save Current Draft</h2>
+            <span class="fd-small fd-muted">Stored in this browser's localStorage</span>
+          </div>
+          <div class="pc-save-row">
+            <label class="fd-sr-only" for="draftName">Draft name</label>
+            <input id="draftName" class="fd-input" type="text" maxlength="80" placeholder="e.g. Meridian Dental — Website proposal" autocomplete="off" />
+            <button type="button" class="fd-btn fd-btn-accent" id="saveDraftBtn"><span data-icon="download"></span> Save Draft</button>
+          </div>
+
+          <hr class="pc-hr" />
+
+          <div class="pc-sec-head">
+            <h2 class="pc-sec-label">Saved Drafts</h2>
+            <span class="fd-badge tabular" id="draftsCountBadge">0</span>
+          </div>
+          <div id="draftsList" class="pc-stack"></div>
+
+          <hr class="pc-hr" />
+
+          <div class="pc-sec-head">
+            <h2 class="pc-sec-label">Import Project JSON</h2>
+            <span class="fd-small fd-muted">Restore a previously exported .json project file</span>
+          </div>
+          <div id="importDropzone" class="fd-dropzone" role="button" tabindex="0" aria-label="Import project JSON file">
+            <span data-icon="upload" data-icon-cls="fd-icon-lg"></span>
+            <strong>Drop a .json project file here</strong>
+            <span class="fd-small">or click to browse — max 2 MB, fully validated and normalized</span>
+            <input type="file" id="importFileInput" accept=".json,application/json" hidden />
+          </div>
+
+          <hr class="pc-hr" />
+
+          <div class="pc-sec-head">
+            <h2 class="pc-sec-label">Sample &amp; Reset</h2>
+          </div>
+          <p class="pc-hint" style="margin:0 0 10px">Load a fully filled sample project (Northlight Studio → Meridian Dental Group) to explore every feature. Reset restores the current industry preset template and clears provider, client and signature fields — the toast offers Undo.</p>
+          <div class="fd-row">
+            <button type="button" class="fd-btn" id="draftsSampleBtn"><span data-icon="sparkles"></span> Load Sample Project</button>
+            <button type="button" class="fd-btn fd-btn-danger" id="draftsResetBtn"><span data-icon="refresh"></span> Reset to Template</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: live A4 preview -->
+      <aside class="pc-preview-col" id="previewCard" aria-label="Live A4 document preview">
+        <div class="fd-panel pc-preview-card">
+          <div class="fd-panel-header pc-preview-chrome no-print">
+            <span class="fd-panel-title"><span data-icon="eye"></span> Live A4 Preview</span>
+            <div class="fd-row">
+              <span class="fd-badge" id="previewModeBadge">Proposal + Contract</span>
+              <span class="fd-badge fd-badge-accent tabular" id="previewTotalBadge">$0.00</span>
+            </div>
+          </div>
+          <div class="pc-validity-banner no-print" id="validityBanner" role="status" aria-live="polite"></div>
+          <div class="pc-stage">
+            <article class="pc-paper" id="a4Paper" aria-label="Rendered proposal and contract document"></article>
+          </div>
+          <div class="pc-export-strip no-print">
+            <div class="pc-export-row">
+              <button type="button" class="fd-btn fd-btn-accent" id="downloadPdfBtn"><span data-icon="download"></span> Download PDF</button>
+              <button type="button" class="fd-btn fd-btn-primary" id="downloadHtmlBtn"><span data-icon="fileText"></span> Download HTML</button>
+              <button type="button" class="fd-btn" id="downloadMdBtn"><span data-icon="fileText"></span> Markdown</button>
+              <button type="button" class="fd-btn" id="downloadJsonBtn"><span data-icon="braces"></span> JSON</button>
+            </div>
+            <div class="pc-export-row">
+              <button type="button" class="fd-btn fd-btn-sm" id="copyMdBtn"><span data-icon="copy"></span> Copy Markdown</button>
+              <button type="button" class="fd-btn fd-btn-sm" id="copySummaryBtn"><span data-icon="copy"></span> Copy Summary</button>
+              <button type="button" class="fd-btn fd-btn-sm" id="printBtn"><span data-icon="printer"></span> Print</button>
+              <span class="fd-small fd-muted" id="exportHint">Vector PDF paginates automatically.</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <section class="fd-pro-banner fd-mt-24 no-print">
+      <div>
+        <h3>Planned: Client Contract &amp; Proposal Pack ($19)</h3>
+        <p>An upcoming one-time offline bundle of reusable industry proposal templates, expanded clause packs and client handoff checklists. It is <strong>not on sale yet</strong> — see Pricing &amp; Pro Kits for the kits available today.</p>
+      </div>
+      <a class="fd-btn fd-btn-primary" href="/pricing/">View Pricing &amp; Pro Kits</a>
+    </section>
+
+    <section class="fd-mt-24 no-print" aria-labelledby="faqHeading">
+      <h2 id="faqHeading" style="font-size:17px;letter-spacing:-0.02em;margin:0 0 12px">Frequently Asked Questions</h2>
+      <div class="fd-faq">
+        <details>
+          <summary><span>Is a typed e-signature legally binding?</span><span class="fd-chevron-slot"></span></summary>
+          <div>Typed signatures can record a party's intent to sign, but they are not cryptographic or qualified electronic signatures. ForgeDesk Proposal &amp; Contract Studio does not provide legal advice; have important agreements reviewed by a qualified attorney in the relevant jurisdiction.</div>
+        </details>
+        <details>
+          <summary><span>Does the studio block exports when the payment schedule is wrong?</span><span class="fd-chevron-slot"></span></summary>
+          <div>Yes. Milestone percentages must total exactly 100%. Until they do, the validity banner explains the shortfall or excess and the PDF, HTML, Markdown, JSON, copy and print actions stay disabled.</div>
+        </details>
+        <details>
+          <summary><span>How are prices, tax, deposits and milestone amounts calculated?</span><span class="fd-chevron-slot"></span></summary>
+          <div>Every amount is parsed into integer minor units (cents or paise) and computed with <code>BigInt</code> half-up rounding, so subtotals, tax, deposit, balance and milestone amounts never drift by a penny. Milestone amounts use cumulative rounding and always sum exactly to the contract total when the schedule balances.</div>
+        </details>
+        <details>
+          <summary><span>What formats can I export?</span><span class="fd-chevron-slot"></span></summary>
+          <div>You can download a real multi-page vector PDF, a self-contained print-ready HTML file, a Markdown version and a JSON project file, plus copy Markdown or a plain-text summary. Everything is generated locally in your browser with zero uploads.</div>
+        </details>
+        <details>
+          <summary><span>Are my proposals and client details stored anywhere?</span><span class="fd-chevron-slot"></span></summary>
+          <div>No. Autosaved work and named drafts live only in your browser's <code>localStorage</code>. Nothing is uploaded, and you can export a JSON backup or delete drafts at any time.</div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <section class="fd-container" style="padding-top:32px"><div id="fd-related-slot"></div></section>
+
+  <div id="fd-footer-slot"></div>
+
+  <script type="module">
+    import { initShell, createUndoStack, initSlidingTabs, bindDropzone, escapeHtml } from "/assets/shell.js";
+    import { icon } from "/assets/icons.js";
+    import {
+      MODES, CURRENCIES, CURRENCY_CODES, PRESETS,
+      getCurrency, getMode,
+      cleanText, toMinorUnits, formatMinor, formatPctValue,
+      formatLongDate, makeId,
+      calculateTotals, validateState, canExport,
+      createInitialState, applyPreset, setMode, applyClauseModeDefaults,
+      addCustomClause, updateClause, removeClause, resetClause, selectTier,
+      normalizeState, createSampleState, buildProjectJson, parseProjectJson,
+      buildPreviewHtml, buildStandaloneHtml, buildMarkdown, buildSummary,
+      documentBaseName,
+    } from "./tool.js";
+    import { buildProposalPdf } from "./pdf.js";
+
+    const shell = initShell({ toolSlug: "proposal-contract-studio" });
+    const CURRENT_KEY = "fd_pcs_current_v1";
+    const DRAFTS_KEY = "fd_pcs_drafts_v1";
+    const MAX_FILE_BYTES = 2 * 1024 * 1024;
+
+    const $ = (id) => document.getElementById(id);
+
+    /* ---------------- Icons & static chrome ---------------- */
+    function hydrateIcons(root = document) {
+      root.querySelectorAll("[data-icon]").forEach((el) => {
+        const name = el.getAttribute("data-icon");
+        const cls = el.getAttribute("data-icon-cls") || "fd-icon-sm";
+        el.innerHTML = icon(name, cls);
+      });
+    }
+    $("heroIcon").innerHTML = icon("penTool", "fd-icon-lg");
+    hydrateIcons(document);
+    document.querySelectorAll(".fd-chevron-slot").forEach((el) => {
+      el.innerHTML = icon("chevronDown", "fd-icon-chevron");
+    });
+    $("currency").innerHTML = CURRENCY_CODES.map((code) => `<option value="${code}">${escapeHtml(CURRENCIES[code].label)}</option>`).join("");
+
+    /* ---------------- Persistence ---------------- */
+    function loadCurrentState() {
+      try {
+        const raw = localStorage.getItem(CURRENT_KEY);
+        if (raw) {
+          const parsed = parseProjectJson(raw);
+          if (parsed.ok) return parsed.state;
+        }
+      } catch { /* storage unavailable or corrupt — fall back to template */ }
+      return createInitialState("web-design", "combined");
+    }
+
+    function loadDrafts() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(DRAFTS_KEY) || "[]");
+        if (Array.isArray(raw)) {
+          return raw
+            .filter((d) => d && typeof d === "object" && d.id && d.state && typeof d.state === "object")
+            .map((d) => ({
+              id: String(d.id),
+              name: String(d.name || "Untitled draft").slice(0, 80),
+              savedAt: String(d.savedAt || ""),
+              state: normalizeState(d.state),
+            }));
+        }
+      } catch { /* ignore corrupt drafts */ }
+      return [];
+    }
+
+    function persistDrafts() {
+      try {
+        localStorage.setItem(DRAFTS_KEY, JSON.stringify(drafts));
+        return true;
+      } catch {
+        shell.showToast("Could not save — browser storage is unavailable or full", "err");
+        return false;
+      }
+    }
+
+    let state = loadCurrentState();
+    let drafts = loadDrafts();
+    let totals = calculateTotals(state);
+    let activeTab = "brief";
+    const undoStack = createUndoStack(state, 60);
+
+    /* ---------------- Helpers ---------------- */
+    function getDeep(obj, path) {
+      return path.split(".").reduce((o, k) => (o === null || o === undefined ? undefined : o[k]), obj);
+    }
+    function setDeep(obj, path, value) {
+      const parts = path.split(".");
+      let cur = obj;
+      for (let i = 0; i < parts.length - 1; i++) {
+        if (cur[parts[i]] === null || typeof cur[parts[i]] !== "object") cur[parts[i]] = {};
+        cur = cur[parts[i]];
+      }
+      cur[parts[parts.length - 1]] = value;
+    }
+    function wordCount(text) {
+      const t = String(text ?? "").trim();
+      return t ? t.split(/\s+/).length : 0;
+    }
+    function setAutosaveStatus(text) {
+      const el = $("autosaveStatus");
+      if (el) el.textContent = text;
+    }
+    function autoGrow(ta, max = 280) {
+      if (!ta) return;
+      ta.style.height = "auto";
+      const full = ta.scrollHeight + 2;
+      const h = Math.min(Math.max(full, 64), max);
+      ta.style.height = `${h}px`;
+      ta.style.overflowY = full > max ? "auto" : "hidden";
+    }
+    function autoGrowAll(root) {
+      if (!root) return;
+      root.querySelectorAll("textarea.pc-autogrow").forEach((ta) => autoGrow(ta));
+    }
+
+    /* ---------------- Autosave & undo ---------------- */
+    let autosaveTimer = null;
+    let undoTimer = null;
+
+    function flushAutosave() {
+      try {
+        localStorage.setItem(CURRENT_KEY, JSON.stringify(state));
+        setAutosaveStatus("Autosaved");
+      } catch {
+        setAutosaveStatus("Storage full — download a JSON backup");
+      }
+    }
+    function scheduleAutosave() {
+      clearTimeout(autosaveTimer);
+      autosaveTimer = setTimeout(() => {
+        autosaveTimer = null;
+        flushAutosave();
+      }, 280);
+    }
+    window.addEventListener("pagehide", () => {
+      if (autosaveTimer) {
+        clearTimeout(autosaveTimer);
+        autosaveTimer = null;
+        flushAutosave();
+      }
+    });
+
+    function updateUndoButtons() {
+      $("undoBtn").disabled = !undoStack.canUndo();
+      $("redoBtn").disabled = !undoStack.canRedo();
+    }
+    function pushUndoNow() {
+      clearTimeout(undoTimer);
+      undoTimer = null;
+      undoStack.push(state);
+      updateUndoButtons();
+    }
+    function pushUndoDebounced() {
+      clearTimeout(undoTimer);
+      undoTimer = setTimeout(() => {
+        undoTimer = null;
+        undoStack.push(state);
+        updateUndoButtons();
+      }, 420);
+    }
+    function onStateEdited(structural) {
+      if (structural) pushUndoNow();
+      else pushUndoDebounced();
+      refreshDerived();
+    }
+
+    function doUndo() {
+      if (undoTimer) {
+        clearTimeout(undoTimer);
+        undoTimer = null;
+        undoStack.push(state);
+      }
+      const prev = undoStack.undo();
+      if (!prev) return;
+      state = prev;
+      renderAllEditor();
+      scheduleAutosave();
+      updateUndoButtons();
+      shell.showToast("Undid last change", "info");
+    }
+    function doRedo() {
+      if (undoTimer) {
+        clearTimeout(undoTimer);
+        undoTimer = null;
+        undoStack.push(state);
+      }
+      const next = undoStack.redo();
+      if (!next) return;
+      state = next;
+      renderAllEditor();
+      scheduleAutosave();
+      updateUndoButtons();
+      shell.showToast("Redid change", "info");
+    }
+    $("undoBtn").addEventListener("click", doUndo);
+    $("redoBtn").addEventListener("click", doRedo);
+
+    document.addEventListener("keydown", (e) => {
+      const mod = e.metaKey || e.ctrlKey;
+      if (!mod) return;
+      const key = e.key.toLowerCase();
+      const t = e.target;
+      const editing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
+      if (editing) return;
+      if (key === "z" && !e.shiftKey) {
+        e.preventDefault();
+        doUndo();
+      } else if ((key === "z" && e.shiftKey) || key === "y") {
+        e.preventDefault();
+        doRedo();
+      }
+    });
+
+    /* ---------------- Static field bindings ---------------- */
+    function syncStaticInputs() {
+      document.querySelectorAll("[data-field]").forEach((el) => {
+        const val = getDeep(state, el.dataset.field);
+        if (el.type === "checkbox") el.checked = Boolean(val);
+        else el.value = val === undefined || val === null ? "" : String(val);
+      });
+    }
+    document.querySelectorAll("[data-field]").forEach((el) => {
+      const evt = el.tagName === "SELECT" || el.type === "checkbox" || el.type === "date" ? "change" : "input";
+      el.addEventListener(evt, () => {
+        const val = el.type === "checkbox" ? el.checked : el.value;
+        setDeep(state, el.dataset.field, val);
+        onStateEdited(false);
+      });
+    });
+
+    /* ---------------- Presets & modes ---------------- */
+    function renderPresetGrid() {
+      $("presetGrid").innerHTML = PRESETS.map((p) => {
+        const active = state.presetId === p.id;
+        return `<button type="button" class="pc-preset-card${active ? " is-active" : ""}" data-preset="${p.id}" aria-pressed="${active}">
+          <span class="pc-preset-top"><strong>${escapeHtml(p.label)}</strong>${active ? icon("check", "fd-icon-sm") : ""}</span>
+          <span class="pc-preset-desc">${escapeHtml(p.desc)}</span>
+        </button>`;
+      }).join("");
+    }
+    $("presetGrid").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-preset]");
+      if (!btn) return;
+      const id = btn.dataset.preset;
+      if (id === state.presetId) return;
+      state = applyPreset(state, id);
+      pushUndoNow();
+      renderAllEditor();
+      const preset = PRESETS.find((p) => p.id === id);
+      shell.showToast(`Loaded ${preset ? preset.label : id} preset — your details were kept`, "ok");
+    });
+
+    function renderModeGrid() {
+      $("modeGrid").innerHTML = MODES.map((m) => {
+        const active = state.mode === m.id;
+        return `<button type="button" class="pc-mode-btn${active ? " is-active" : ""}" role="radio" aria-checked="${active}" data-mode="${m.id}">
+          <span class="pc-mode-top"><strong>${escapeHtml(m.label)}</strong>${active ? icon("check", "fd-icon-sm") : ""}</span>
+          <span class="pc-mode-desc">${escapeHtml(m.desc)}</span>
+        </button>`;
+      }).join("");
+    }
+    $("modeGrid").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-mode]");
+      if (!btn) return;
+      const id = btn.dataset.mode;
+      if (id === state.mode) return;
+      state = setMode(state, id);
+      pushUndoNow();
+      renderAllEditor();
+      shell.showToast(`Switched to ${getMode(id).label} — clause defaults applied`, "ok");
+    });
+
+    /* ---------------- Tiers ---------------- */
+    function renderTiers() {
+      const cur = getCurrency(state.currency);
+      $("tiersList").innerHTML = (state.tiers || []).map((tier, i) => {
+        const selected = tier.id === state.selectedTierId;
+        return `<div class="pc-tier-edit${selected ? " is-selected" : ""}" data-tier-index="${i}">
+          <div class="pc-tier-edit-head">
+            <div class="fd-row">
+              <span class="pc-tier-tag">Tier ${i + 1}</span>
+              ${selected ? `<span class="fd-badge fd-badge-accent">${icon("check", "fd-icon-sm")} Included in document</span>` : ""}
+              ${tier.recommended ? `<span class="fd-badge fd-badge-success">Recommended</span>` : ""}
+            </div>
+            <div class="fd-row">
+              <label class="fd-check" for="tierRec-${i}"><input type="checkbox" id="tierRec-${i}" data-tier-field="recommended" ${tier.recommended ? "checked" : ""} /> Recommended</label>
+              <label class="fd-check pc-include-radio" for="tierSel-${i}"><input type="radio" name="tierSelect" id="tierSel-${i}" value="${escapeHtml(tier.id)}" data-tier-select ${selected ? "checked" : ""} /> Include</label>
+            </div>
+          </div>
+          <div class="pc-tier-fields">
+            <div class="pc-tf-full">
+              <label class="fd-label" for="tierName-${i}">Package name</label>
+              <input id="tierName-${i}" class="fd-input fd-input-sm" type="text" data-tier-field="name" value="${escapeHtml(tier.name)}" maxlength="80" autocomplete="off" />
+            </div>
+            <div>
+              <label class="fd-label pc-price-label" for="tierPrice-${i}">Price (<span data-cur-symbol>${escapeHtml(cur.symbol)}</span>)</label>
+              <input id="tierPrice-${i}" class="fd-input fd-input-sm tabular" type="number" min="0" step="0.01" data-tier-field="price" value="${escapeHtml(tier.price)}" />
+            </div>
+            <div>
+              <label class="fd-label" for="tierTime-${i}">Timeline</label>
+              <input id="tierTime-${i}" class="fd-input fd-input-sm" type="text" data-tier-field="timeline" value="${escapeHtml(tier.timeline)}" maxlength="80" autocomplete="off" />
+            </div>
+            <div class="pc-tf-full">
+              <label class="fd-label" for="tierDeliv-${i}">Deliverables <span class="pc-label-opt">one per line</span></label>
+              <textarea id="tierDeliv-${i}" class="fd-textarea pc-textarea-sm pc-autogrow" rows="5" data-tier-field="deliverables">${escapeHtml(tier.deliverables)}</textarea>
+            </div>
+          </div>
+        </div>`;
+      }).join("");
+      autoGrowAll($("tiersList"));
+    }
+    $("tiersList").addEventListener("input", (e) => {
+      const field = e.target.dataset.tierField;
+      if (!field || field === "recommended") return;
+      const card = e.target.closest("[data-tier-index]");
+      if (!card) return;
+      state.tiers[Number(card.dataset.tierIndex)][field] = e.target.value;
+      if (field === "deliverables") autoGrow(e.target);
+      onStateEdited(false);
+    });
+    $("tiersList").addEventListener("change", (e) => {
+      const card = e.target.closest("[data-tier-index]");
+      if (!card) return;
+      const idx = Number(card.dataset.tierIndex);
+      if (e.target.dataset.tierSelect !== undefined) {
+        const next = selectTier(state, e.target.value);
+        if (next === state) return;
+        state = next;
+        pushUndoNow();
+        renderTiers();
+        refreshDerived();
+        shell.showToast(`Included “${cleanText(state.tiers[idx].name) || "package"}” in the document`, "ok");
+      } else if (e.target.dataset.tierField === "recommended") {
+        state.tiers[idx].recommended = e.target.checked;
+        pushUndoNow();
+        renderTiers();
+        refreshDerived();
+      }
+    });
+
+    /* ---------------- Add-ons ---------------- */
+    function renderAddons() {
+      const cur = getCurrency(state.currency);
+      const list = $("addonsList");
+      const addons = Array.isArray(state.addons) ? state.addons : [];
+      if (!addons.length) {
+        list.innerHTML = `<div class="pc-empty">No add-ons yet. Add optional extras to upsell without changing the base package.</div>`;
+        return;
+      }
+      list.innerHTML = addons.map((a, i) => `<div class="pc-addon-row" data-addon-index="${i}">
+        <label class="fd-check pc-addon-check" for="addonSel-${i}">
+          <input type="checkbox" id="addonSel-${i}" data-addon-field="selected" ${a.selected ? "checked" : ""} />
+          <span class="fd-sr-only">Include add-on ${i + 1}</span>
+        </label>
+        <input class="fd-input fd-input-sm pc-addon-name" type="text" data-addon-field="name" value="${escapeHtml(a.name)}" maxlength="120" placeholder="Add-on name" aria-label="Add-on ${i + 1} name" autocomplete="off" />
+        <div class="pc-price-wrap pc-addon-price">
+          <span class="pc-cur-prefix" aria-hidden="true">${escapeHtml(cur.symbol)}</span>
+          <input class="fd-input fd-input-sm tabular" type="number" min="0" step="0.01" data-addon-field="price" value="${escapeHtml(a.price)}" aria-label="Add-on ${i + 1} price" />
+        </div>
+        <button type="button" class="fd-btn fd-btn-ghost fd-btn-sm pc-icon-del" data-addon-delete aria-label="Remove add-on ${i + 1}">${icon("trash", "fd-icon-sm")}</button>
+      </div>`).join("");
+    }
+    $("addonsList").addEventListener("input", (e) => {
+      const field = e.target.dataset.addonField;
+      if (!field || field === "selected") return;
+      const row = e.target.closest("[data-addon-index]");
+      if (!row) return;
+      state.addons[Number(row.dataset.addonIndex)][field] = e.target.value;
+      onStateEdited(false);
+    });
+    $("addonsList").addEventListener("change", (e) => {
+      if (e.target.dataset.addonField !== "selected") return;
+      const row = e.target.closest("[data-addon-index]");
+      if (!row) return;
+      state.addons[Number(row.dataset.addonIndex)].selected = e.target.checked;
+      pushUndoNow();
+      refreshDerived();
+    });
+    $("addonsList").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-addon-delete]");
+      if (!btn) return;
+      const row = btn.closest("[data-addon-index]");
+      if (!row) return;
+      state.addons.splice(Number(row.dataset.addonIndex), 1);
+      pushUndoNow();
+      renderAddons();
+      refreshDerived();
+    });
+    $("addAddonBtn").addEventListener("click", () => {
+      if (!Array.isArray(state.addons)) state.addons = [];
+      if (state.addons.length >= 24) {
+        shell.showToast("Add-on limit reached (24)", "warn");
+        return;
+      }
+      state.addons.push({ id: makeId("addon"), name: "", price: "0", selected: true });
+      pushUndoNow();
+      renderAddons();
+      refreshDerived();
+      const inputs = $("addonsList").querySelectorAll("[data-addon-field='name']");
+      const last = inputs[inputs.length - 1];
+      if (last) last.focus();
+    });
+
+    /* ---------------- Payment schedule ---------------- */
+    const SPLITS = {
+      "50-50": [
+        { label: "Deposit", pct: "50", trigger: "Due on signing" },
+        { label: "Final delivery", pct: "50", trigger: "Due on final delivery" },
+      ],
+      "40-30-30": [
+        { label: "Deposit", pct: "40", trigger: "Due on signing" },
+        { label: "Midpoint approval", pct: "30", trigger: "Due at midpoint approval" },
+        { label: "Final delivery", pct: "30", trigger: "Due on final delivery" },
+      ],
+      "25-25-25-25": [
+        { label: "Kickoff", pct: "25", trigger: "Due on signing" },
+        { label: "Second checkpoint", pct: "25", trigger: "Due at second checkpoint" },
+        { label: "Third checkpoint", pct: "25", trigger: "Due at third checkpoint" },
+        { label: "Final delivery", pct: "25", trigger: "Due on final delivery" },
+      ],
+      "33-33-34": [
+        { label: "Phase 1", pct: "33.33", trigger: "Due on signing" },
+        { label: "Phase 2", pct: "33.33", trigger: "Due at phase 2 kickoff" },
+        { label: "Final delivery", pct: "33.34", trigger: "Due on final delivery" },
+      ],
+      "100": [{ label: "Full payment", pct: "100", trigger: "Due on signing" }],
+    };
+
+    function renderMilestones() {
+      const list = $("milestonesList");
+      const ms = Array.isArray(state.milestones) ? state.milestones : [];
+      if (!ms.length) {
+        list.innerHTML = `<div class="pc-empty">No milestones yet. Add at least one milestone, or pick a quick split above — the schedule must total exactly 100%.</div>`;
+        return;
+      }
+      list.innerHTML = ms.map((m, i) => `<div class="pc-ms-row" data-ms-index="${i}">
+        <div class="pc-ms-num tabular" aria-hidden="true">${i + 1}</div>
+        <div class="pc-ms-fields">
+          <div class="pc-ms-line1">
+            <input class="fd-input fd-input-sm" type="text" data-ms-field="label" value="${escapeHtml(m.label)}" maxlength="120" placeholder="Milestone label (e.g. Deposit)" aria-label="Milestone ${i + 1} label" autocomplete="off" />
+            <div class="pc-pct-wrap">
+              <input class="fd-input fd-input-sm tabular" type="number" min="0" max="100" step="0.01" data-ms-field="pct" value="${escapeHtml(m.pct)}" aria-label="Milestone ${i + 1} percentage" />
+              <span class="pc-pct-suffix" aria-hidden="true">%</span>
+            </div>
+            <button type="button" class="fd-btn fd-btn-ghost fd-btn-sm pc-icon-del" data-ms-delete aria-label="Remove milestone ${i + 1}">${icon("trash", "fd-icon-sm")}</button>
+          </div>
+          <div class="pc-ms-line2">
+            <input class="fd-input fd-input-sm" type="text" data-ms-field="trigger" value="${escapeHtml(m.trigger)}" maxlength="200" placeholder="Due trigger / note (e.g. Due on signing)" aria-label="Milestone ${i + 1} due trigger" autocomplete="off" />
+            <div class="pc-ms-amount tabular" id="msAmount-${i}">—</div>
+          </div>
+        </div>
+      </div>`).join("");
+    }
+
+    function updateScheduleDisplay() {
+      const ms = Array.isArray(state.milestones) ? state.milestones : [];
+      ms.forEach((m, i) => {
+        const el = $(`msAmount-${i}`);
+        if (el) el.textContent = totals.fmt.milestones[i] || formatMinor(0, totals.currency);
+      });
+      const mv = totals.milestoneValidation;
+      const box = $("msValidation");
+      const fill = $("msBarFill");
+      box.classList.toggle("is-valid", mv.valid);
+      box.classList.toggle("is-invalid", !mv.valid);
+      fill.style.width = `${Math.max(0, Math.min(100, mv.totalPct))}%`;
+      $("msValidationText").innerHTML = `<span class="pc-ms-ic">${icon(mv.valid ? "check" : "alert", "fd-icon-sm")}</span><span>${escapeHtml(mv.message)}</span>`;
+      const tabBadge = $("scheduleTabBadge");
+      tabBadge.textContent = formatPctValue(mv.totalPct);
+      tabBadge.className = `fd-badge tabular ${mv.valid ? "fd-badge-success" : "fd-badge-warning"}`;
+      const headBadge = $("scheduleTotalBadge");
+      headBadge.textContent = mv.valid ? "100% balanced" : formatPctValue(mv.totalPct);
+      headBadge.className = `fd-badge tabular ${mv.valid ? "fd-badge-success" : "fd-badge-warning"}`;
+    }
+
+    $("milestonesList").addEventListener("input", (e) => {
+      const field = e.target.dataset.msField;
+      if (!field) return;
+      const row = e.target.closest("[data-ms-index]");
+      if (!row) return;
+      state.milestones[Number(row.dataset.msIndex)][field] = e.target.value;
+      onStateEdited(false);
+    });
+    $("milestonesList").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-ms-delete]");
+      if (!btn) return;
+      const row = btn.closest("[data-ms-index]");
+      if (!row) return;
+      state.milestones.splice(Number(row.dataset.msIndex), 1);
+      pushUndoNow();
+      renderMilestones();
+      refreshDerived();
+    });
+    $("addMilestoneBtn").addEventListener("click", () => {
+      if (!Array.isArray(state.milestones)) state.milestones = [];
+      if (state.milestones.length >= 16) {
+        shell.showToast("Milestone limit reached (16)", "warn");
+        return;
+      }
+      state.milestones.push({ id: makeId("ms"), label: "", pct: "0", trigger: "" });
+      pushUndoNow();
+      renderMilestones();
+      refreshDerived();
+      const inputs = $("milestonesList").querySelectorAll("[data-ms-field='label']");
+      const last = inputs[inputs.length - 1];
+      if (last) last.focus();
+    });
+    document.querySelectorAll("[data-split]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const rows = SPLITS[btn.dataset.split];
+        if (!rows) return;
+        state.milestones = rows.map((r) => ({ id: makeId("ms"), label: r.label, pct: r.pct, trigger: r.trigger }));
+        pushUndoNow();
+        renderMilestones();
+        refreshDerived();
+        shell.showToast(`Applied ${btn.textContent.trim()} payment split`, "ok");
+      });
+    });
+
+    /* ---------------- Clauses ---------------- */
+    function renderClauses() {
+      const clauses = Array.isArray(state.clauses) ? state.clauses : [];
+      $("clausesList").innerHTML = clauses.map((c, i) => {
+        const idAttr = escapeHtml(c.id);
+        return `<div class="pc-clause-edit${c.enabled ? "" : " is-off"}" data-clause-id="${idAttr}">
+          <div class="pc-clause-edit-head">
+            <label class="fd-check pc-clause-toggle" for="clauseOn-${i}">
+              <input type="checkbox" id="clauseOn-${i}" data-clause-toggle ${c.enabled ? "checked" : ""} />
+              <span class="pc-clause-num">${String(i + 1).padStart(2, "0")}</span>
+              <span class="pc-clause-title-text">${escapeHtml(c.title || "Untitled clause")}</span>
+            </label>
+            <div class="fd-row">
+              ${c.custom
+                ? `<span class="fd-badge fd-badge-accent">Custom</span><button type="button" class="fd-btn fd-btn-ghost fd-btn-sm" data-clause-delete aria-label="Delete custom clause ${escapeHtml(c.title || "Untitled clause")}">${icon("trash", "fd-icon-sm")}</button>`
+                : `<span class="fd-badge">Library</span><button type="button" class="fd-btn fd-btn-ghost fd-btn-sm" data-clause-reset aria-label="Reset clause ${escapeHtml(c.title || "Untitled clause")} to default text">${icon("refresh", "fd-icon-sm")} Reset</button>`}
+            </div>
+          </div>
+          ${c.custom
+            ? `<div><label class="fd-label" for="clauseTitle-${i}">Clause title</label><input id="clauseTitle-${i}" class="fd-input fd-input-sm" type="text" data-clause-title value="${escapeHtml(c.title)}" maxlength="120" autocomplete="off" /></div>`
+            : ""}
+          <div>
+            <label class="fd-label" for="clauseBody-${i}">Clause text ${c.custom ? "" : `<span class="pc-label-opt">editable · supports {{tokens}}</span>`}</label>
+            <textarea id="clauseBody-${i}" class="fd-textarea pc-textarea-sm pc-autogrow" rows="3" data-clause-body>${escapeHtml(c.body)}</textarea>
+          </div>
+        </div>`;
+      }).join("");
+      autoGrowAll($("clausesList"));
+    }
+
+    $("clausesList").addEventListener("change", (e) => {
+      if (e.target.dataset.clauseToggle === undefined) return;
+      const card = e.target.closest("[data-clause-id]");
+      if (!card) return;
+      const id = card.dataset.clauseId;
+      state = updateClause(state, id, { enabled: e.target.checked });
+      card.classList.toggle("is-off", !e.target.checked);
+      pushUndoNow();
+      refreshDerived();
+    });
+    $("clausesList").addEventListener("input", (e) => {
+      const card = e.target.closest("[data-clause-id]");
+      if (!card) return;
+      const id = card.dataset.clauseId;
+      if (e.target.dataset.clauseBody !== undefined) {
+        state = updateClause(state, id, { body: e.target.value });
+        autoGrow(e.target);
+        onStateEdited(false);
+      } else if (e.target.dataset.clauseTitle !== undefined) {
+        state = updateClause(state, id, { title: e.target.value });
+        const label = card.querySelector(".pc-clause-title-text");
+        if (label) label.textContent = e.target.value || "Untitled clause";
+        onStateEdited(false);
+      }
+    });
+    $("clausesList").addEventListener("click", (e) => {
+      const card = e.target.closest("[data-clause-id]");
+      if (!card) return;
+      const id = card.dataset.clauseId;
+      const resetBtn = e.target.closest("[data-clause-reset]");
+      const deleteBtn = e.target.closest("[data-clause-delete]");
+      if (resetBtn) {
+        state = resetClause(state, id);
+        const c = state.clauses.find((x) => x.id === id);
+        const ta = card.querySelector("[data-clause-body]");
+        const titleEl = card.querySelector(".pc-clause-title-text");
+        if (c && ta) ta.value = c.body;
+        if (c && titleEl) titleEl.textContent = c.title;
+        pushUndoNow();
+        refreshDerived();
+        shell.showToast("Clause reset to default text", "info");
+      } else if (deleteBtn) {
+        const prev = state;
+        const removed = state.clauses.find((x) => x.id === id);
+        state = removeClause(state, id);
+        pushUndoNow();
+        renderClauses();
+        refreshDerived();
+        shell.showToast(`Deleted custom clause “${removed ? removed.title : "clause"}”`, "info", {
+          actionLabel: "Undo",
+          duration: 6000,
+          onAction: () => {
+            state = prev;
+            renderAllEditor();
+            pushUndoNow();
+            scheduleAutosave();
+          },
+        });
+      }
+    });
+    $("addClauseBtn").addEventListener("click", () => {
+      const customCount = (state.clauses || []).filter((c) => c.custom).length;
+      if (customCount >= 12) {
+        shell.showToast("Custom clause limit reached (12)", "warn");
+        return;
+      }
+      state = addCustomClause(state, { title: "Custom Clause", body: "" });
+      pushUndoNow();
+      renderClauses();
+      refreshDerived();
+      const cards = $("clausesList").querySelectorAll("[data-clause-id]");
+      const last = cards[cards.length - 1];
+      if (last) {
+        last.scrollIntoView({ block: "nearest" });
+        const titleInput = last.querySelector("[data-clause-title]");
+        if (titleInput) {
+          titleInput.focus();
+          titleInput.select();
+        }
+      }
+    });
+    $("clauseDefaultsBtn").addEventListener("click", () => {
+      state = applyClauseModeDefaults(state);
+      pushUndoNow();
+      renderClauses();
+      refreshDerived();
+      shell.showToast(`Applied ${getMode(state.mode).label} clause defaults`, "ok");
+    });
+
+    /* ---------------- Narrative meters ---------------- */
+    function updateNarrativeMeters() {
+      const map = [["narrProblem", "cntProblem", "problem"], ["narrObjectives", "cntObjectives", "objectives"], ["narrApproach", "cntApproach", "approach"], ["narrTimeline", "cntTimeline", "timeline"]];
+      let total = 0;
+      for (const [, countId, key] of map) {
+        const words = wordCount(state.narrative ? state.narrative[key] : "");
+        total += words;
+        const el = $(countId);
+        if (el) el.textContent = `${words} word${words === 1 ? "" : "s"}`;
+      }
+      const badge = $("narrativeMeterBadge");
+      if (badge) badge.textContent = `${total.toLocaleString()} words`;
+    }
+
+    /* ---------------- Readiness ---------------- */
+    function renderReadiness(issues, gate) {
+      const box = $("readinessList");
+      if (!box) return;
+      const rows = [];
+      const mv = totals.milestoneValidation;
+      rows.push({ kind: mv.valid ? "ok" : "err", html: escapeHtml(mv.valid ? `Payment schedule balances at exactly 100% (${mv.count} milestone${mv.count === 1 ? "" : "s"}).` : mv.message) });
+      rows.push({
+        kind: totals.selectedTier ? "ok" : "err",
+        html: totals.selectedTier
+          ? `Included package: <strong>${escapeHtml(cleanText(totals.selectedTier.name) || "Unnamed package")}</strong> — ${escapeHtml(totals.fmt.tier)}.`
+          : "No package tier is selected.",
+      });
+      const enabledCount = (state.clauses || []).filter((c) => c.enabled && (cleanText(c.title) || cleanText(c.body))).length;
+      rows.push({ kind: enabledCount ? "ok" : "warn", html: escapeHtml(enabledCount ? `${enabledCount} clause${enabledCount === 1 ? "" : "s"} enabled for this ${getMode(state.mode).label.toLowerCase()}.` : "No clauses are enabled.") });
+      rows.push({
+        kind: state.signature && state.signature.accepted ? "ok" : "warn",
+        html: escapeHtml(state.signature && state.signature.accepted ? "Client acceptance checkbox is confirmed." : "Client acceptance checkbox is unchecked — the document shows as awaiting acceptance."),
+      });
+      for (const issue of issues) {
+        if (["milestones", "tier", "clauses", "acceptance"].includes(issue.code)) continue;
+        rows.push({ kind: issue.severity === "error" ? "err" : "warn", html: escapeHtml(issue.message) });
+      }
+      box.innerHTML = rows.map((r) => `<div class="pc-ready-row is-${r.kind}"><span class="pc-ready-ic">${icon(r.kind === "ok" ? "check" : "alert", "fd-icon-sm")}</span><span>${r.html}</span></div>`).join("");
+      const badge = $("readinessBadge");
+      if (gate.ok && gate.warnings.length === 0) {
+        badge.className = "fd-badge fd-badge-success";
+        badge.textContent = "Ready to export";
+      } else if (gate.ok) {
+        badge.className = "fd-badge fd-badge-warning";
+        badge.textContent = `Ready · ${gate.warnings.length} note${gate.warnings.length === 1 ? "" : "s"}`;
+      } else {
+        badge.className = "fd-badge fd-badge-danger";
+        badge.textContent = `Blocked · ${gate.blockers.length} issue${gate.blockers.length === 1 ? "" : "s"}`;
+      }
+    }
+
+    /* ---------------- Drafts ---------------- */
+    function draftAutoName() {
+      const client = cleanText(state.client ? state.client.company : "") || cleanText(state.client ? state.client.name : "");
+      const title = cleanText(state.projectTitle);
+      if (client && title) return `${client} — ${title}`.slice(0, 80);
+      return (client || title || "Untitled draft").slice(0, 80);
+    }
+    function saveDraft(nameInput) {
+      const typed = cleanText(nameInput || "");
+      const name = (typed || draftAutoName()).slice(0, 80);
+      const payload = { id: makeId("draft"), name, savedAt: new Date().toISOString(), state: normalizeState(state) };
+      const existingIdx = drafts.findIndex((d) => d.name.toLowerCase() === name.toLowerCase());
+      let updated = false;
+      if (existingIdx >= 0) {
+        payload.id = drafts[existingIdx].id;
+        drafts[existingIdx] = payload;
+        updated = true;
+      } else {
+        drafts.unshift(payload);
+      }
+      if (persistDrafts()) {
+        renderDrafts();
+        shell.showToast(updated ? `Updated draft “${name}”` : `Saved draft “${name}”`, "ok");
+      }
+    }
+    function renderDrafts() {
+      const list = $("draftsList");
+      const countBadge = $("draftsCountBadge");
+      if (countBadge) countBadge.textContent = String(drafts.length);
+      if (!list) return;
+      if (!drafts.length) {
+        list.innerHTML = `<div class="pc-empty">No saved drafts yet. Save the current project to keep multiple client versions side by side in this browser.</div>`;
+        return;
+      }
+      list.innerHTML = drafts.map((d) => {
+        const t = calculateTotals(d.state);
+        const mode = getMode(d.state.mode);
+        const savedLabel = formatLongDate(String(d.savedAt || "").slice(0, 10), "saved locally");
+        return `<div class="pc-draft-row" data-draft-id="${escapeHtml(d.id)}">
+          <div class="pc-draft-info">
+            <div class="pc-draft-name">${escapeHtml(d.name)}</div>
+            <div class="pc-draft-meta tabular">${escapeHtml(mode.label)} · ${escapeHtml(cleanText(d.state.client ? d.state.client.company : "") || cleanText(d.state.client ? d.state.client.name : "") || "No client")} · ${escapeHtml(t.fmt.total)} · Saved ${escapeHtml(savedLabel)}</div>
+          </div>
+          <div class="fd-row">
+            <button type="button" class="fd-btn fd-btn-sm fd-btn-primary" data-draft-load="${escapeHtml(d.id)}">Load</button>
+            <button type="button" class="fd-btn fd-btn-ghost fd-btn-sm" data-draft-delete="${escapeHtml(d.id)}" aria-label="Delete draft ${escapeHtml(d.name)}">${icon("trash", "fd-icon-sm")}</button>
+          </div>
+        </div>`;
+      }).join("");
+    }
+    $("draftsList").addEventListener("click", (e) => {
+      const loadBtn = e.target.closest("[data-draft-load]");
+      const delBtn = e.target.closest("[data-draft-delete]");
+      if (loadBtn) {
+        const draft = drafts.find((d) => d.id === loadBtn.dataset.draftLoad);
+        if (!draft) return;
+        state = normalizeState(draft.state);
+        pushUndoNow();
+        renderAllEditor();
+        scheduleAutosave();
+        shell.showToast(`Loaded draft “${draft.name}”`, "ok");
+      } else if (delBtn) {
+        const idx = drafts.findIndex((d) => d.id === delBtn.dataset.draftDelete);
+        if (idx < 0) return;
+        const prevDrafts = drafts.slice();
+        const removed = drafts.splice(idx, 1)[0];
+        if (!persistDrafts()) {
+          drafts = prevDrafts;
+          return;
+        }
+        renderDrafts();
+        shell.showToast(`Deleted draft “${removed.name}”`, "info", {
+          actionLabel: "Undo",
+          duration: 6000,
+          onAction: () => {
+            drafts = prevDrafts;
+            persistDrafts();
+            renderDrafts();
+          },
+        });
+      }
+    });
+    $("saveDraftBtn").addEventListener("click", () => {
+      saveDraft($("draftName").value);
+      $("draftName").value = "";
+    });
+    $("draftName").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        saveDraft($("draftName").value);
+        $("draftName").value = "";
+      }
+    });
+    $("heroSaveDraftBtn").addEventListener("click", () => saveDraft(""));
+
+    /* ---------------- Sample & reset ---------------- */
+    function loadSample() {
+      state = createSampleState();
+      pushUndoNow();
+      renderAllEditor();
+      scheduleAutosave();
+      if (tabsApi) tabsApi.activateById("brief");
+      shell.showToast("Loaded sample project — Northlight Studio for Meridian Dental Group", "ok");
+    }
+    function resetTemplate() {
+      const prev = JSON.parse(JSON.stringify(state));
+      state = createInitialState(state.presetId, state.mode);
+      pushUndoNow();
+      renderAllEditor();
+      scheduleAutosave();
+      if (tabsApi) tabsApi.activateById("brief");
+      shell.showToast("Reset to template defaults", "info", {
+        actionLabel: "Undo",
+        duration: 6000,
+        onAction: () => {
+          state = normalizeState(prev);
+          renderAllEditor();
+          pushUndoNow();
+          scheduleAutosave();
+        },
+      });
+    }
+    $("heroSampleBtn").addEventListener("click", loadSample);
+    $("draftsSampleBtn").addEventListener("click", loadSample);
+    $("heroResetBtn").addEventListener("click", resetTemplate);
+    $("draftsResetBtn").addEventListener("click", resetTemplate);
+
+    /* ---------------- Import JSON ---------------- */
+    function handleImportFiles(files) {
+      const file = files && files[0];
+      if (!file) return;
+      if (!/\.json$/i.test(file.name) && file.type !== "application/json") {
+        shell.showToast("Please choose a .json project file", "err");
+        return;
+      }
+      if (file.size > MAX_FILE_BYTES) {
+        shell.showToast("File is larger than the 2 MB limit", "err");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const res = parseProjectJson(String(reader.result || ""));
+        if (!res.ok) {
+          shell.showToast(res.error || "Could not import that file", "err");
+          return;
+        }
+        state = res.state;
+        pushUndoNow();
+        renderAllEditor();
+        scheduleAutosave();
+        shell.showToast(`Imported “${file.name}”`, "ok");
+      };
+      reader.onerror = () => shell.showToast("Could not read that file", "err");
+      reader.readAsText(file);
+    }
+    const importDropzone = $("importDropzone");
+    bindDropzone(importDropzone, handleImportFiles, { maxBytes: MAX_FILE_BYTES });
+    importDropzone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        const input = importDropzone.querySelector('input[type="file"]');
+        if (input) input.click();
+      }
+    });
+
+    /* ---------------- KPIs, preview, exports ---------------- */
+    function renderKpis() {
+      $("kpiTierName").textContent = totals.selectedTier ? (cleanText(totals.selectedTier.name) || "Unnamed package") : "None selected";
+      $("kpiTierPrice").textContent = totals.selectedTier ? totals.fmt.tier : "—";
+      $("kpiAddons").textContent = totals.fmt.addons;
+      $("kpiAddonsCount").textContent = `${totals.addonCount} selected`;
+      $("kpiSubtotal").textContent = totals.fmt.subtotal;
+      $("kpiTax").textContent = totals.fmt.tax;
+      const label = cleanText(state.taxLabel) || "Tax";
+      $("kpiTaxLabel").textContent = totals.taxPct > 0 ? `${label} ${formatPctValue(totals.taxPct)}` : "No tax applied";
+      $("kpiCurrency").textContent = totals.currency;
+      $("kpiTotal").textContent = totals.fmt.total;
+      $("kpiDeposit").textContent = `Deposit ${totals.fmt.deposit} (${formatPctValue(totals.depositPct)})`;
+      const mv = totals.milestoneValidation;
+      $("kpiSchedule").textContent = mv.valid ? "100%" : formatPctValue(mv.totalPct);
+      $("kpiScheduleState").textContent = mv.valid
+        ? `Balanced · ${mv.count} milestone${mv.count === 1 ? "" : "s"}`
+        : `${mv.count} milestone${mv.count === 1 ? "" : "s"} · needs 100%`;
+      const tile = $("kpiSchedule").closest(".pc-kpi");
+      if (tile) tile.classList.toggle("is-bad", !mv.valid);
+    }
+
+    const EXPORT_BTN_IDS = ["downloadPdfBtn", "downloadHtmlBtn", "downloadMdBtn", "downloadJsonBtn", "copyMdBtn", "copySummaryBtn", "printBtn"];
+
+    function renderExportState(gate) {
+      for (const id of EXPORT_BTN_IDS) {
+        const btn = $(id);
+        btn.disabled = !gate.ok;
+        btn.title = gate.ok ? "" : gate.blockers[0];
+      }
+      const banner = $("validityBanner");
+      if (gate.ok) {
+        banner.className = "pc-validity-banner is-ok no-print";
+        banner.innerHTML = `<span class="pc-banner-ic">${icon("check", "fd-icon-sm")}</span><span><strong>Ready to export.</strong> Payment schedule balances at 100%${gate.warnings.length ? ` · ${gate.warnings.length} non-blocking note${gate.warnings.length === 1 ? "" : "s"} (see Signature tab)` : ""}.</span>`;
+        $("exportHint").textContent = "Vector PDF paginates automatically.";
+      } else {
+        banner.className = "pc-validity-banner is-err no-print";
+        banner.innerHTML = `<span class="pc-banner-ic">${icon("alert", "fd-icon-sm")}</span><span><strong>Export blocked.</strong> ${escapeHtml(gate.blockers[0] || "Resolve the blocking issue to continue.")}</span>`;
+        $("exportHint").textContent = "Resolve the blocking issue above to enable exports.";
+      }
+    }
+
+    function refreshDerived() {
+      totals = calculateTotals(state);
+      const issues = validateState(state, totals);
+      const gate = {
+        ok: !issues.some((i) => i.severity === "error"),
+        blockers: issues.filter((i) => i.severity === "error").map((i) => i.message),
+        warnings: issues.filter((i) => i.severity === "warn").map((i) => i.message),
+        issues,
+      };
+      renderKpis();
+      $("a4Paper").innerHTML = buildPreviewHtml(state, totals);
+      $("previewTotalBadge").textContent = totals.fmt.total;
+      $("previewModeBadge").textContent = getMode(state.mode).label;
+      renderExportState(gate);
+      updateScheduleDisplay();
+      const enabledCount = (state.clauses || []).filter((c) => c.enabled).length;
+      $("clausesEnabledBadge").textContent = `${enabledCount} enabled`;
+      $("clausesTabBadge").textContent = String(enabledCount);
+      $("addonsTotalBadge").textContent = `${totals.fmt.addons} selected`;
+      const cur = getCurrency(state.currency);
+      document.querySelectorAll("[data-cur-symbol]").forEach((el) => { el.textContent = cur.symbol; });
+      updateNarrativeMeters();
+      renderReadiness(issues, gate);
+      scheduleAutosave();
+    }
+
+    function renderAllEditor() {
+      syncStaticInputs();
+      renderPresetGrid();
+      renderModeGrid();
+      renderTiers();
+      renderAddons();
+      renderMilestones();
+      renderClauses();
+      renderDrafts();
+      updateUndoButtons();
+      refreshDerived();
+    }
+
+    /* ---------------- Tabs ---------------- */
+    const PANES = ["brief", "narrative", "packages", "schedule", "clauses", "sign", "drafts"];
+    function showPane(id) {
+      activeTab = id;
+      for (const p of PANES) {
+        const el = $(`pane-${p}`);
+        if (!el) continue;
+        const on = p === id;
+        el.hidden = !on;
+        if (on) {
+          el.classList.remove("fd-panel-swap");
+          void el.offsetWidth;
+          el.classList.add("fd-panel-swap");
+        }
+      }
+      if (id === "clauses" || id === "packages") autoGrowAll($(`pane-${id}`));
+    }
+    const tabsApi = initSlidingTabs($("editorTabs"), (tabId) => showPane(tabId));
+
+    /* ---------------- Export actions ---------------- */
+    function gateNow() {
+      return canExport(state, totals);
+    }
+    function blockedToast(gate) {
+      shell.showToast(gate.blockers[0] || "Resolve the blocking issue before exporting", "err");
+    }
+
+    $("downloadPdfBtn").addEventListener("click", () => {
+      const gate = gateNow();
+      if (!gate.ok) return blockedToast(gate);
+      try {
+        const res = buildProposalPdf(state, totals);
+        shell.downloadBlob(res.filename, new Blob([res.bytes], { type: "application/pdf" }));
+        shell.showToast(`Downloaded ${res.filename} · ${res.pageCount} page${res.pageCount === 1 ? "" : "s"}`, "ok");
+      } catch {
+        shell.showToast("PDF generation failed — try the HTML export instead", "err");
+      }
+    });
+    $("downloadHtmlBtn").addEventListener("click", () => {
+      const gate = gateNow();
+      if (!gate.ok) return blockedToast(gate);
+      const filename = documentBaseName(state, "html");
+      shell.downloadBlob(filename, new Blob([buildStandaloneHtml(state, totals)], { type: "text/html;charset=utf-8" }));
+      shell.showToast(`Downloaded ${filename}`, "ok");
+    });
+    $("downloadMdBtn").addEventListener("click", () => {
+      const gate = gateNow();
+      if (!gate.ok) return blockedToast(gate);
+      const filename = documentBaseName(state, "md");
+      shell.downloadBlob(filename, new Blob([buildMarkdown(state, totals)], { type: "text/markdown;charset=utf-8" }));
+      shell.showToast(`Downloaded ${filename}`, "ok");
+    });
+    $("downloadJsonBtn").addEventListener("click", () => {
+      const gate = gateNow();
+      if (!gate.ok) return blockedToast(gate);
+      const filename = documentBaseName(state, "json");
+      shell.downloadBlob(filename, new Blob([buildProjectJson(state)], { type: "application/json;charset=utf-8" }));
+      shell.showToast(`Downloaded ${filename}`, "ok");
+    });
+    $("copyMdBtn").addEventListener("click", () => {
+      const gate = gateNow();
+      if (!gate.ok) return blockedToast(gate);
+      shell.copyText(buildMarkdown(state, totals), "Copied Markdown document");
+    });
+    $("copySummaryBtn").addEventListener("click", () => {
+      const gate = gateNow();
+      if (!gate.ok) return blockedToast(gate);
+      shell.copyText(buildSummary(state, totals), "Copied project summary");
+    });
+    $("printBtn").addEventListener("click", () => {
+      const gate = gateNow();
+      if (!gate.ok) return blockedToast(gate);
+      window.print();
+    });
+
+    /* ---------------- Init ---------------- */
+    renderAllEditor();
+    showPane("brief");
+    requestAnimationFrame(() => {
+      if (tabsApi) tabsApi.refresh();
+    });
+  </script>
+</body>
+</html>

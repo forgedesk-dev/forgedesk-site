@@ -1,0 +1,1018 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GST / VAT Reverse Studio — Inclusive, Exclusive &amp; Split Tax Calculator | ForgeDesk</title>
+  <meta name="description" content="Free GST, VAT and sales tax reverse calculator: add or remove tax, reverse from a tax amount, split CGST + SGST with exact integer rounding, apply discounts and cess, and build multi-line tax receipts with CSV, JSON and PDF export. 100% private in your browser." />
+  <link rel="canonical" href="https://forgedesk-7pd.pages.dev/tools/tax-reverse-studio/" />
+  <meta property="og:title" content="GST / VAT Reverse Studio — Inclusive, Exclusive &amp; Split Tax Calculator | ForgeDesk" />
+  <meta property="og:description" content="Add tax, remove tax, or reverse from a tax amount with exact minor-unit math, CGST/SGST split, compensation cess, multi-line invoice builder, live SVG charts and real PDF export." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://forgedesk-7pd.pages.dev/tools/tax-reverse-studio/" />
+  <meta name="theme-color" content="#fafafa" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <style>
+    body {
+      --txr-net: var(--accent);
+      --txr-tax: var(--warning);
+      --txr-cess: var(--success);
+      --txr-add: var(--text-muted);
+    }
+
+    /* ---------------- Workbench layout ---------------- */
+    .txr-workbench {
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+      gap: 18px;
+      align-items: start;
+    }
+    .txr-left { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+    .txr-right { min-width: 0; }
+    .txr-sticky { position: sticky; top: calc(var(--header-h) + 14px); display: flex; flex-direction: column; gap: 18px; }
+    @media (max-width: 1080px) {
+      .txr-workbench { grid-template-columns: minmax(0, 1fr); }
+      .txr-sticky { position: static; }
+    }
+
+    .txr-panel-lead { margin: 0 0 12px; font-size: 12.5px; line-height: 1.55; color: var(--text-muted); }
+    .txr-field-note { margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: var(--text-muted); }
+    .txr-field-note code { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-secondary); }
+
+    /* ---------------- Segmented mode tabs ---------------- */
+    .txr-tabs {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      max-width: 100%;
+    }
+    .txr-tab {
+      position: relative;
+      z-index: 1;
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: color 0.16s ease;
+    }
+    .txr-tab:hover { color: var(--text); }
+    .txr-tab[aria-selected="true"] { color: var(--text); }
+    .txr-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .txr-tab kbd {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 1px 4px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+    }
+    .txr-tab-ind {
+      position: absolute;
+      z-index: 0;
+      left: 0;
+      top: 0;
+      width: 0;
+      height: 0;
+      border-radius: 7px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-xs);
+      transition: transform 0.22s var(--ease-out), width 0.22s var(--ease-out), height 0.16s ease;
+      pointer-events: none;
+    }
+    .txr-tab-short { display: none; }
+    @media (max-width: 560px) {
+      .txr-tabs { display: flex; width: 100%; }
+      .txr-tab { flex: 1 1 0; justify-content: center; padding: 7px 4px; font-size: 12px; gap: 0; }
+      .txr-tab kbd { display: none; }
+      .txr-tab-long { display: none; }
+      .txr-tab-short { display: inline; }
+    }
+
+    /* ---------------- Form layout ---------------- */
+    .txr-preset-row { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 10px; }
+    .txr-rate-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 12px; align-items: end; }
+    .txr-input-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+    .txr-span-2 { grid-column: 1 / -1; }
+    .txr-field { min-width: 0; }
+    .txr-field .fd-label { display: block; margin-bottom: 5px; }
+    @media (max-width: 600px) {
+      .txr-preset-row, .txr-input-grid { grid-template-columns: minmax(0, 1fr); }
+      .txr-span-2 { grid-column: auto; }
+    }
+
+    .txr-app .fd-input, .txr-app .fd-select { height: 38px; }
+    .txr-app .fd-input:disabled, .txr-app .fd-select:disabled {
+      opacity: 0.55;
+      background: var(--surface-subtle);
+      cursor: not-allowed;
+    }
+    .txr-app .fd-input.tabular { font-family: var(--font-mono); font-size: 13px; font-weight: 500; }
+
+    .txr-input-prefix, .txr-input-suffix {
+      display: flex;
+      align-items: stretch;
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      background: var(--surface);
+      overflow: hidden;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .txr-input-prefix:focus-within, .txr-input-suffix:focus-within {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .txr-input-prefix > span, .txr-input-suffix > span {
+      display: inline-flex;
+      align-items: center;
+      padding: 0 10px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--surface-subtle);
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+    .txr-input-prefix > span { border-right: 1px solid var(--border); }
+    .txr-input-suffix > span { border-left: 1px solid var(--border); }
+    .txr-input-prefix .fd-input, .txr-input-suffix .fd-input {
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      background: transparent;
+      height: 36px;
+      min-width: 0;
+      flex: 1 1 auto;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 600;
+      padding-left: 10px;
+    }
+    .txr-input-prefix .fd-input:focus, .txr-input-suffix .fd-input:focus { box-shadow: none; border: 0; }
+
+    /* Toggle switch */
+    .txr-switch {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      height: 38px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      background: var(--surface);
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      user-select: none;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+    .txr-switch:hover { border-color: var(--border-strong); }
+    .txr-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+    .txr-switch-track {
+      position: relative;
+      width: 32px;
+      height: 18px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      flex-shrink: 0;
+      transition: background 0.16s ease;
+    }
+    .txr-switch-thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: var(--accent-on-solid);
+      box-shadow: var(--shadow-xs);
+      transition: transform 0.18s var(--ease-spring);
+    }
+    .txr-switch input:checked + .txr-switch-track { background: var(--accent-solid); }
+    .txr-switch input:checked + .txr-switch-track .txr-switch-thumb { transform: translateX(14px); }
+    .txr-switch input:focus-visible + .txr-switch-track { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .txr-switch input:disabled + .txr-switch-track { opacity: 0.5; }
+    .txr-switch:has(input:disabled) { cursor: not-allowed; opacity: 0.65; }
+    .txr-switch-label { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Validation */
+    .txr-error {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--danger-border);
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-size: 12.5px;
+      font-weight: 500;
+      line-height: 1.5;
+    }
+    .txr-error[hidden] { display: none; }
+    .txr-error svg { flex-shrink: 0; margin-top: 2px; }
+    .txr-error ul { margin: 4px 0 0; padding-left: 18px; }
+    .txr-error li { margin: 1px 0; }
+
+    /* Formula box */
+    .txr-formula {
+      margin-top: 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      background: var(--surface-subtle);
+      padding: 13px 15px;
+    }
+    .txr-formula-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin: 0 0 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+    .txr-formula-row {
+      display: grid;
+      grid-template-columns: 132px minmax(0, 1fr);
+      gap: 10px;
+      padding: 6px 0;
+      border-top: 1px dashed var(--border);
+      font-size: 12.5px;
+      align-items: baseline;
+    }
+    .txr-formula-row:first-of-type { border-top: 0; padding-top: 2px; }
+    .txr-formula-key { color: var(--text-muted); font-weight: 600; }
+    .txr-formula-val { color: var(--text); font-family: var(--font-mono); font-size: 12px; overflow-wrap: anywhere; line-height: 1.5; }
+    .txr-formula-empty { font-size: 12.5px; color: var(--text-muted); }
+    @media (max-width: 520px) {
+      .txr-formula-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    }
+
+    /* ---------------- Result card ---------------- */
+    .txr-hero-total {
+      padding: 16px;
+      border-radius: var(--r-md);
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+    }
+    .txr-hero-label { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); }
+    .txr-hero-value {
+      font-family: var(--font-mono);
+      font-size: clamp(28px, 3.3vw, 38px);
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      line-height: 1.12;
+      margin-top: 5px;
+      color: var(--text);
+      overflow-wrap: anywhere;
+      font-variant-numeric: tabular-nums;
+    }
+    .txr-hero-sub { font-size: 12.5px; color: var(--text-secondary); margin-top: 7px; font-variant-numeric: tabular-nums; line-height: 1.45; }
+
+    .txr-result-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+    .txr-stat {
+      padding: 10px 11px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      background: var(--surface-subtle);
+      min-width: 0;
+    }
+    .txr-stat-label { font-size: 10.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .txr-stat-value { font-family: var(--font-mono); font-size: 13.5px; font-weight: 700; margin-top: 4px; letter-spacing: -0.02em; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+    .txr-stat-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    @media (max-width: 420px) {
+      .txr-result-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .txr-result-grid .txr-stat:last-child { grid-column: span 2; }
+    }
+
+    .txr-chart-card {
+      margin-top: 12px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      background: var(--surface-subtle);
+    }
+    .txr-chart-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .txr-chart-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+    .txr-chart-flex { display: flex; align-items: center; gap: 14px; }
+    .txr-donut { width: 136px; height: 136px; flex: 0 0 136px; display: block; }
+    .txr-donut-num { font-family: var(--font-mono); font-weight: 700; fill: var(--text); }
+    .txr-donut-cap { font-size: 10.5px; font-weight: 600; fill: var(--text-muted); letter-spacing: 0.08em; }
+    .txr-legend { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+    .txr-legend-row { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 7px; }
+    .txr-legend-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+    .txr-legend-name { font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .txr-legend-name small { color: var(--text-muted); font-size: 11px; margin-left: 2px; }
+    .txr-legend-val { font-family: var(--font-mono); font-size: 12px; font-weight: 600; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .txr-legend-val small { display: block; font-size: 10.5px; font-weight: 500; color: var(--text-muted); }
+    .txr-stack-wrap { margin-top: 12px; }
+    .txr-stack-svg { display: block; width: 100%; height: 18px; border-radius: 4px; }
+    .txr-stack-caption { font-size: 11px; color: var(--text-muted); margin-top: 5px; }
+    .txr-chart-empty { font-size: 12.5px; color: var(--text-muted); padding: 10px 0; text-align: center; }
+    @media (max-width: 400px) {
+      .txr-chart-flex { gap: 10px; }
+      .txr-donut { width: 118px; height: 118px; flex-basis: 118px; }
+    }
+
+    .txr-export-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+    .txr-export-grid .fd-btn { width: 100%; height: 36px; }
+    .txr-export-grid .txr-export-wide { grid-column: 1 / -1; }
+    .txr-export-grid .fd-btn-accent { box-shadow: none; }
+
+    /* ---------------- Breakdown panel ---------------- */
+    .txr-steps { width: 100%; border-collapse: collapse; }
+    .txr-steps th {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      text-align: left;
+      padding: 0 8px 8px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .txr-steps th.num, .txr-steps td.txr-step-amt { text-align: right; }
+    .txr-steps td { padding: 9px 8px; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: top; }
+    .txr-steps tbody tr:last-child td { border-bottom: 0; }
+    .txr-step-idx { width: 28px; color: var(--text-muted); font-family: var(--font-mono); font-size: 11.5px; padding-top: 11px !important; }
+    .txr-step-label { font-weight: 600; color: var(--text); line-height: 1.35; }
+    .txr-step-detail { color: var(--text-muted); font-size: 12px; margin-top: 2px; line-height: 1.45; }
+    .txr-step-amt { font-family: var(--font-mono); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; font-size: 12.5px !important; }
+    .txr-step-amt.is-neg { color: var(--danger); }
+    .txr-step-row.is-total td { background: var(--surface-subtle); font-weight: 700; }
+    .txr-step-row.is-total .txr-step-amt { color: var(--accent); font-size: 13.5px !important; }
+    .txr-step-row.is-total .txr-step-label { font-weight: 700; }
+
+    .txr-split-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+    }
+    .txr-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      max-width: 100%;
+    }
+    .txr-chip i { width: 8px; height: 8px; border-radius: 999px; display: inline-block; flex-shrink: 0; }
+    .txr-chip strong { font-family: var(--font-mono); color: var(--text); font-weight: 600; }
+    .txr-sum-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--success);
+      font-weight: 600;
+      margin-left: auto;
+    }
+    .txr-empty {
+      padding: 24px 16px;
+      text-align: center;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--r-sm);
+      color: var(--text-muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    /* ---------------- Multi-line invoice builder ---------------- */
+    .txr-inv-header { gap: 10px; }
+    .txr-inv-actions { gap: 6px; }
+    .txr-line-cols {
+      display: grid;
+      grid-template-columns: minmax(140px, 1.7fr) 62px 100px 68px 104px minmax(184px, 1.25fr) 28px;
+      gap: 8px;
+      padding: 0 10px 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+    .txr-line-cols span:nth-child(6) { text-align: left; }
+    .txr-lines { display: flex; flex-direction: column; gap: 8px; }
+    .txr-line {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(140px, 1.7fr) 62px 100px 68px 104px minmax(184px, 1.25fr) 28px;
+      gap: 8px;
+      align-items: center;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      background: var(--surface-subtle);
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+    .txr-line:focus-within { border-color: var(--accent-border); }
+    .txr-line.has-error { border-color: var(--danger-border); background: var(--danger-soft); }
+    .txr-lf { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    .txr-lf-label { display: none; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+    .txr-line .fd-input, .txr-line .fd-select { height: 34px; font-size: 12.5px; padding: 4px 8px; }
+    .txr-line .txr-lf-desc .fd-input { font-weight: 500; }
+    .txr-line .fd-input.tabular { font-family: var(--font-mono); font-size: 12.5px; }
+    .txr-line .fd-select { padding-right: 26px; background-position: right 7px center; }
+    .txr-line-out { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; min-width: 0; }
+    .txr-line-out span { display: flex; flex-direction: column; font-size: 10px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; min-width: 0; }
+    .txr-line-out b { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--text); letter-spacing: 0; text-transform: none; margin-top: 2px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; line-height: 1.3; }
+    .txr-line-remove {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      display: inline-grid;
+      place-items: center;
+      cursor: pointer;
+      padding: 0;
+      transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    }
+    .txr-line-remove:hover { color: var(--danger); background: var(--danger-soft); border-color: var(--danger-border); }
+    .txr-line-err { grid-column: 1 / -1; color: var(--danger); font-size: 11.5px; font-weight: 500; line-height: 1.4; }
+    .txr-line-err[hidden] { display: none; }
+    @media (max-width: 1120px) {
+      .txr-line-cols { display: none; }
+      .txr-line { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 12px; padding-right: 42px; gap: 10px; }
+      .txr-lf-label { display: block; }
+      .txr-lf-desc { grid-column: 1 / -1; }
+      .txr-line-out { grid-column: 1 / -1; padding-top: 8px; border-top: 1px dashed var(--border); }
+      .txr-line-remove { position: absolute; top: 9px; right: 9px; }
+    }
+    @media (max-width: 560px) {
+      .txr-line { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .txr-lf-desc, .txr-line-out { grid-column: 1 / -1; }
+    }
+
+    .txr-inv-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    .txr-inv-total { padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-subtle); min-width: 0; }
+    .txr-inv-total.is-gross { border-color: var(--accent-border); background: var(--accent-soft); }
+    .txr-inv-total-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+    .txr-inv-total.is-gross .txr-inv-total-label { color: var(--accent); }
+    .txr-inv-total-val { font-family: var(--font-mono); font-size: 17px; font-weight: 700; letter-spacing: -0.02em; margin-top: 4px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+    @media (max-width: 560px) { .txr-inv-totals { grid-template-columns: minmax(0, 1fr); } }
+
+    .txr-rate-groups { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .txr-rate-groups:empty { display: none; }
+    .txr-rate-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .txr-rate-chip strong { color: var(--text); font-weight: 700; font-family: var(--font-mono); }
+
+    /* ---------------- History & reference ---------------- */
+    .txr-lower-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 1080px) { .txr-lower-grid { grid-template-columns: minmax(0, 1fr); } }
+
+    .txr-hist-list { display: flex; flex-direction: column; gap: 8px; max-height: 430px; overflow-y: auto; padding-right: 2px; }
+    .txr-hist-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      background: var(--surface-subtle);
+      flex-wrap: wrap;
+    }
+    .txr-hist-main { min-width: 0; flex: 1 1 150px; }
+    .txr-hist-title { font-size: 13px; font-weight: 600; color: var(--text); line-height: 1.35; }
+    .txr-hist-sub { font-size: 12px; color: var(--text-muted); margin-top: 3px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; line-height: 1.45; }
+    .txr-hist-actions { display: inline-flex; gap: 4px; align-items: center; }
+
+    .txr-ref-table { min-width: 620px; }
+    .txr-ref-table td { vertical-align: top; font-size: 12.5px; }
+    .txr-ref-table td.num { white-space: nowrap; }
+    .txr-ref-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; font-family: var(--font-mono); }
+    .txr-ref-notes { color: var(--text-muted); font-size: 12px !important; line-height: 1.5; min-width: 180px; }
+    .txr-ref-table tbody tr:hover td { background: transparent; }
+    .txr-scroll-hint { display: none; margin: 0 0 8px; font-size: 11.5px; color: var(--text-muted); }
+    @media (max-width: 760px) { .txr-scroll-hint { display: block; } }
+
+    /* ---------------- Disclaimer & print ---------------- */
+    .txr-disclaimer {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: var(--r-md);
+      border: 1px solid var(--warning-border);
+      background: var(--warning-soft);
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      line-height: 1.6;
+    }
+    .txr-disclaimer svg { color: var(--warning); flex-shrink: 0; margin-top: 2px; }
+    .txr-disclaimer strong { color: var(--warning); }
+    .txr-print-head { display: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .txr-tab-ind, .txr-switch-thumb, .txr-switch-track, .txr-tab, .txr-line { transition: none !important; }
+    }
+
+    @media print {
+      @page { size: A4; margin: 12mm; }
+      body { background: #fff !important; }
+      .fd-header, .fd-footer, .fd-scroll-progress, .fd-toast-stack, .fd-tool-hero, .fd-pro-banner, .fd-faq, #fd-related-slot,
+      .no-print, .txr-input-panel, .txr-export-grid, .txr-hist-panel, .txr-ref-panel, .txr-inv-actions, .txr-faq-section {
+        display: none !important;
+      }
+      .fd-container, .fd-wb-main { max-width: none !important; padding: 0 !important; margin: 0 !important; }
+      .txr-print-head {
+        display: block;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        color: #09090b;
+        padding-bottom: 8px;
+        margin-bottom: 12px;
+        border-bottom: 2px solid #1d4ed8;
+      }
+      .txr-workbench { display: flex !important; flex-direction: column; gap: 12px; }
+      .txr-right { order: 1; }
+      .txr-left { order: 2; }
+      .txr-sticky { position: static !important; }
+      .fd-panel { box-shadow: none !important; break-inside: avoid; }
+      .txr-invoice-panel { margin-top: 12px !important; break-inside: auto; }
+      .txr-line { break-inside: avoid; }
+      .txr-donut, .txr-stack-svg, .txr-chip, .txr-hero-total, .txr-stat, .txr-inv-total, .txr-badge {
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "ForgeDesk GST, VAT & Sales Tax Reverse Studio",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Web Browser",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "url": "https://forgedesk-7pd.pages.dev/tools/tax-reverse-studio/",
+        "description": "Add or remove GST, VAT and sales tax, reverse from a known tax amount, split CGST + SGST with exact integer rounding, and build multi-line tax receipts with CSV, JSON and PDF export."
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How do Add tax, Remove tax, and Reverse from tax modes differ?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Add tax starts from a tax-exclusive net amount and adds tax to reach the gross total. Remove tax starts from a tax-inclusive gross amount and extracts the net value and tax. Reverse from tax starts from a known tax amount and derives the net value and gross total."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How are CGST and SGST split and rounded?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Total GST is calculated first on the full rate, then allocated 50/50 between CGST and SGST in integer minor units. Any odd minor-unit remainder is assigned to the final component so CGST plus SGST always equals the total tax exactly."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does the calculator avoid floating-point errors such as 1.005 rounding down?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Every amount is parsed from its decimal digits into exact integer minor units and computed with BigInt arithmetic and half-up rounding. Values like 1.005 always round to 1.01 and totals never drift by a cent."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How are discounts, compensation cess, and additional charges treated?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "In Add tax mode a percentage or flat discount reduces the exclusive base before tax. In Remove tax mode the discount reduces the gross first and net and tax shrink proportionally. Compensation cess is calculated on the taxable value alongside GST, while additional charges such as non-taxable shipping are added after tax in every mode."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I build a multi-line receipt with mixed inclusive and exclusive prices?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. The multi-line invoice builder lets you add rows with a description, quantity, unit price, tax rate, and price mode (exclusive or inclusive). Each line is computed in exact minor units and the totals show taxable value, total tax, and invoice gross with a per-rate summary."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is my data private and can I export the results?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Everything runs locally in your browser with zero uploads. You can copy the breakdown, print, or download CSV, JSON, and real binary PDF files, and your last 10 saved calculations remain in localStorage on your device."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div id="fd-header-slot"></div>
+
+  <main class="fd-container fd-wb-main txr-app">
+    <section class="fd-tool-hero">
+      <div class="fd-tool-hero-top">
+        <div>
+          <div class="fd-tool-title-row">
+            <span class="fd-tool-icon-tile" id="heroIcon"></span>
+            <h1>GST, VAT &amp; Sales Tax Reverse Studio</h1>
+          </div>
+          <p class="fd-tool-sub">Add tax, strip tax out of an inclusive price, or reverse from a known tax amount — with exact integer minor-unit math, CGST + SGST split allocation, compensation cess, discounts, a multi-line receipt builder and live SVG breakdowns.</p>
+          <div class="fd-tool-meta-bar">
+            <span class="fd-badge fd-badge-success"><span class="fd-pulse-dot"></span> 100% Local · Zero Uploads</span>
+            <span class="fd-badge fd-badge-accent">Exact BigInt Minor-Unit Math</span>
+            <span class="fd-small fd-muted"><kbd class="fd-kbd">Alt</kbd>+<kbd class="fd-kbd">1</kbd>–<kbd class="fd-kbd">3</kbd> Modes · <kbd class="fd-kbd">Ctrl</kbd>+<kbd class="fd-kbd">Z</kbd> Undo lines · <kbd class="fd-kbd">Alt</kbd>+<kbd class="fd-kbd">S</kbd> Save</span>
+          </div>
+        </div>
+        <div class="fd-row no-print">
+          <button type="button" class="fd-btn fd-btn-sm" id="undoLineBtn" disabled title="Undo invoice line change (Ctrl+Z outside inputs)"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="redoLineBtn" disabled title="Redo invoice line change (Ctrl+Shift+Z outside inputs)"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="saveTopBtn"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="resetBtn"></button>
+        </div>
+      </div>
+    </section>
+
+    <div class="txr-print-head">ForgeDesk · GST, VAT &amp; Sales Tax Reverse Studio — Tax Calculation Statement</div>
+
+    <div class="txr-workbench">
+      <!-- LEFT: Calculator inputs + breakdown -->
+      <div class="txr-left">
+        <section class="fd-panel txr-input-panel" id="calculatorPanel" aria-label="Tax calculator inputs" style="scroll-margin-top:76px">
+          <div class="fd-panel-header">
+            <div class="txr-tabs" id="modeTabs" role="tablist" aria-label="Calculation mode">
+              <span class="txr-tab-ind" id="modeIndicator" aria-hidden="true"></span>
+              <button type="button" class="txr-tab is-active" id="tab-add" role="tab" aria-selected="true" aria-controls="modePanel" data-mode="add" tabindex="0">
+                <span class="txr-tab-long">Add tax</span><span class="txr-tab-short">Add</span>
+              </button>
+              <button type="button" class="txr-tab" id="tab-remove" role="tab" aria-selected="false" aria-controls="modePanel" data-mode="remove" tabindex="-1">
+                <span class="txr-tab-long">Remove tax</span><span class="txr-tab-short">Remove</span>
+              </button>
+              <button type="button" class="txr-tab" id="tab-reverse" role="tab" aria-selected="false" aria-controls="modePanel" data-mode="reverse" tabindex="-1">
+                <span class="txr-tab-long">Reverse from tax</span><span class="txr-tab-short">From tax</span>
+              </button>
+            </div>
+            <span class="fd-small fd-muted" id="modeHint">Net → Gross</span>
+          </div>
+
+          <div class="fd-panel-pad" id="modePanel" role="tabpanel" aria-labelledby="tab-add">
+            <div class="txr-preset-row">
+              <div class="txr-field">
+                <label class="fd-label" for="presetSelect">Jurisdiction preset</label>
+                <select id="presetSelect" class="fd-select"></select>
+              </div>
+              <div class="txr-field">
+                <label class="fd-label" for="currencySelect">Currency</label>
+                <select id="currencySelect" class="fd-select"></select>
+              </div>
+            </div>
+
+            <div class="txr-rate-grid">
+              <div class="txr-field">
+                <label class="fd-label" for="rateInput">Tax rate</label>
+                <div class="txr-input-suffix">
+                  <input id="rateInput" class="fd-input tabular" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="rateHelp" />
+                  <span>%</span>
+                </div>
+              </div>
+              <div class="txr-field" id="cessField">
+                <label class="fd-label" for="cessInput">Compensation cess</label>
+                <div class="txr-input-suffix">
+                  <input id="cessInput" class="fd-input tabular" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="cessHelp" />
+                  <span>%</span>
+                </div>
+              </div>
+              <div class="txr-field" id="splitField">
+                <span class="fd-label" id="splitFieldLabel">Tax split</span>
+                <label class="txr-switch" for="splitToggle">
+                  <input type="checkbox" id="splitToggle" aria-labelledby="splitFieldLabel splitLabel" />
+                  <span class="txr-switch-track" aria-hidden="true"><span class="txr-switch-thumb"></span></span>
+                  <span class="txr-switch-label" id="splitLabel">IGST (single component)</span>
+                </label>
+              </div>
+            </div>
+            <span id="rateHelp" class="fd-sr-only">Enter a tax rate between 0 and 100 percent. Editing the rate detaches the preset and switches to a custom rate.</span>
+            <span id="cessHelp" class="fd-sr-only">Optional compensation cess percentage for India GST, applied to the taxable value in addition to GST.</span>
+
+            <div class="txr-input-grid">
+              <div class="txr-field txr-span-2">
+                <label class="fd-label" for="amountInput" id="amountLabel">Unit amount (net, excl. tax)</label>
+                <div class="txr-input-prefix">
+                  <span id="currencySymbol">₹</span>
+                  <input id="amountInput" class="fd-input tabular" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="10000" />
+                </div>
+              </div>
+              <div class="txr-field">
+                <label class="fd-label" for="qtyInput">Quantity</label>
+                <input id="qtyInput" class="fd-input tabular" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="1" />
+              </div>
+              <div class="txr-field">
+                <label class="fd-label" for="discountType">Discount type</label>
+                <select id="discountType" class="fd-select">
+                  <option value="none">None</option>
+                  <option value="pct">Percent (%)</option>
+                  <option value="flat">Flat amount</option>
+                </select>
+              </div>
+              <div class="txr-field">
+                <label class="fd-label" for="discountValue">Discount value</label>
+                <input id="discountValue" class="fd-input tabular" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="0" disabled />
+              </div>
+              <div class="txr-field">
+                <label class="fd-label" for="additionalInput">Additional charges <span class="fd-muted">post-tax</span></label>
+                <div class="txr-input-prefix">
+                  <span id="currencySymbol2">₹</span>
+                  <input id="additionalInput" class="fd-input tabular" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="0" aria-describedby="additionalHelp" />
+                </div>
+              </div>
+              <div class="txr-field txr-span-2">
+                <label class="fd-label" for="roundingSelect">Rounding mode</label>
+                <select id="roundingSelect" class="fd-select"></select>
+              </div>
+            </div>
+            <p class="txr-field-note" id="additionalHelp">Additional charges (for example non-taxable shipping) are added <strong>after tax</strong> in every mode. To tax a charge, include it in the unit amount. Quantity and discount are disabled in <em>Reverse from tax</em> mode because the tax amount is already known.</p>
+
+            <div class="txr-error" id="errorBox" role="alert" hidden></div>
+
+            <div class="txr-formula" aria-live="off">
+              <div class="txr-formula-title"><span id="formulaIcon"></span> How this is calculated</div>
+              <div id="formulaBody"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="fd-panel txr-breakdown-panel" aria-label="Step-by-step breakdown">
+          <div class="fd-panel-header">
+            <span class="fd-panel-title"><span id="stepsIcon"></span> Step-by-step breakdown</span>
+            <span class="fd-badge tabular" id="stepsCountBadge">0 steps</span>
+          </div>
+          <div class="fd-panel-pad" id="breakdownBody"></div>
+        </section>
+      </div>
+
+      <!-- RIGHT: Sticky live result + chart + exports -->
+      <aside class="txr-right" aria-label="Live result">
+        <div class="txr-sticky">
+          <section class="fd-panel txr-result-card">
+            <div class="fd-panel-header">
+              <span class="fd-panel-title"><span id="resultTitleIcon"></span> Live Result</span>
+              <span class="fd-badge fd-badge-accent tabular" id="rateBadge">IGST 18%</span>
+            </div>
+            <div class="fd-panel-pad">
+              <div class="txr-hero-total">
+                <div class="txr-hero-label" id="heroTotalLabel">Gross total (tax-inclusive)</div>
+                <div class="txr-hero-value tabular" id="heroTotalValue">—</div>
+                <div class="txr-hero-sub" id="heroTotalSub">—</div>
+              </div>
+
+              <div class="txr-result-grid">
+                <div class="txr-stat">
+                  <div class="txr-stat-label">Net / taxable</div>
+                  <div class="txr-stat-value tabular" id="statNet">—</div>
+                  <div class="txr-stat-sub" id="statNetSub">excl. tax</div>
+                </div>
+                <div class="txr-stat">
+                  <div class="txr-stat-label">Total tax</div>
+                  <div class="txr-stat-value tabular" id="statTax">—</div>
+                  <div class="txr-stat-sub" id="statTaxSub">incl. cess</div>
+                </div>
+                <div class="txr-stat">
+                  <div class="txr-stat-label">Tax share</div>
+                  <div class="txr-stat-value tabular" id="statShare">—</div>
+                  <div class="txr-stat-sub" id="statShareSub">of gross total</div>
+                </div>
+              </div>
+
+              <div class="txr-chart-card">
+                <div class="txr-chart-head">
+                  <span class="txr-chart-title">Net vs tax composition</span>
+                  <span class="fd-small fd-muted" id="chartCaption">Live SVG</span>
+                </div>
+                <div id="chartWrap"></div>
+              </div>
+
+              <div class="txr-export-grid no-print">
+                <button type="button" class="fd-btn fd-btn-accent txr-export-wide" id="copyBtn"></button>
+                <button type="button" class="fd-btn fd-btn-primary" id="pdfBtn"></button>
+                <button type="button" class="fd-btn" id="printBtn"></button>
+                <button type="button" class="fd-btn" id="csvBtn"></button>
+                <button type="button" class="fd-btn" id="jsonBtn"></button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </aside>
+    </div>
+
+    <!-- MULTI-LINE INVOICE BUILDER -->
+    <section class="fd-panel txr-invoice-panel fd-mt-24" id="invoicePanel" aria-label="Multi-line tax invoice builder">
+      <div class="fd-panel-header txr-inv-header">
+        <span class="fd-panel-title">
+          <span id="invIcon"></span> Multi-line Invoice / Receipt Splitter
+          <span class="fd-badge tabular" id="invTotalBadge">—</span>
+        </span>
+        <div class="fd-row txr-inv-actions no-print">
+          <button type="button" class="fd-btn fd-btn-sm" id="undoLineBtn2" disabled aria-label="Undo invoice line change" title="Undo invoice line change"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="redoLineBtn2" disabled aria-label="Redo invoice line change" title="Redo invoice line change"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="clearLinesBtn"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="addCalcLineBtn"></button>
+          <button type="button" class="fd-btn fd-btn-sm fd-btn-accent" id="addLineBtn"></button>
+        </div>
+      </div>
+      <div class="fd-panel-pad">
+        <p class="txr-panel-lead">Mix tax-exclusive and tax-inclusive lines at different rates. Each line is computed in exact minor units, and the invoice totals always equal the sum of line net, tax, and gross. Press <kbd class="fd-kbd">Enter</kbd> in a line field to add another row.</p>
+
+        <div class="txr-line-cols" aria-hidden="true">
+          <span>Description</span>
+          <span>Qty</span>
+          <span>Unit price</span>
+          <span>Tax %</span>
+          <span>Price mode</span>
+          <span>Line net · tax · gross</span>
+          <span></span>
+        </div>
+        <div class="txr-lines" id="linesList"></div>
+
+        <div class="txr-inv-totals">
+          <div class="txr-inv-total">
+            <div class="txr-inv-total-label">Taxable subtotal</div>
+            <div class="txr-inv-total-val tabular" id="invTaxable">—</div>
+          </div>
+          <div class="txr-inv-total">
+            <div class="txr-inv-total-label">Total tax</div>
+            <div class="txr-inv-total-val tabular" id="invTax">—</div>
+          </div>
+          <div class="txr-inv-total is-gross">
+            <div class="txr-inv-total-label">Invoice gross</div>
+            <div class="txr-inv-total-val tabular" id="invGross">—</div>
+          </div>
+        </div>
+        <div class="txr-rate-groups" id="invRateGroups" aria-label="Invoice tax rate summary"></div>
+      </div>
+    </section>
+
+    <!-- HISTORY + RATE REFERENCE -->
+    <div class="txr-lower-grid fd-mt-24">
+      <section class="fd-panel txr-hist-panel" aria-label="Saved calculation history">
+        <div class="fd-panel-header">
+          <span class="fd-panel-title"><span id="histIcon"></span> Recent Calculations <span class="fd-badge tabular" id="historyCountBadge">0</span></span>
+          <div class="fd-row no-print">
+            <button type="button" class="fd-btn fd-btn-sm fd-btn-accent" id="saveHistoryBtn"></button>
+            <button type="button" class="fd-btn fd-btn-sm" id="clearHistoryBtn" disabled></button>
+          </div>
+        </div>
+        <div class="fd-panel-pad">
+          <p class="txr-panel-lead">The last 10 saved calculations are stored only in this browser's localStorage. Restore any entry to reload its inputs.</p>
+          <div class="txr-hist-list" id="historyList"></div>
+        </div>
+      </section>
+
+      <section class="fd-panel txr-ref-panel" aria-label="Tax rate reference table">
+        <div class="fd-panel-header">
+          <span class="fd-panel-title"><span id="refIcon"></span> Statutory Rate Reference</span>
+          <span class="fd-badge fd-badge-warning">Verify current statutory rates</span>
+        </div>
+        <div class="fd-panel-pad">
+          <p class="txr-panel-lead">Indicative standard rates as of <strong>December 2026</strong>. Tax laws and rates change frequently — confirm with the relevant tax authority before invoicing, filing, or remitting. Choose <strong>Apply</strong> to load a preset.</p>
+          <p class="txr-scroll-hint">Swipe the table sideways to see notes and the <strong>Apply</strong> button.</p>
+          <div class="fd-table-wrap">
+            <table class="fd-table txr-ref-table">
+              <thead>
+                <tr>
+                  <th scope="col">Jurisdiction</th>
+                  <th scope="col">Tax</th>
+                  <th scope="col" class="num">Standard rate</th>
+                  <th scope="col">Notes</th>
+                  <th scope="col" class="num">Preset</th>
+                </tr>
+              </thead>
+              <tbody id="refBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="txr-disclaimer fd-mt-16" aria-label="Disclaimer">
+      <span id="disclaimerIcon"></span>
+      <div><strong>Not tax advice.</strong> This studio is a reference and estimation tool. Rates are indicative as of December 2026 and may not reflect current law, local surcharges, exemptions, reverse-charge rules, or jurisdictional rounding conventions. Always verify current statutory rates and consult a qualified tax professional before invoicing, filing, or remitting tax.</div>
+    </section>
+
+    <section class="fd-mt-24 no-print txr-faq-section" aria-label="Frequently asked questions">
+      <h2 style="font-size:18px;letter-spacing:-0.02em;margin:0 0 12px">Frequently Asked Questions</h2>
+      <div class="fd-faq">
+        <details>
+          <summary>
+            <span>How do Add tax, Remove tax, and Reverse from tax modes differ?</span>
+            <svg class="fd-icon fd-icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div><strong>Add tax</strong> starts from a tax-exclusive net amount and adds tax to reach the gross total. <strong>Remove tax</strong> starts from a tax-inclusive gross amount and extracts the net value and tax. <strong>Reverse from tax</strong> starts from a known tax amount and derives the net value and gross total.</div>
+        </details>
+        <details>
+          <summary>
+            <span>How are CGST and SGST split and rounded?</span>
+            <svg class="fd-icon fd-icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div>Total GST is calculated first on the full rate, then allocated 50/50 between CGST and SGST in integer minor units. Any odd minor-unit remainder is assigned to the final component, so CGST + SGST always equals the total tax exactly. The same exact allocation handles odd rates such as 5% (2.5% + 2.5%) and compensation cess.</div>
+        </details>
+        <details>
+          <summary>
+            <span>How does the calculator avoid floating-point errors such as 1.005 rounding down?</span>
+            <svg class="fd-icon fd-icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div>Every amount is parsed from its decimal digits into exact integer minor units and computed with <code>BigInt</code> arithmetic and half-up rounding. Values like <code>1.005</code> always round to <code>1.01</code>, and totals never drift by a cent. Rates are stored in ten-thousandths of a percent, so basis-point precision such as 9.975% stays exact.</div>
+        </details>
+        <details>
+          <summary>
+            <span>How are discounts, compensation cess, and additional charges treated?</span>
+            <svg class="fd-icon fd-icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div>In <strong>Add tax</strong> mode a percentage or flat discount reduces the exclusive base before tax. In <strong>Remove tax</strong> mode the discount reduces the gross first, and net and tax shrink proportionally. Compensation cess is calculated on the taxable value alongside GST. Additional charges such as non-taxable shipping are added after tax in every mode.</div>
+        </details>
+        <details>
+          <summary>
+            <span>Can I build a multi-line receipt with mixed inclusive and exclusive prices?</span>
+            <svg class="fd-icon fd-icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div>Yes. Add rows with a description, quantity, unit price, tax rate, and price mode (exclusive or inclusive). Each line is computed in exact minor units, totals show taxable value, total tax, and invoice gross, and a per-rate chip summary groups lines by tax rate. Use <strong>Add calc as line</strong> to import the current net result.</div>
+        </details>
+        <details>
+          <summary>
+            <span>Is my data private and can I export the results?</span>
+            <svg class="fd-icon fd-icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div>Everything runs locally in your browser with zero uploads and no external scripts. Copy the breakdown, print, or download CSV, JSON, and real binary PDF files. Your last 10 saved calculations and your current draft stay in localStorage on this device only.</div>
+        </details>
+      </div>
+    </section>
+
+    <section class="fd-pro-banner fd-mt-24 no-print">
+      <div>
+        <h3>Multi-Currency Finance &amp; Profit Dashboard — $19</h3>
+        <p>Running invoices across INR, USD, EUR, GBP and more? The one-time $19 Multi-Currency Finance &amp; Profit Dashboard Pro Kit adds offline multi-currency income tracking, profit-margin modelling, and tax-reserve planning. This tax studio stays free.</p>
+      </div>
+      <a class="fd-btn fd-btn-primary" href="/pricing/">View Pricing &amp; Pro Kits</a>
+    </section>
+  </main>
+
+  <section class="fd-container" style="padding-top:32px"><div id="fd-related-slot"></div></section>
+
+  <div id="fd-footer-slot"></div>
+
+  <script type="module" src="./tool.js"></script>
+</body>
+</html>

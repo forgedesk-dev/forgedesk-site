@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GST vs VAT: Inclusive, Exclusive and Reverse Tax Formulas — ForgeDesk Guides</title>
+  <meta name="description" content="A clear guide to adding and removing GST or VAT, splitting CGST/SGST, handling discounts, and avoiding rounding errors on invoices." />
+  <link rel="canonical" href="https://forgedesk-7pd.pages.dev/guides/gst-vat-inclusive-exclusive/" />
+  <meta property="og:title" content="GST vs VAT: Inclusive, Exclusive and Reverse Tax Formulas — ForgeDesk" />
+  <meta property="og:description" content="A clear guide to adding and removing GST or VAT, splitting CGST/SGST, handling discounts, and avoiding rounding errors on invoices." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://forgedesk-7pd.pages.dev/guides/gst-vat-inclusive-exclusive/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "GST vs VAT: Inclusive, Exclusive and Reverse Tax Formulas", "description": "A clear guide to adding and removing GST or VAT, splitting CGST/SGST, handling discounts, and avoiding rounding errors on invoices.", "author": {"@type": "Organization", "name": "ForgeDesk"}, "publisher": {"@type": "Organization", "name": "ForgeDesk"}, "mainEntityOfPage": "https://forgedesk-7pd.pages.dev/guides/gst-vat-inclusive-exclusive/"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is the formula to remove 18% GST from a total?", "acceptedAnswer": {"@type": "Answer", "text": "Net = gross × 100 ÷ 118. Tax = gross − net (equivalently gross × 18 ÷ 118). For a gross of 1,180, net is 1,000 and tax is 180."}}, {"@type": "Question", "name": "How do I split GST into CGST and SGST?", "acceptedAnswer": {"@type": "Answer", "text": "Divide the total GST rate in half. An 18% intra-state supply has 9% CGST and 9% SGST. Round each component to the minor unit and give any rounding remainder to one side so the sum matches the total tax."}}, {"@type": "Question", "name": "Is GST the same as VAT?", "acceptedAnswer": {"@type": "Answer", "text": "Both are consumption taxes collected at each stage with credits for input tax. India calls its system GST, many other countries call theirs VAT, and rates, registration thresholds and invoice rules differ by jurisdiction."}}]}]}
+  </script>
+</head>
+<body>
+  <div id="fd-header-slot"></div>
+  <main class="fd-container" style="max-width:860px;padding:32px 20px 64px">
+    <article class="fd-enter">
+      <div class="fd-row fd-small fd-muted" style="margin-bottom:14px"><a href="/">Tools</a><span>/</span><a href="/guides/">Guides</a><span>/</span><span>GST vs VAT</span></div>
+      <span class="fd-badge fd-badge-accent">ForgeDesk Field Guide</span>
+      <h1 style="font-size:clamp(28px,4.2vw,40px);letter-spacing:-0.035em;line-height:1.12;margin:12px 0 12px">GST vs VAT: Inclusive, Exclusive and Reverse Tax Formulas</h1>
+      <p class="fd-muted" style="font-size:16px;line-height:1.65;margin:0 0 24px">Tax inclusive and tax exclusive are two sides of the same arithmetic, but mixing them up causes overbilling, underpaid tax and invoices that do not reconcile. The good news: three formulas cover almost every case.</p>
+      <div class="fd-panel fd-panel-pad fd-mt-16" style="margin-bottom:24px">
+        <strong style="font-size:14px">In this guide</strong>
+        <ul style="margin:8px 0 0;padding-left:18px;color:var(--text-secondary);line-height:1.9;font-size:13.5px">
+          <li><a href="#s1">Exclusive to inclusive (add tax)</a></li>
+<li><a href="#s2">Inclusive to exclusive (remove tax)</a></li>
+<li><a href="#s3">Reverse from the tax amount</a></li>
+<li><a href="#s4">Discounts, quantities and rounding</a></li>
+<li><a href="#s5">Rates change; your invoice tool should not</a></li>
+<li><a href="#s6">Reconcile the invoice</a></li>
+        </ul>
+      </div>
+      <div class="fd-prose" style="max-width:none">
+        <h2 id="s1">Exclusive to inclusive (add tax)</h2>
+<p>If your price excludes tax, tax = net × rate ÷ 100 and gross = net + tax. A 1,000 service at 18% GST becomes 1,180, with 180 tax. For an Indian GST invoice split into CGST and SGST, each component is half the total tax: 90 CGST and 90 SGST for an intra-state supply. For inter-state supply, charge the full 180 as IGST.</p>
+<h2 id="s2">Inclusive to exclusive (remove tax)</h2>
+<p>If the price already includes tax, do not subtract rate percent from the gross. The tax portion is gross × rate ÷ (100 + rate), and net = gross − tax. For 1,180 at 18%, tax = 1,180 × 18 ÷ 118 = 180 and net = 1,000. The common mistake is 1,180 × 18% = 212.40, which overstates the tax and understates the net.</p>
+<h2 id="s3">Reverse from the tax amount</h2>
+<p>Sometimes you know the tax amount and need the base: net = tax × 100 ÷ rate, and gross = net + tax. If 180 is 18% GST, the net is 1,000 and gross is 1,180. This is useful when reconciling a payment processor payout or a receipt that lists only the tax line.</p>
+<h2 id="s4">Discounts, quantities and rounding</h2>
+<p>Apply discounts before tax when the invoice price is tax exclusive: taxable value = (unit price × quantity) − discount + additional charges, then apply the rate. For inclusive prices, the discount reduces the gross amount and the reverse formula extracts tax from the discounted gross. Round tax to the smallest currency unit using a consistent rule. When splitting CGST and SGST, round each half and assign any one-minor-unit remainder to one component so the parts always add back to the total tax.</p>
+<h2 id="s5">Rates change; your invoice tool should not</h2>
+<p>GST slabs, VAT rates and sales tax rules change by country and over time. Keep rates editable and show the rate on every invoice line. The <a href='/tools/tax-reverse-studio/'>GST / VAT Reverse Studio</a> includes common presets for India, the UK, EU, Australia, Canada and the UAE, but always verify current statutory rates with your tax adviser or government portal.</p>
+<h2 id="s6">Reconcile the invoice</h2>
+<p>A clean invoice shows taxable value, each tax component, total tax and gross total, and the formula used when tax is inclusive. Export CSV or PDF from the <a href='/tools/invoice-calculator/'>Invoice Studio</a> or the <a href='/tools/tax-reverse-studio/'>Tax Reverse Studio</a> and keep the breakdown with your books.</p>
+      </div>
+      <section class="fd-panel fd-panel-pad fd-mt-24">
+        <h2 style="margin:0 0 10px;font-size:18px;letter-spacing:-0.02em">Quick checklist</h2>
+        <ul style="margin:0;padding-left:18px;color:var(--text-secondary);line-height:1.9;font-size:13.5px">
+          <li>Know whether each price is inclusive or exclusive</li>
+<li>Apply discounts before tax</li>
+<li>Split CGST/SGST so components sum exactly to total tax</li>
+<li>Round consistently to the currency's minor unit</li>
+<li>Show tax rate and components on the invoice</li>
+<li>Verify current statutory rates</li>
+        </ul>
+      </section>
+      <section class="fd-mt-24">
+        <h2 style="font-size:20px;letter-spacing:-0.025em;margin:0 0 12px">Frequently asked questions</h2>
+        <div class="fd-faq">
+          <details><summary>What is the formula to remove 18% GST from a total?</summary><div><p>Net = gross × 100 ÷ 118. Tax = gross − net (equivalently gross × 18 ÷ 118). For a gross of 1,180, net is 1,000 and tax is 180.</p></div></details>
+<details><summary>How do I split GST into CGST and SGST?</summary><div><p>Divide the total GST rate in half. An 18% intra-state supply has 9% CGST and 9% SGST. Round each component to the minor unit and give any rounding remainder to one side so the sum matches the total tax.</p></div></details>
+<details><summary>Is GST the same as VAT?</summary><div><p>Both are consumption taxes collected at each stage with credits for input tax. India calls its system GST, many other countries call theirs VAT, and rates, registration thresholds and invoice rules differ by jurisdiction.</p></div></details>
+        </div>
+      </section>
+      <section class="fd-container fd-reveal" style="padding:32px 0 0">
+        <div class="fd-pro-banner">
+          <div>
+            <span class="fd-badge fd-badge-accent" style="margin-bottom:8px">Free Browser Workbenches</span>
+            <h3>Apply this guide with zero-login ForgeDesk tools.</h3>
+            <p>Every calculator, formatter and export runs locally in your browser. No uploads, no account required.</p>
+          </div>
+          <div class="fd-row">
+            <a class="fd-btn fd-btn-primary" href="/">Explore All Tools</a>
+            <a class="fd-btn" href="/pricing/">Pro Kits</a>
+          </div>
+        </div>
+      </section>
+    </article>
+  </main>
+  <div id="fd-footer-slot"></div>
+  <script type="module">import { initShell } from "/assets/shell.js"; initShell();</script>
+</body>
+</html>

@@ -1,0 +1,2543 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Favicon &amp; App Icon Studio — ICO, PWA Manifest &amp; Code | ForgeDesk</title>
+  <meta name="description" content="Generate favicons, a real multi-resolution favicon.ico, Apple touch icon, PWA 192/512 and maskable icons, manifest.webmanifest, HTML head snippet, and a full ZIP pack 100% locally in your browser from any PNG, JPG, WebP, SVG, monogram, or sample logo." />
+  <link rel="canonical" href="https://forgedesk-7pd.pages.dev/tools/favicon-studio/" />
+  <meta property="og:title" content="Favicon &amp; App Icon Studio — ICO, PWA Manifest &amp; Code | ForgeDesk" />
+  <meta property="og:description" content="Swiss-precision favicon and PWA icon generator: real multi-resolution ICO, maskable safe-zone previews, manifest.webmanifest, HTML head snippet, and ZIP download. Zero uploads." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://forgedesk-7pd.pages.dev/tools/favicon-studio/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "ForgeDesk Favicon, PWA Icon & Manifest Studio",
+        "applicationCategory": "DesignApplication",
+        "operatingSystem": "Web Browser",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "url": "https://forgedesk-7pd.pages.dev/tools/favicon-studio/",
+        "description": "Browser-local favicon and PWA icon generator with a real multi-resolution ICO encoder, maskable safe-zone previews, manifest.webmanifest builder, HTML head snippet, and full ZIP pack export."
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Is my logo uploaded to a server?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Every image is decoded with an object URL into browser memory and drawn with HTML5 Canvas. Cropping, resizing, ICO container encoding, ZIP packaging, and manifest generation all run 100% locally, and the object URL is revoked as soon as the image finishes decoding."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is favicon.ico a real multi-resolution icon file?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. The studio writes a genuine ICONDIR header, three 16-byte ICONDIRENTRY records, and embeds the 16x16, 32x32, and 48x48 PNG images inside the ICO container. The file is validated in the browser with a parser before download."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What does the 20% safe padding on maskable icons mean?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Maskable icons keep artwork inside the central 80% safe zone: 10% padding per side, 20% total. The maskable-512x512.png export enforces at least that padding automatically and always uses an opaque background so Android launchers can crop it to a circle, squircle, or rounded square without cutting off your mark."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why do Apple touch and maskable icons ignore transparency and corner radius?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "iOS applies its own squircle mask to apple-touch-icon-180x180.png and renders transparent pixels as black, so the studio always exports that icon opaque and square. Maskable icons follow the same rule because launchers supply the mask shape themselves."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I install the pack and fix a stale favicon?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Unzip the pack into your site root next to index.html, paste the HTML head snippet into your page template, and deploy. Browsers cache favicons aggressively, so hard-refresh and add a version query such as favicon.ico?v=2 to the icon links when replacing an existing icon."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does the ZIP download use real compression?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The ZIP is a standards-compliant archive with stored entries, CRC-32 checksums, a central directory, and an end-of-central-directory record. Stored entries keep the encoder tiny and deterministic because PNG files are already compressed."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+  <style>
+    [hidden] { display: none !important; }
+
+    .fv-workbench { align-items: stretch; }
+    .fv-preview-col { align-self: stretch; }
+    .fv-preview-col > .fv-preview-sticky { position: sticky; top: calc(var(--header-h) + 14px); }
+    @media (max-width: 980px) {
+      .fv-preview-col > .fv-preview-sticky { position: static; }
+    }
+
+    /* Live preview stage */
+    .fv-stage {
+      position: relative;
+      width: min(100%, 420px);
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+    .fv-preview-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    .fv-preview-canvas:active, .fv-preview-canvas.is-dragging { cursor: grabbing; }
+    .fv-stage-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 20px;
+      text-align: center;
+      background: var(--surface);
+    }
+    .fv-stage-overlay strong { font-size: 14px; letter-spacing: -0.01em; }
+    .fv-overlay-icon {
+      display: inline-grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+    }
+    .fv-spinner {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 3px solid var(--border-strong);
+      border-top-color: var(--accent);
+      animation: fv-spin 0.8s linear infinite;
+    }
+    @keyframes fv-spin { to { transform: rotate(360deg); } }
+
+    .fv-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px 14px;
+      font-size: 12px;
+      color: var(--text-muted);
+      transition: opacity 0.16s ease;
+    }
+    .fv-legend.is-off { opacity: 0.42; }
+    .fv-legend-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .fv-swatch { display: inline-block; width: 16px; height: 0; border-top: 2px dashed currentColor; }
+    .fv-sw-safe { color: var(--success); }
+    .fv-sw-square { color: var(--accent); }
+    .fv-sw-pad { color: var(--warning); }
+
+    /* Inspector */
+    .fv-section-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+    .fv-divider { height: 1px; background: var(--border); margin: 2px 0; }
+    .fv-hint { margin: 0; font-size: 12px; line-height: 1.5; color: var(--text-muted); }
+    .fv-tabpanel { padding-top: 2px; }
+    #srcTabs { width: 100%; }
+    #srcTabs .fd-tab { flex: 1 1 0; justify-content: center; }
+    .fv-sample-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      background: var(--surface-subtle);
+    }
+    .fv-sample-thumb {
+      width: 56px;
+      height: 56px;
+      flex: 0 0 56px;
+      display: block;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .fv-dropzone { padding: 16px 12px; }
+    .fv-slider { display: flex; flex-direction: column; gap: 0; }
+    .fv-slider .fd-label { margin-bottom: 6px; }
+    .fv-color-row { display: flex; align-items: center; gap: 8px; }
+    .fv-color-row .fd-input { flex: 1; min-width: 0; }
+    .fv-color-row .fd-color { flex: 0 0 38px; }
+    #guideToggleBtn.is-on {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+
+    /* Real-world previews */
+    .fv-preview-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 880px) {
+      .fv-preview-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    .fv-preview-card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      background: var(--surface-subtle);
+      min-width: 0;
+    }
+    .fv-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .fv-card-head strong { font-size: 13px; letter-spacing: -0.01em; }
+
+    /* Mock browser */
+    .fv-mock-browser {
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid rgba(0, 0, 0, 0.2);
+      font-size: 12px;
+      line-height: 1.2;
+      box-shadow: var(--shadow-xs);
+      min-width: 0;
+    }
+    .fv-browser-light { background: #ffffff; color: #202124; }
+    .fv-browser-dark { background: #292a2d; color: #e8eaed; border-color: #3c4043; }
+    .fv-browser-tabs { display: flex; align-items: flex-end; gap: 4px; padding: 8px 10px 0; min-width: 0; }
+    .fv-browser-light .fv-browser-tabs { background: #dee1e6; }
+    .fv-browser-dark .fv-browser-tabs { background: #202124; }
+    .fv-tab { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 7px 10px; border-radius: 8px 8px 0 0; font-size: 12px; font-weight: 500; }
+    .fv-tab-active { flex: 1 1 110px; min-width: 0; }
+    .fv-browser-light .fv-tab-active { background: #ffffff; color: #202124; }
+    .fv-browser-dark .fv-tab-active { background: #35363a; color: #e8eaed; }
+    .fv-tab-hidpi { flex: 0 0 auto; padding: 3px 8px 4px; background: transparent; }
+    .fv-browser-light .fv-tab-hidpi { color: #5f6368; }
+    .fv-browser-dark .fv-tab-hidpi { color: #9aa0a6; }
+    .fv-tab-ico { width: 16px; height: 16px; flex: 0 0 16px; display: block; }
+    .fv-tab-ico-lg { width: 32px; height: 32px; flex: 0 0 32px; display: block; }
+    .fv-tab-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 auto; }
+    .fv-tab-x { opacity: 0.55; font-size: 14px; line-height: 1; flex: 0 0 auto; }
+    .fv-browser-bar { display: flex; align-items: center; gap: 8px; padding: 7px 10px; }
+    .fv-browser-light .fv-browser-bar { background: #ffffff; border-bottom: 1px solid #e8eaed; }
+    .fv-browser-dark .fv-browser-bar { background: #35363a; border-bottom: 1px solid #292a2d; }
+    .fv-dots { display: inline-flex; gap: 5px; flex: 0 0 auto; }
+    .fv-dots i { width: 9px; height: 9px; border-radius: 50%; background: #d93025; }
+    .fv-dots i:nth-child(2) { background: #f9ab00; }
+    .fv-dots i:nth-child(3) { background: #1e8e3e; }
+    .fv-address-pill {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      color: #5f6368;
+    }
+    .fv-browser-light .fv-address-pill { background: #f1f3f4; }
+    .fv-browser-dark .fv-address-pill { background: #202124; color: #9aa0a6; }
+    .fv-address-pill span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .fv-lock { width: 9px; height: 7px; border: 1.5px solid currentColor; border-radius: 2px; position: relative; flex: 0 0 auto; opacity: 0.85; margin-top: 3px; }
+    .fv-lock::before { content: ""; position: absolute; left: 1px; top: -5px; width: 3px; height: 4px; border: 1.5px solid currentColor; border-bottom: 0; border-radius: 3px 3px 0 0; }
+    .fv-bookmarks { display: flex; align-items: center; gap: 14px; padding: 7px 12px; font-size: 11.5px; overflow: hidden; white-space: nowrap; }
+    .fv-browser-light .fv-bookmarks { background: #ffffff; color: #3c4043; border-top: 1px solid #f1f3f4; }
+    .fv-browser-dark .fv-bookmarks { background: #35363a; color: #dadce0; border-top: 1px solid #292a2d; }
+    .fv-bm { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+    .fv-bm span { overflow: hidden; text-overflow: ellipsis; max-width: 110px; }
+    .fv-bm-ico { width: 16px; height: 16px; flex: 0 0 16px; display: block; }
+    .fv-bm-muted { opacity: 0.68; }
+    .fv-bm-sq { width: 12px; height: 12px; border-radius: 3px; background: #1d4ed8; display: inline-block; flex: 0 0 auto; }
+    .fv-bm-sq2 { background: #065f46; }
+    @media (max-width: 430px) {
+      .fv-bm-extra { display: none; }
+    }
+
+    /* iOS home screen mock */
+    .fv-phone-wrap { display: flex; justify-content: center; padding: 4px 0 2px; }
+    .fv-phone {
+      width: min(100%, 252px);
+      border-radius: 30px;
+      background: linear-gradient(165deg, #1c1c1e 0%, #2c2c2e 55%, #3a3a3c 100%);
+      border: 1px solid #48484a;
+      box-shadow: var(--shadow-md);
+      padding: 10px 14px 12px;
+      color: #f4f4f5;
+    }
+    .fv-phone-status { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; font-weight: 600; letter-spacing: 0.01em; }
+    .fv-phone-notch { width: 46px; height: 14px; border-radius: 999px; background: #09090b; }
+    .fv-ios-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 8px; margin-top: 16px; }
+    .fv-ios-app { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
+    .fv-ios-tile {
+      width: 48px;
+      height: 48px;
+      flex: 0 0 48px;
+      border-radius: 11px;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      background: #1c1c1e;
+    }
+    .fv-ios-tile canvas { display: block; width: 48px; height: 48px; }
+    .fv-ios-tile.is-ph { display: grid; place-items: center; color: #ffffff; }
+    .fv-ios-ph1 { background: linear-gradient(160deg, #f59e0b, #b45309); }
+    .fv-ios-ph2 { background: linear-gradient(160deg, #f43f5e, #9f1239); }
+    .fv-ios-ph3 { background: linear-gradient(160deg, #14b8a6, #0f766e); }
+    .fv-ios-ph4 { background: linear-gradient(160deg, #ef4444, #991b1b); }
+    .fv-ios-ph5 { background: linear-gradient(160deg, #0ea5e9, #0369a1); }
+    .fv-ios-ph6 { background: linear-gradient(160deg, #64748b, #334155); }
+    .fv-ios-label { font-size: 10px; font-weight: 500; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65); color: #f4f4f5; }
+    .fv-ios-dots { display: flex; justify-content: center; gap: 5px; margin: 12px 0 8px; }
+    .fv-ios-dots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(244, 244, 245, 0.35); }
+    .fv-ios-dots i.is-on { background: rgba(244, 244, 245, 0.92); }
+    .fv-ios-dock { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 9px; border-radius: 18px; background: rgba(255, 255, 255, 0.14); }
+    .fv-dock-app { width: 36px; height: 36px; border-radius: 10px; flex: 1 1 0; max-width: 36px; }
+    .fv-dock-1 { background: linear-gradient(160deg, #3b82f6, #1d4ed8); }
+    .fv-dock-2 { background: linear-gradient(160deg, #34d399, #047857); }
+    .fv-dock-3 { background: linear-gradient(160deg, #fbbf24, #b45309); }
+    .fv-dock-4 { background: linear-gradient(160deg, #94a3b8, #475569); }
+
+    /* Maskable crops */
+    .fv-mask-wrap { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+    .fv-mask-tiles { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 14px 16px; }
+    .fv-mask-item { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-muted); white-space: nowrap; }
+    .fv-mask-shape {
+      width: 84px;
+      height: 84px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      background: #0f172a;
+      box-shadow: var(--shadow-xs);
+    }
+    .fv-mask-shape canvas { display: block; width: 84px; height: 84px; }
+    .fv-shape-circle { border-radius: 50%; }
+    .fv-shape-squircle { border-radius: 30%; }
+    .fv-shape-rounded { border-radius: 20%; }
+    .fv-mask-raw {
+      position: relative;
+      width: 120px;
+      height: 120px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      background: #0f172a;
+      box-shadow: var(--shadow-xs);
+    }
+    .fv-mask-raw canvas { display: block; width: 120px; height: 120px; }
+    .fv-safe-ring {
+      position: absolute;
+      left: 10%;
+      top: 10%;
+      width: 80%;
+      height: 80%;
+      border-radius: 50%;
+      border: 2px dashed #34d399;
+      box-shadow: 0 0 0 1px rgba(9, 9, 11, 0.55), inset 0 0 0 1px rgba(9, 9, 11, 0.45);
+      pointer-events: none;
+    }
+    .fv-safe-square {
+      position: absolute;
+      left: 10%;
+      top: 10%;
+      width: 80%;
+      height: 80%;
+      border: 1.5px dashed #93c5fd;
+      box-shadow: 0 0 0 1px rgba(9, 9, 11, 0.4);
+      pointer-events: none;
+    }
+
+    /* Sizes table */
+    .fv-sizes-table { min-width: 600px; }
+    .fv-sizes-table td { vertical-align: middle; }
+    .fv-sizes-table .num { white-space: nowrap; }
+    .fv-file-cell { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .fv-filename { font-size: 11.5px; color: var(--text); white-space: nowrap; }
+    .fv-thumb { width: 36px; height: 36px; flex: 0 0 36px; display: block; border-radius: 8px; border: 1px solid var(--border); }
+    .fv-file-ico {
+      display: inline-grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      flex: 0 0 36px;
+      border-radius: 8px;
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+    }
+    .fv-purpose { font-size: 12.5px; color: var(--text-muted); min-width: 170px; }
+    @media (max-width: 640px) {
+      .fv-sizes-table { min-width: 0; display: block; }
+      .fv-sizes-table thead { display: none; }
+      .fv-sizes-table tbody { display: flex; flex-direction: column; }
+      .fv-sizes-table tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "file dl" "dims size" "purpose purpose";
+        align-items: center;
+        gap: 3px 10px;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border);
+      }
+      .fv-sizes-table tbody tr:last-child { border-bottom: 0; }
+      .fv-sizes-table tbody tr:hover td { background: transparent; }
+      .fv-sizes-table td { display: block; padding: 0; border: 0; }
+      .fv-sizes-table td.col-file { grid-area: file; min-width: 0; }
+      .fv-sizes-table td.col-dl { grid-area: dl; text-align: right; }
+      .fv-sizes-table td.col-dims { grid-area: dims; padding-left: 46px; font-size: 11.5px; color: var(--text-muted); }
+      .fv-sizes-table td.col-size { grid-area: size; text-align: right; font-size: 11.5px; }
+      .fv-sizes-table td.col-size::before { content: "Est. "; font-family: var(--font-sans); font-weight: 500; color: var(--text-muted); }
+      .fv-sizes-table td.col-purpose { grid-area: purpose; padding-left: 46px; min-width: 0; font-size: 11.5px; }
+      .fv-filename { white-space: normal; overflow-wrap: anywhere; font-size: 11.5px; }
+    }
+
+    /* Outputs */
+    #mfStatus { align-items: center; }
+    .fv-code { max-height: 320px; font-size: 12px; line-height: 1.55; white-space: pre; }
+    .fv-code-wrap { white-space: pre-wrap; word-break: break-word; }
+    @media (max-width: 480px) {
+      .fv-export-actions .fd-btn { flex: 1 1 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div id="fd-header-slot"></div>
+
+  <main class="fd-container fd-wb-main">
+    <!-- Hero strip -->
+    <section class="fd-tool-hero fd-enter">
+      <div class="fd-tool-hero-top">
+        <div>
+          <div class="fd-tool-title-row">
+            <span class="fd-tool-icon-tile" id="heroIcon"></span>
+            <h1>Favicon, PWA Icon &amp; Manifest Studio</h1>
+          </div>
+          <p class="fd-tool-sub">Turn any image, monogram, or sample mark into a production icon set: 16/32/48 favicons, a real multi-resolution favicon.ico, Apple touch icon, PWA 192/512, maskable adaptive icon, manifest.webmanifest, HTML head snippet, and a complete ZIP pack — all rendered locally on Canvas.</p>
+          <div class="fd-tool-meta-bar">
+            <span class="fd-badge fd-badge-success"><span class="fd-pulse-dot"></span> Zero Upload · Canvas Local</span>
+            <span class="fd-badge">Real Multi-Res ICO</span>
+            <span class="fd-badge fd-badge-accent">PWA Manifest + Maskable</span>
+            <span class="fd-small fd-muted"><kbd class="fd-kbd">G</kbd> Safe-zone guide</span>
+            <span class="fd-small fd-muted"><kbd class="fd-kbd">Ctrl</kbd>+<kbd class="fd-kbd">Z</kbd> Undo</span>
+            <span class="fd-small fd-muted"><kbd class="fd-kbd">⌘K</kbd> Tools</span>
+          </div>
+        </div>
+        <div class="fd-row" style="gap:6px">
+          <button type="button" class="fd-btn fd-btn-sm" id="undoBtn" disabled title="Undo (Ctrl+Z)"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="redoBtn" disabled title="Redo (Ctrl+Shift+Z)"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="heroSampleBtn" title="Generate the next sample logo"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="resetBtn" title="Reset every setting to defaults"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Workbench: live preview + inspector -->
+    <section class="fd-split-wide fv-workbench fd-mb-16 fd-enter fd-enter-d1" aria-label="Favicon design workbench">
+      <div class="fv-preview-col">
+        <div class="fd-panel fv-preview-sticky">
+          <div class="fd-panel-header">
+            <span class="fd-panel-title"><span id="pvTitleIcon" style="display:inline-flex"></span> Live Icon Preview</span>
+            <div class="fd-row" style="gap:6px">
+              <span class="fd-badge mono tabular" id="srcDimBadge">Sample Logo · 1024×1024</span>
+              <button type="button" class="fd-btn fd-btn-sm" id="guideToggleBtn" aria-pressed="true" title="Toggle safe-zone guide (G)">Guide</button>
+            </div>
+          </div>
+          <div class="fd-panel-pad fd-stack">
+            <div class="fv-stage fd-checker" id="previewStage">
+              <canvas id="previewCanvas" class="fv-preview-canvas" width="512" height="512" role="img" aria-label="Live favicon preview. Drag to reposition the artwork; double-click to recenter."></canvas>
+              <div class="fv-stage-overlay" id="stageEmpty" aria-live="polite" hidden>
+                <span class="fv-overlay-icon" id="stageEmptyIcon"></span>
+                <strong>No artwork loaded yet</strong>
+                <p class="fd-small fd-muted" style="margin:0;max-width:290px">Drop a PNG, JPG, WebP, or SVG, or generate a ready-made sample logo to start building your icon set.</p>
+                <div class="fd-row" style="justify-content:center;gap:8px">
+                  <button type="button" class="fd-btn fd-btn-sm fd-btn-accent" id="stageChooseBtn">Choose Image</button>
+                  <button type="button" class="fd-btn fd-btn-sm" id="stageSampleBtn">Use Sample Logo</button>
+                </div>
+              </div>
+              <div class="fv-stage-overlay" id="stageLoading" role="status" aria-live="polite" hidden>
+                <span class="fv-spinner" aria-hidden="true"></span>
+                <strong>Decoding image…</strong>
+                <p class="fd-small fd-muted" style="margin:0">Reading pixels locally in your browser memory.</p>
+              </div>
+              <div class="fv-stage-overlay" id="stageError" aria-live="polite" hidden>
+                <span class="fv-overlay-icon" id="stageErrorIcon" style="color:var(--danger);background:var(--danger-soft);border-color:var(--danger-border)"></span>
+                <strong>Could not load that image</strong>
+                <p class="fd-small fd-muted" id="stageErrorText" style="margin:0;max-width:300px"></p>
+                <div class="fd-row" style="justify-content:center;gap:8px">
+                  <button type="button" class="fd-btn fd-btn-sm fd-btn-accent" id="stageRetryBtn">Try Another File</button>
+                  <button type="button" class="fd-btn fd-btn-sm" id="stageSampleBtn2">Use Sample Logo</button>
+                </div>
+              </div>
+            </div>
+            <div class="fv-legend" id="guideLegend" aria-label="Guide legend">
+              <span class="fv-legend-item"><i class="fv-swatch fv-sw-safe"></i>Safe circle (r 40%)</span>
+              <span class="fv-legend-item"><i class="fv-swatch fv-sw-square"></i>80% safe square</span>
+              <span class="fv-legend-item"><i class="fv-swatch fv-sw-pad"></i>Padding box</span>
+            </div>
+            <div class="fd-row-between">
+              <span class="fd-small fd-muted" id="previewHint">Drag on the preview to reposition · double-click to recenter</span>
+              <div class="fd-row" style="gap:6px">
+                <button type="button" class="fd-btn fd-btn-sm" id="centerBtn">Center Artwork</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="fd-panel" aria-label="Design inspector">
+        <div class="fd-panel-header">
+          <span class="fd-panel-title">Design Inspector</span>
+          <span class="fd-badge" id="inspectorBadge">Sample Logo</span>
+        </div>
+        <div class="fd-panel-pad fd-stack">
+          <!-- Source -->
+          <div class="fv-section fd-stack">
+            <span class="fv-section-title">1 · Logo Source</span>
+            <div class="fd-tabs" id="srcTabs" role="tablist" aria-label="Logo source mode">
+              <button type="button" class="fd-tab is-active" role="tab" data-tab="sample" id="srcTab-sample" aria-selected="true" aria-controls="srcPanel-sample">Sample Logo</button>
+              <button type="button" class="fd-tab" role="tab" data-tab="monogram" id="srcTab-monogram" aria-selected="false" aria-controls="srcPanel-monogram">Monogram</button>
+              <button type="button" class="fd-tab" role="tab" data-tab="upload" id="srcTab-upload" aria-selected="false" aria-controls="srcPanel-upload">Upload</button>
+            </div>
+
+            <div id="srcPanel-sample" role="tabpanel" aria-labelledby="srcTab-sample" class="fv-tabpanel fd-stack">
+              <div class="fv-sample-row">
+                <canvas id="sampleThumb" class="fv-sample-thumb fd-checker" width="56" height="56" aria-hidden="true"></canvas>
+                <div style="flex:1;min-width:0">
+                  <strong id="sampleName" style="font-size:13.5px;display:block">Forge Layers</strong>
+                  <div class="fd-small fd-muted" id="sampleDesc">Cobalt tile with stacked white layers</div>
+                </div>
+              </div>
+              <button type="button" class="fd-btn fd-btn-accent" id="sampleBtn"></button>
+              <p class="fv-hint">Cycles four hand-built vector marks. Each click generates the next sample logo as a fresh 1024 px canvas source, ready for padding, radius, and background tweaks.</p>
+            </div>
+
+            <div id="srcPanel-monogram" role="tabpanel" aria-labelledby="srcTab-monogram" class="fv-tabpanel fd-stack" hidden>
+              <div class="fd-form-grid">
+                <div>
+                  <label class="fd-label" for="monoInitials">Initials <span class="fd-muted">(1–3)</span></label>
+                  <input id="monoInitials" class="fd-input" type="text" maxlength="8" autocomplete="off" spellcheck="false" placeholder="FD" />
+                </div>
+                <div>
+                  <label class="fd-label" for="monoSymbol">Symbol</label>
+                  <select id="monoSymbol" class="fd-select"></select>
+                </div>
+                <div>
+                  <label class="fd-label" for="monoWeight">Font Weight</label>
+                  <select id="monoWeight" class="fd-select"></select>
+                </div>
+                <div>
+                  <label class="fd-label" for="monoShape">Tile Shape</label>
+                  <select id="monoShape" class="fd-select"></select>
+                </div>
+                <div>
+                  <label class="fd-label" for="monoFont">Typeface</label>
+                  <select id="monoFont" class="fd-select"></select>
+                </div>
+                <div>
+                  <label class="fd-label" for="monoFg">Foreground <span class="mono tabular fd-muted" id="monoFgHex">#FFFFFF</span></label>
+                  <input type="color" id="monoFg" class="fd-color" value="#ffffff" />
+                </div>
+                <div>
+                  <label class="fd-label" for="monoBg">Background <span class="mono tabular fd-muted" id="monoBgHex">#1D4ED8</span></label>
+                  <input type="color" id="monoBg" class="fd-color" value="#1d4ed8" />
+                </div>
+                <div>
+                  <label class="fd-label" for="monoGradEnd">Gradient End <span class="mono tabular fd-muted" id="monoGradHex">#1E3A8A</span></label>
+                  <input type="color" id="monoGradEnd" class="fd-color" value="#1e3a8a" />
+                </div>
+              </div>
+              <label class="fd-check"><input type="checkbox" id="monoGradient" /> Restrained diagonal gradient (background → gradient end)</label>
+              <p class="fv-hint">Type 1–3 characters or pick a geometric symbol. The tile shape is drawn on a transparent 1024 px canvas so circle and rounded shapes keep clean transparent corners in every PNG export.</p>
+            </div>
+
+            <div id="srcPanel-upload" role="tabpanel" aria-labelledby="srcTab-upload" class="fv-tabpanel fd-stack" hidden>
+              <div class="fd-dropzone fv-dropzone" id="dropZone" role="region" aria-label="Upload logo image drop zone">
+                <span id="dropIcon" style="display:inline-flex;color:var(--accent)"></span>
+                <strong style="font-size:13px;color:var(--text)">Drop PNG, JPG, WebP, or SVG here</strong>
+                <span class="fd-small">or click to browse · max 10 MB · decoded locally</span>
+                <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,.png,.jpg,.jpeg,.webp,.svg" class="fd-sr-only" aria-label="Choose logo image file" />
+              </div>
+              <div id="sourceStatus" class="fd-status" role="status" aria-live="polite">No file loaded yet. Drop an image above, choose a file, or switch to a generated logo.</div>
+              <p class="fv-hint">Uploaded images stay in browser memory only — they are never saved to localStorage or sent anywhere. Square artwork with transparent margins works best at small favicon sizes.</p>
+            </div>
+          </div>
+
+          <div class="fv-divider"></div>
+
+          <!-- Transform -->
+          <div class="fv-section fd-stack">
+            <span class="fv-section-title">2 · Transform &amp; Canvas</span>
+            <div class="fd-form-grid">
+              <div>
+                <label class="fd-label" for="fitSelect">Fit Mode</label>
+                <select id="fitSelect" class="fd-select">
+                  <option value="contain">Contain (fit)</option>
+                  <option value="cover">Cover (crop)</option>
+                </select>
+              </div>
+              <div>
+                <label class="fd-label" for="bgColor">Background <span class="mono tabular fd-muted" id="bgHex">#0F172A</span></label>
+                <div class="fd-row" style="gap:8px;flex-wrap:nowrap">
+                  <input type="color" id="bgColor" class="fd-color" value="#0f172a" aria-label="Canvas background color" />
+                  <label class="fd-check" style="flex:1;min-width:0"><input type="checkbox" id="transparentChk" checked /> Transparent</label>
+                </div>
+              </div>
+            </div>
+
+            <div class="fv-slider">
+              <label class="fd-label" for="padRange"><span>Padding</span><span class="mono tabular" id="padVal">0%</span></label>
+              <input id="padRange" class="fd-range" type="range" min="0" max="45" step="1" value="0" />
+            </div>
+            <div class="fv-slider">
+              <label class="fd-label" for="radiusRange"><span>Corner Radius</span><span class="mono tabular" id="radiusVal">0%</span></label>
+              <input id="radiusRange" class="fd-range" type="range" min="0" max="50" step="1" value="0" />
+            </div>
+            <div class="fv-slider">
+              <label class="fd-label" for="zoomRange"><span>Zoom</span><span class="mono tabular" id="zoomVal">1.00×</span></label>
+              <input id="zoomRange" class="fd-range" type="range" min="0.5" max="3" step="0.01" value="1" />
+            </div>
+            <div class="fd-form-grid">
+              <div class="fv-slider">
+                <label class="fd-label" for="offXRange"><span>Offset X</span><span class="mono tabular" id="offXVal">0%</span></label>
+                <input id="offXRange" class="fd-range" type="range" min="-50" max="50" step="1" value="0" />
+              </div>
+              <div class="fv-slider">
+                <label class="fd-label" for="offYRange"><span>Offset Y</span><span class="mono tabular" id="offYVal">0%</span></label>
+                <input id="offYRange" class="fd-range" type="range" min="-50" max="50" step="1" value="0" />
+              </div>
+            </div>
+
+            <div class="fd-row-between">
+              <label class="fd-check"><input type="checkbox" id="guideChk" checked /> Show safe-zone guide</label>
+              <button type="button" class="fd-btn fd-btn-sm" id="resetTransformBtn">Reset Transform</button>
+            </div>
+            <p class="fv-hint">Apple touch (180) and maskable (512) icons always export opaque, square, and unmasked because iOS and Android launchers apply their own shape mask. Maskable icons automatically keep at least 20% total safe padding (10% per side).</p>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Real-world previews -->
+    <section class="fd-panel fd-mb-16 fd-enter fd-enter-d2" aria-label="Real-world icon previews">
+      <div class="fd-panel-header">
+        <span class="fd-panel-title"><span id="pvSectionIcon" style="display:inline-flex"></span> Real-World Previews</span>
+        <span class="fd-badge">Live Canvas · Light &amp; Dark</span>
+      </div>
+      <div class="fd-panel-pad">
+        <div class="fv-preview-grid">
+          <!-- Light browser -->
+          <div class="fv-preview-card">
+            <div class="fv-card-head"><strong>Browser Tab &amp; Bookmarks</strong><span class="fd-badge">Light · 16 px &amp; 32 px</span></div>
+            <div class="fv-mock-browser fv-browser-light" aria-label="Light browser tab strip and bookmarks bar mockup">
+              <div class="fv-browser-tabs">
+                <div class="fv-tab fv-tab-active">
+                  <canvas class="fv-tab-ico" data-pv="light16" width="16" height="16" aria-hidden="true"></canvas>
+                  <span class="fv-tab-title" data-app-label>Forge App</span>
+                  <span class="fv-tab-x" aria-hidden="true">×</span>
+                </div>
+                <div class="fv-tab fv-tab-hidpi" title="32 px HiDPI favicon">
+                  <canvas class="fv-tab-ico-lg" data-pv="light32" width="32" height="32" aria-hidden="true"></canvas>
+                  <span class="fv-tab-title" style="flex:0 0 auto">32 px</span>
+                </div>
+              </div>
+              <div class="fv-browser-bar">
+                <span class="fv-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <div class="fv-address-pill"><span class="fv-lock" aria-hidden="true"></span><span data-app-url>forge.app</span></div>
+              </div>
+              <div class="fv-bookmarks">
+                <span class="fv-bm"><canvas class="fv-bm-ico" data-pv="lightBm" width="16" height="16" aria-hidden="true"></canvas><span data-app-label>Forge App</span></span>
+                <span class="fv-bm fv-bm-muted"><i class="fv-bm-sq" aria-hidden="true"></i><span>Docs</span></span>
+                <span class="fv-bm fv-bm-muted fv-bm-extra"><i class="fv-bm-sq fv-bm-sq2" aria-hidden="true"></i><span>Console</span></span>
+              </div>
+            </div>
+            <p class="fv-hint">The 16 px tab icon and 32 px HiDPI variant are rendered at their true pixel size — no scaling tricks, so you see exactly what the browser shows.</p>
+          </div>
+
+          <!-- Dark browser -->
+          <div class="fv-preview-card">
+            <div class="fv-card-head"><strong>Browser Tab &amp; Bookmarks</strong><span class="fd-badge">Dark · 16 px &amp; 32 px</span></div>
+            <div class="fv-mock-browser fv-browser-dark" aria-label="Dark browser tab strip and bookmarks bar mockup">
+              <div class="fv-browser-tabs">
+                <div class="fv-tab fv-tab-active">
+                  <canvas class="fv-tab-ico" data-pv="dark16" width="16" height="16" aria-hidden="true"></canvas>
+                  <span class="fv-tab-title" data-app-label>Forge App</span>
+                  <span class="fv-tab-x" aria-hidden="true">×</span>
+                </div>
+                <div class="fv-tab fv-tab-hidpi" title="32 px HiDPI favicon">
+                  <canvas class="fv-tab-ico-lg" data-pv="dark32" width="32" height="32" aria-hidden="true"></canvas>
+                  <span class="fv-tab-title" style="flex:0 0 auto">32 px</span>
+                </div>
+              </div>
+              <div class="fv-browser-bar">
+                <span class="fv-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <div class="fv-address-pill"><span class="fv-lock" aria-hidden="true"></span><span data-app-url>forge.app</span></div>
+              </div>
+              <div class="fv-bookmarks">
+                <span class="fv-bm"><canvas class="fv-bm-ico" data-pv="darkBm" width="16" height="16" aria-hidden="true"></canvas><span data-app-label>Forge App</span></span>
+                <span class="fv-bm fv-bm-muted"><i class="fv-bm-sq" aria-hidden="true"></i><span>Docs</span></span>
+                <span class="fv-bm fv-bm-muted fv-bm-extra"><i class="fv-bm-sq fv-bm-sq2" aria-hidden="true"></i><span>Console</span></span>
+              </div>
+            </div>
+            <p class="fv-hint">Check legibility on both browser themes. Transparent PNG icons sit directly on the tab surface, just like in Chrome, Edge, Firefox, and Safari.</p>
+          </div>
+
+          <!-- iOS home screen -->
+          <div class="fv-preview-card">
+            <div class="fv-card-head"><strong>iOS Home Screen</strong><span class="fd-badge">180 px · Opaque Squircle</span></div>
+            <div class="fv-phone-wrap">
+              <div class="fv-phone" aria-label="iOS home screen mockup">
+                <div class="fv-phone-status"><span>9:41</span><span class="fv-phone-notch" aria-hidden="true"></span><span>100%</span></div>
+                <div class="fv-ios-grid">
+                  <div class="fv-ios-app">
+                    <div class="fv-ios-tile"><canvas data-pv="ios" width="48" height="48" aria-hidden="true"></canvas></div>
+                    <span class="fv-ios-label" data-app-short>Forge</span>
+                  </div>
+                  <div class="fv-ios-app" aria-hidden="true">
+                    <div class="fv-ios-tile is-ph fv-ios-ph1"><span class="fv-ios-ph" data-ph-icon="fileText"></span></div>
+                    <span class="fv-ios-label">Notes</span>
+                  </div>
+                  <div class="fv-ios-app" aria-hidden="true">
+                    <div class="fv-ios-tile is-ph fv-ios-ph2"><span class="fv-ios-ph" data-ph-icon="play"></span></div>
+                    <span class="fv-ios-label">Music</span>
+                  </div>
+                  <div class="fv-ios-app" aria-hidden="true">
+                    <div class="fv-ios-tile is-ph fv-ios-ph3"><span class="fv-ios-ph" data-ph-icon="image"></span></div>
+                    <span class="fv-ios-label">Photos</span>
+                  </div>
+                  <div class="fv-ios-app" aria-hidden="true">
+                    <div class="fv-ios-tile is-ph fv-ios-ph4"><span class="fv-ios-ph" data-ph-icon="calendar"></span></div>
+                    <span class="fv-ios-label">Calendar</span>
+                  </div>
+                  <div class="fv-ios-app" aria-hidden="true">
+                    <div class="fv-ios-tile is-ph fv-ios-ph5"><span class="fv-ios-ph" data-ph-icon="clock"></span></div>
+                    <span class="fv-ios-label">Clock</span>
+                  </div>
+                  <div class="fv-ios-app" aria-hidden="true">
+                    <div class="fv-ios-tile is-ph fv-ios-ph6"><span class="fv-ios-ph" data-ph-icon="folder"></span></div>
+                    <span class="fv-ios-label">Files</span>
+                  </div>
+                  <div class="fv-ios-app" aria-hidden="true"></div>
+                </div>
+                <div class="fv-ios-dots" aria-hidden="true"><i class="is-on"></i><i></i></div>
+                <div class="fv-ios-dock" aria-hidden="true">
+                  <span class="fv-dock-app fv-dock-1"></span>
+                  <span class="fv-dock-app fv-dock-2"></span>
+                  <span class="fv-dock-app fv-dock-3"></span>
+                  <span class="fv-dock-app fv-dock-4"></span>
+                </div>
+              </div>
+            </div>
+            <p class="fv-hint">The 180 px Apple touch icon is drawn opaque and full-bleed, then cropped by the iOS squircle mask. The label uses your manifest short name.</p>
+          </div>
+
+          <!-- Maskable crops -->
+          <div class="fv-preview-card">
+            <div class="fv-card-head"><strong>Android / PWA Maskable Crop</strong><span class="fd-badge">20% Safe Padding</span></div>
+            <div class="fv-mask-wrap">
+              <div class="fv-mask-tiles">
+                <div class="fv-mask-item">
+                  <div class="fv-mask-shape fv-shape-circle"><canvas data-pv="maskCircle" width="84" height="84" aria-hidden="true"></canvas></div>
+                  <span>Circle mask</span>
+                </div>
+                <div class="fv-mask-item">
+                  <div class="fv-mask-shape fv-shape-squircle"><canvas data-pv="maskSquircle" width="84" height="84" aria-hidden="true"></canvas></div>
+                  <span>Squircle mask</span>
+                </div>
+                <div class="fv-mask-item">
+                  <div class="fv-mask-shape fv-shape-rounded"><canvas data-pv="maskRounded" width="84" height="84" aria-hidden="true"></canvas></div>
+                  <span>Rounded mask</span>
+                </div>
+                <div class="fv-mask-item">
+                  <div class="fv-mask-raw">
+                    <canvas data-pv="maskRaw" width="120" height="120" aria-hidden="true"></canvas>
+                    <span class="fv-safe-ring" aria-hidden="true"></span>
+                    <span class="fv-safe-square" aria-hidden="true"></span>
+                  </div>
+                  <span>Safe-zone guide</span>
+                </div>
+              </div>
+              <p class="fv-hint">Maskable exports keep artwork inside the central 80% safe zone (dashed circle r 40% and 80% square above) with an opaque background, so circle, squircle, and rounded launcher masks never clip your mark.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Exports: icon set + manifest -->
+    <section class="fd-split-wide fd-mb-16 fd-enter fd-enter-d3" aria-label="Icon exports and manifest code">
+      <div class="fd-panel">
+        <div class="fd-panel-header">
+          <span class="fd-panel-title"><span id="exportIcon" style="display:inline-flex"></span> Icon Set &amp; Downloads</span>
+          <div class="fd-row" style="gap:6px">
+            <span class="fd-badge mono tabular" id="packCountBadge">10 PNG · 1 ICO · 3 text files</span>
+            <span class="fd-badge fd-badge-accent mono tabular" id="packSizeBadge">… KB pack</span>
+          </div>
+        </div>
+        <div class="fd-panel-pad fd-stack">
+          <div class="fd-row fv-export-actions" style="gap:8px">
+            <button type="button" class="fd-btn fd-btn-primary" id="dlZipBtn"></button>
+            <button type="button" class="fd-btn" id="dlIcoBtn"></button>
+            <button type="button" class="fd-btn" id="dlAllPngBtn">Download All PNGs</button>
+          </div>
+          <div class="fd-row" style="gap:8px;align-items:center">
+            <span class="fd-badge" id="encodeStatus" role="status" aria-live="polite">Queued</span>
+            <span class="fd-small fd-muted" id="icoInfoText">favicon.ico packs 16, 32 and 48 px PNG entries in one container.</span>
+          </div>
+          <div class="fd-table-wrap">
+            <table class="fd-table fv-sizes-table">
+              <thead>
+                <tr>
+                  <th scope="col">File</th>
+                  <th scope="col">Dimensions</th>
+                  <th scope="col">Purpose</th>
+                  <th scope="col" class="num">Est. size</th>
+                  <th scope="col" class="num">Download</th>
+                </tr>
+              </thead>
+              <tbody id="iconTableBody"></tbody>
+            </table>
+          </div>
+          <p class="fv-hint">Estimated sizes are measured from the actual PNG blobs encoded in your browser. favicon.ico is a true ICONDIR container with PNG-compressed 16, 32, and 48 px entries — parsed and verified in-browser before download.</p>
+        </div>
+      </div>
+
+      <div class="fd-panel">
+        <div class="fd-panel-header">
+          <span class="fd-panel-title"><span id="mfIcon" style="display:inline-flex"></span> PWA Manifest &amp; Code</span>
+          <span class="fd-badge fd-badge-success" id="mfValidBadge">Valid</span>
+        </div>
+        <div class="fd-panel-pad fd-stack">
+          <div class="fd-form-grid">
+            <div>
+              <label class="fd-label" for="appName">App Name</label>
+              <input id="appName" class="fd-input" type="text" maxlength="80" autocomplete="off" placeholder="Forge App" />
+            </div>
+            <div>
+              <label class="fd-label" for="appShort">Short Name <span class="fd-muted">(≤ 12 ideal)</span></label>
+              <input id="appShort" class="fd-input" type="text" maxlength="40" autocomplete="off" placeholder="Forge" />
+            </div>
+          </div>
+          <div class="fd-form-grid">
+            <div>
+              <label class="fd-label" for="themeColorHex">Theme Color</label>
+              <div class="fv-color-row">
+                <input type="color" id="themeColor" class="fd-color" value="#1d4ed8" aria-label="Theme color picker" />
+                <input id="themeColorHex" class="fd-input mono" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="#1D4ED8" />
+              </div>
+            </div>
+            <div>
+              <label class="fd-label" for="bgColorHex">Background Color</label>
+              <div class="fv-color-row">
+                <input type="color" id="bgColorMf" class="fd-color" value="#ffffff" aria-label="Manifest background color picker" />
+                <input id="bgColorHex" class="fd-input mono" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="#FFFFFF" />
+              </div>
+            </div>
+          </div>
+          <div class="fd-form-grid">
+            <div>
+              <label class="fd-label" for="startUrl">Start URL</label>
+              <input id="startUrl" class="fd-input mono" type="text" maxlength="200" autocomplete="off" spellcheck="false" placeholder="/" />
+            </div>
+            <div>
+              <label class="fd-label" for="displayMode">Display Mode</label>
+              <select id="displayMode" class="fd-select"></select>
+            </div>
+          </div>
+          <label class="fd-check"><input type="checkbox" id="optIconsChk" checked /> Include optional 96 / 144 / 384 px icons in manifest &amp; ZIP</label>
+          <div id="mfStatus" class="fd-status ok" role="status" aria-live="polite">
+            <span id="mfStatusText" style="flex:1;min-width:0"></span>
+            <button type="button" class="fd-btn fd-btn-sm" id="autoFixBtn" hidden>Auto-fix</button>
+          </div>
+          <div class="fd-tabs" id="outTabs" role="tablist" aria-label="Generated code output">
+            <button type="button" class="fd-tab is-active" role="tab" data-tab="manifest" id="outTab-manifest" aria-selected="true" aria-controls="outPanel-manifest">Manifest</button>
+            <button type="button" class="fd-tab" role="tab" data-tab="html" id="outTab-html" aria-selected="false" aria-controls="outPanel-html">HTML &lt;head&gt;</button>
+            <button type="button" class="fd-tab" role="tab" data-tab="readme" id="outTab-readme" aria-selected="false" aria-controls="outPanel-readme">README</button>
+          </div>
+          <div id="outPanel-manifest" role="tabpanel" aria-labelledby="outTab-manifest" class="fd-stack">
+            <pre id="outManifest" class="fd-pre mono fv-code" aria-label="Generated manifest.webmanifest JSON"></pre>
+            <div class="fd-row" style="gap:8px">
+              <button type="button" class="fd-btn fd-btn-sm" id="copyManifestBtn"></button>
+              <button type="button" class="fd-btn fd-btn-sm" id="dlManifestBtn"></button>
+              <span class="fd-badge mono tabular" id="manifestSizeBadge">0 B</span>
+            </div>
+          </div>
+          <div id="outPanel-html" role="tabpanel" aria-labelledby="outTab-html" class="fd-stack" hidden>
+            <pre id="outHtml" class="fd-pre mono fv-code" aria-label="Generated HTML head snippet"></pre>
+            <div class="fd-row" style="gap:8px">
+              <button type="button" class="fd-btn fd-btn-sm" id="copyHtmlBtn"></button>
+              <button type="button" class="fd-btn fd-btn-sm" id="dlHtmlBtn"></button>
+            </div>
+          </div>
+          <div id="outPanel-readme" role="tabpanel" aria-labelledby="outTab-readme" class="fd-stack" hidden>
+            <pre id="outReadme" class="fd-pre mono fv-code fv-code-wrap" aria-label="Generated README install steps"></pre>
+            <div class="fd-row" style="gap:8px">
+              <button type="button" class="fd-btn fd-btn-sm" id="copyReadmeBtn"></button>
+              <button type="button" class="fd-btn fd-btn-sm" id="dlReadmeBtn"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="fd-mt-24" aria-labelledby="faqHeading">
+      <h2 id="faqHeading" style="font-size:17px;letter-spacing:-0.02em;margin:0 0 12px">Frequently Asked Questions</h2>
+      <div class="fd-faq">
+        <details>
+          <summary><span>Is my logo uploaded to a server?</span><span class="fd-faq-chev"></span></summary>
+          <div>No. Every image is decoded with an object URL into browser memory and drawn with HTML5 Canvas. Cropping, resizing, ICO container encoding, ZIP packaging, and manifest generation all run 100% locally, and the object URL is revoked as soon as the image finishes decoding.</div>
+        </details>
+        <details>
+          <summary><span>Is favicon.ico a real multi-resolution icon file?</span><span class="fd-faq-chev"></span></summary>
+          <div>Yes. The studio writes a genuine <code>ICONDIR</code> header, three 16-byte <code>ICONDIRENTRY</code> records, and embeds the 16×16, 32×32, and 48×48 PNG images inside the ICO container. The file is parsed and verified in the browser before download.</div>
+        </details>
+        <details>
+          <summary><span>What does the 20% safe padding on maskable icons mean?</span><span class="fd-faq-chev"></span></summary>
+          <div>Maskable icons keep artwork inside the central 80% safe zone: 10% padding per side, 20% total. The <code>maskable-512x512.png</code> export enforces at least that padding automatically and always uses an opaque background so Android launchers can crop it to a circle, squircle, or rounded square without cutting off your mark.</div>
+        </details>
+        <details>
+          <summary><span>Why do Apple touch and maskable icons ignore transparency and corner radius?</span><span class="fd-faq-chev"></span></summary>
+          <div>iOS applies its own squircle mask to <code>apple-touch-icon-180x180.png</code> and renders transparent pixels as black, so the studio always exports that icon opaque and square. Maskable icons follow the same rule because launchers supply the mask shape themselves.</div>
+        </details>
+        <details>
+          <summary><span>How do I install the pack and fix a stale favicon?</span><span class="fd-faq-chev"></span></summary>
+          <div>Unzip the pack into your site root next to <code>index.html</code>, paste the HTML head snippet into your page template, and deploy. Browsers cache favicons aggressively, so hard-refresh and add a version query such as <code>favicon.ico?v=2</code> to the icon links when replacing an existing icon.</div>
+        </details>
+        <details>
+          <summary><span>Does the ZIP download use real compression?</span><span class="fd-faq-chev"></span></summary>
+          <div>The ZIP is a standards-compliant archive with stored entries, CRC-32 checksums, a central directory, and an end-of-central-directory record. Stored entries keep the encoder tiny and deterministic because PNG files are already compressed.</div>
+        </details>
+      </div>
+    </section>
+
+    <!-- Pro banner -->
+    <section class="fd-pro-banner fd-mt-24">
+      <div>
+        <h3>Shipping brand kits for clients?</h3>
+        <p>Favicon Studio stays free and runs 100% in your browser. If you also hand off proposals, invoices, and asset sheets, the one-time Freelance Client Ops Kit bundles offline templates — no subscription required.</p>
+      </div>
+      <a class="fd-btn fd-btn-primary" href="/pricing/">Explore Pro Kits</a>
+    </section>
+  </main>
+
+  <section class="fd-container" style="padding-top:32px"><div id="fd-related-slot"></div></section>
+
+  <div id="fd-footer-slot"></div>
+
+  <script type="module">
+    import { initShell, createUndoStack, initSlidingTabs, bindDropzone } from "/assets/shell.js";
+    import { icon } from "/assets/icons.js";
+    import {
+      DEFAULT_STATE,
+      ICON_SPECS,
+      ICO_SIZES,
+      SAMPLE_LOGOS,
+      MONOGRAM_SYMBOLS,
+      MONOGRAM_WEIGHTS,
+      MONOGRAM_FONTS,
+      MANIFEST_DISPLAY_MODES,
+      STORAGE_KEY,
+      MAX_UPLOAD_BYTES,
+      ACCEPTED_UPLOAD_TYPES,
+      activeIconSpecs,
+      getIconSpec,
+      computeIconGeometry,
+      computeMonogramFontSize,
+      monogramLetters,
+      sanitizeDesignState,
+      sanitizeFilename,
+      formatBytes,
+      normalizeHexColor,
+      isValidHexColor,
+      validateManifestInput,
+      normalizeManifestInput,
+      serializeManifest,
+      buildHeadSnippet,
+      buildReadme,
+      buildIconPack,
+      encodeIco,
+      parseIco,
+      encodeZip,
+      clampNumber,
+    } from "./tool.js";
+
+    const shell = initShell({ toolSlug: "favicon-studio" });
+    const $ = (id) => document.getElementById(id);
+
+    /* ---------------- State & persistence ---------------- */
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return sanitizeDesignState(DEFAULT_STATE);
+        return sanitizeDesignState(JSON.parse(raw));
+      } catch {
+        return sanitizeDesignState(DEFAULT_STATE);
+      }
+    }
+
+    let state = loadState();
+    const undoStack = createUndoStack(state, 80);
+    let histTimer = null;
+    let saveTimer = null;
+
+    function snapshotState() {
+      return JSON.parse(JSON.stringify(state));
+    }
+    function pushHistory(immediate = false) {
+      clearTimeout(histTimer);
+      if (immediate) {
+        undoStack.push(snapshotState());
+        syncUndoUi();
+        return;
+      }
+      histTimer = setTimeout(() => {
+        undoStack.push(snapshotState());
+        syncUndoUi();
+      }, 240);
+    }
+    function pushHistoryDebounced() {
+      pushHistory(false);
+    }
+    function syncUndoUi() {
+      $("undoBtn").disabled = !undoStack.canUndo();
+      $("redoBtn").disabled = !undoStack.canRedo();
+    }
+    function scheduleSave() {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {
+          /* storage unavailable or full — state remains in memory */
+        }
+      }, 260);
+    }
+
+    /* ---------------- Source runtime ---------------- */
+
+    let sourceEl = null;
+    let sourceW = 1024;
+    let sourceH = 1024;
+    let sourceName = "Forge Layers";
+    let uploadImg = null;
+    let uploadName = "";
+    let uploadW = 0;
+    let uploadH = 0;
+    let uploadBytes = 0;
+    let uploadLoading = false;
+    let uploadError = "";
+    let uploadVersion = 0;
+    let lastSourceKey = "";
+    let lastTableOpt = null;
+    let lastValidation = null;
+    let lastOutputs = null;
+
+    function hasSource() {
+      return state.sourceMode === "upload" ? !!uploadImg : true;
+    }
+    function sourceKey() {
+      return JSON.stringify({ mode: state.sourceMode, si: state.sampleIndex, mono: state.monogram, uv: uploadVersion });
+    }
+
+    /* ---------------- Canvas drawing helpers ---------------- */
+
+    function makeCanvas(w, h = w) {
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      return c;
+    }
+    function roundedRectPath(ctx, x, y, w, h, r) {
+      const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+      ctx.beginPath();
+      ctx.moveTo(x + rad, y);
+      ctx.lineTo(x + w - rad, y);
+      ctx.arcTo(x + w, y, x + w, y + rad, rad);
+      ctx.lineTo(x + w, y + h - rad);
+      ctx.arcTo(x + w, y + h, x + w - rad, y + h, rad);
+      ctx.lineTo(x + rad, y + h);
+      ctx.arcTo(x, y + h, x, y + h - rad, rad);
+      ctx.lineTo(x, y + rad);
+      ctx.arcTo(x, y, x + rad, y, rad);
+      ctx.closePath();
+    }
+
+    function drawSampleLogo(index) {
+      const size = 1024;
+      const c = makeCanvas(size);
+      const g = c.getContext("2d");
+      const id = SAMPLE_LOGOS[index]?.id || "forge";
+
+      if (id === "forge") {
+        roundedRectPath(g, 0, 0, size, size, 224);
+        const grad = g.createLinearGradient(0, 0, size, size);
+        grad.addColorStop(0, "#2563eb");
+        grad.addColorStop(0.55, "#1d4ed8");
+        grad.addColorStop(1, "#1e3a8a");
+        g.fillStyle = grad;
+        g.fill();
+        g.save();
+        roundedRectPath(g, 30, 30, size - 60, size - 60, 194);
+        g.strokeStyle = "rgba(255,255,255,0.16)";
+        g.lineWidth = 10;
+        g.stroke();
+        g.restore();
+        g.fillStyle = "#ffffff";
+        g.beginPath();
+        g.moveTo(512, 292);
+        g.lineTo(752, 412);
+        g.lineTo(512, 532);
+        g.lineTo(272, 412);
+        g.closePath();
+        g.fill();
+        g.lineCap = "round";
+        g.lineJoin = "round";
+        g.lineWidth = 54;
+        g.strokeStyle = "rgba(255,255,255,0.80)";
+        g.beginPath();
+        g.moveTo(276, 540);
+        g.lineTo(512, 658);
+        g.lineTo(748, 540);
+        g.stroke();
+        g.strokeStyle = "rgba(255,255,255,0.52)";
+        g.beginPath();
+        g.moveTo(276, 664);
+        g.lineTo(512, 782);
+        g.lineTo(748, 664);
+        g.stroke();
+      } else if (id === "orbit") {
+        g.beginPath();
+        g.arc(512, 512, 512, 0, Math.PI * 2);
+        g.closePath();
+        g.fillStyle = "#111114";
+        g.fill();
+        g.strokeStyle = "rgba(255,255,255,0.08)";
+        g.lineWidth = 12;
+        g.beginPath();
+        g.arc(512, 512, 466, 0, Math.PI * 2);
+        g.stroke();
+        g.strokeStyle = "#fbbf24";
+        g.lineWidth = 58;
+        g.lineCap = "round";
+        g.beginPath();
+        g.arc(512, 512, 250, -Math.PI * 0.62, Math.PI * 0.92);
+        g.stroke();
+        g.fillStyle = "#f4f4f5";
+        g.beginPath();
+        g.arc(512, 512, 92, 0, Math.PI * 2);
+        g.fill();
+        const ang = Math.PI * 0.92;
+        const bx = 512 + 250 * Math.cos(ang);
+        const by = 512 + 250 * Math.sin(ang);
+        g.fillStyle = "#fbbf24";
+        g.beginPath();
+        g.arc(bx, by, 62, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = "#111114";
+        g.beginPath();
+        g.arc(bx, by, 26, 0, Math.PI * 2);
+        g.fill();
+      } else if (id === "pulse") {
+        roundedRectPath(g, 0, 0, size, size, 224);
+        const grad = g.createLinearGradient(0, 0, size, size);
+        grad.addColorStop(0, "#059669");
+        grad.addColorStop(1, "#064e3b");
+        g.fillStyle = grad;
+        g.fill();
+        g.save();
+        roundedRectPath(g, 30, 30, size - 60, size - 60, 194);
+        g.strokeStyle = "rgba(255,255,255,0.14)";
+        g.lineWidth = 10;
+        g.stroke();
+        g.restore();
+        g.strokeStyle = "#ecfdf5";
+        g.lineWidth = 64;
+        g.lineCap = "round";
+        g.lineJoin = "round";
+        g.beginPath();
+        g.moveTo(196, 536);
+        g.lineTo(356, 536);
+        g.lineTo(432, 356);
+        g.lineTo(524, 716);
+        g.lineTo(604, 452);
+        g.lineTo(664, 536);
+        g.lineTo(828, 536);
+        g.stroke();
+      } else {
+        roundedRectPath(g, 0, 0, size, size, 224);
+        g.fillStyle = "#f4f4f5";
+        g.fill();
+        g.save();
+        roundedRectPath(g, 30, 30, size - 60, size - 60, 194);
+        g.strokeStyle = "rgba(9,9,11,0.10)";
+        g.lineWidth = 10;
+        g.stroke();
+        g.restore();
+        g.fillStyle = "#1d4ed8";
+        g.beginPath();
+        g.moveTo(500, 236);
+        g.lineTo(214, 788);
+        g.lineTo(486, 788);
+        g.closePath();
+        g.fill();
+        g.fillStyle = "#09090b";
+        g.beginPath();
+        g.moveTo(524, 236);
+        g.lineTo(810, 788);
+        g.lineTo(538, 788);
+        g.closePath();
+        g.fill();
+        g.fillStyle = "#f59e0b";
+        g.beginPath();
+        g.arc(512, 214, 36, 0, Math.PI * 2);
+        g.fill();
+      }
+      return c;
+    }
+
+    const sampleCanvases = SAMPLE_LOGOS.map((_, i) => drawSampleLogo(i));
+
+    function drawMonogramSymbol(g, symbol, cx, cy, box) {
+      g.save();
+      g.translate(cx - box / 2, cy - box / 2);
+      g.scale(box / 100, box / 100);
+      g.lineCap = "round";
+      g.lineJoin = "round";
+      g.lineWidth = 8.5;
+      if (symbol === "bolt") {
+        g.beginPath();
+        g.moveTo(57, 6);
+        g.lineTo(22, 55);
+        g.lineTo(45, 55);
+        g.lineTo(40, 94);
+        g.lineTo(79, 43);
+        g.lineTo(55, 43);
+        g.closePath();
+        g.fill();
+      } else if (symbol === "layers") {
+        g.beginPath();
+        g.moveTo(50, 14);
+        g.lineTo(86, 33);
+        g.lineTo(50, 52);
+        g.lineTo(14, 33);
+        g.closePath();
+        g.fill();
+        g.beginPath();
+        g.moveTo(15, 52);
+        g.lineTo(50, 71);
+        g.lineTo(85, 52);
+        g.stroke();
+        g.beginPath();
+        g.moveTo(15, 69);
+        g.lineTo(50, 88);
+        g.lineTo(85, 69);
+        g.stroke();
+      } else if (symbol === "diamond") {
+        g.beginPath();
+        g.moveTo(50, 10);
+        g.lineTo(88, 50);
+        g.lineTo(50, 90);
+        g.lineTo(12, 50);
+        g.closePath();
+        g.stroke();
+        g.beginPath();
+        g.arc(50, 50, 9, 0, Math.PI * 2);
+        g.fill();
+      } else if (symbol === "code") {
+        g.beginPath();
+        g.moveTo(35, 26);
+        g.lineTo(12, 50);
+        g.lineTo(35, 74);
+        g.stroke();
+        g.beginPath();
+        g.moveTo(65, 26);
+        g.lineTo(88, 50);
+        g.lineTo(65, 74);
+        g.stroke();
+        g.beginPath();
+        g.moveTo(57, 20);
+        g.lineTo(43, 80);
+        g.stroke();
+      } else if (symbol === "spark") {
+        g.beginPath();
+        g.moveTo(50, 5);
+        g.bezierCurveTo(55, 31, 69, 45, 95, 50);
+        g.bezierCurveTo(69, 55, 55, 69, 50, 95);
+        g.bezierCurveTo(45, 69, 31, 55, 5, 50);
+        g.bezierCurveTo(31, 45, 45, 31, 50, 5);
+        g.closePath();
+        g.fill();
+      }
+      g.restore();
+    }
+
+    function drawMonogramCanvas(mono) {
+      const size = 1024;
+      const c = makeCanvas(size);
+      const g = c.getContext("2d");
+
+      if (mono.shape === "circle") {
+        g.beginPath();
+        g.arc(512, 512, 512, 0, Math.PI * 2);
+        g.closePath();
+      } else if (mono.shape === "rounded") {
+        roundedRectPath(g, 0, 0, size, size, 224);
+      } else {
+        g.beginPath();
+        g.rect(0, 0, size, size);
+      }
+      if (mono.gradient) {
+        const grad = g.createLinearGradient(0, 0, size, size);
+        grad.addColorStop(0, mono.bg);
+        grad.addColorStop(1, mono.gradEnd);
+        g.fillStyle = grad;
+      } else {
+        g.fillStyle = mono.bg;
+      }
+      g.fill();
+
+      if (mono.shape !== "square") {
+        g.save();
+        if (mono.shape === "circle") {
+          g.beginPath();
+          g.arc(512, 512, 494, 0, Math.PI * 2);
+          g.closePath();
+        } else {
+          roundedRectPath(g, 26, 26, size - 52, size - 52, 200);
+        }
+        g.strokeStyle = "rgba(255,255,255,0.14)";
+        g.lineWidth = 10;
+        g.stroke();
+        g.restore();
+      }
+
+      g.fillStyle = mono.fg;
+      g.strokeStyle = mono.fg;
+      if (mono.symbol && mono.symbol !== "none") {
+        drawMonogramSymbol(g, mono.symbol, 512, 512, 520);
+      } else {
+        const letters = monogramLetters(mono.initials);
+        if (letters) {
+          const fontSize = computeMonogramFontSize({ initials: mono.initials, symbol: "none", size });
+          const fontDef = MONOGRAM_FONTS.find((f) => f.id === mono.font) || MONOGRAM_FONTS[0];
+          g.font = `${mono.weight} ${fontSize}px ${fontDef.stack}`;
+          g.textAlign = "center";
+          g.textBaseline = "alphabetic";
+          const metrics = g.measureText(letters);
+          const ascent = Number.isFinite(metrics.actualBoundingBoxAscent) ? metrics.actualBoundingBoxAscent : fontSize * 0.72;
+          const descent = Number.isFinite(metrics.actualBoundingBoxDescent) ? metrics.actualBoundingBoxDescent : fontSize * 0.02;
+          g.fillText(letters, 512, 512 + (ascent - descent) / 2, size * 0.86);
+        }
+      }
+      return c;
+    }
+
+    function rebuildSourceIfNeeded(force = false) {
+      const key = sourceKey();
+      if (!force && key === lastSourceKey) return;
+      lastSourceKey = key;
+      if (state.sourceMode === "sample") {
+        sourceEl = sampleCanvases[state.sampleIndex] || sampleCanvases[0];
+        sourceW = 1024;
+        sourceH = 1024;
+        sourceName = SAMPLE_LOGOS[state.sampleIndex].name;
+      } else if (state.sourceMode === "monogram") {
+        sourceEl = drawMonogramCanvas(state.monogram);
+        sourceW = 1024;
+        sourceH = 1024;
+        sourceName = "Monogram";
+      } else {
+        sourceEl = uploadImg;
+        sourceW = uploadW || 512;
+        sourceH = uploadH || 512;
+        sourceName = uploadName;
+      }
+    }
+
+    /* ---------------- Icon compositor ---------------- */
+
+    function paintIcon(ctx, size, { maskable = false, opaque = false } = {}) {
+      ctx.save();
+      ctx.clearRect(0, 0, size, size);
+      const tr = state.transform;
+      const forceBg = maskable || opaque;
+      const useRadius = forceBg ? 0 : clampNumber(tr.radius, 0, 50, 0);
+      if (useRadius > 0) {
+        roundedRectPath(ctx, 0, 0, size, size, (size * useRadius) / 100);
+        ctx.clip();
+      }
+      if (forceBg || !tr.transparent) {
+        ctx.fillStyle = tr.bgColor;
+        ctx.fillRect(0, 0, size, size);
+      }
+      if (sourceEl) {
+        const geo = computeIconGeometry({
+          srcW: sourceW,
+          srcH: sourceH,
+          size,
+          fit: tr.fit,
+          paddingPct: tr.padding,
+          zoom: tr.zoom,
+          offsetX: tr.offsetX,
+          offsetY: tr.offsetY,
+          maskable,
+        });
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        try {
+          ctx.drawImage(sourceEl, geo.drawX, geo.drawY, geo.drawW, geo.drawH);
+        } catch {
+          /* source not decodable yet — keep background only */
+        }
+      }
+      ctx.restore();
+    }
+
+    function makeIconCanvas(size, opts = {}) {
+      const c = makeCanvas(size);
+      paintIcon(c.getContext("2d"), size, opts);
+      return c;
+    }
+
+    function drawGuides(ctx, size) {
+      const geo = computeIconGeometry({
+        srcW: sourceW,
+        srcH: sourceH,
+        size,
+        fit: state.transform.fit,
+        paddingPct: state.transform.padding,
+        zoom: state.transform.zoom,
+        offsetX: state.transform.offsetX,
+        offsetY: state.transform.offsetY,
+      });
+      ctx.save();
+      ctx.lineWidth = Math.max(2, size * 0.006);
+      ctx.strokeStyle = "rgba(16,185,129,0.95)";
+      ctx.setLineDash([size * 0.028, size * 0.018]);
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size * 0.4, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.lineWidth = Math.max(2, size * 0.005);
+      ctx.strokeStyle = "rgba(59,130,246,0.95)";
+      ctx.setLineDash([size * 0.016, size * 0.012]);
+      ctx.strokeRect(size * 0.1, size * 0.1, size * 0.8, size * 0.8);
+
+      if (geo.padPx > 0) {
+        const p = geo.padPx;
+        ctx.lineWidth = Math.max(1.5, size * 0.005);
+        ctx.strokeStyle = "rgba(245,158,11,0.98)";
+        ctx.setLineDash([size * 0.01, size * 0.01]);
+        ctx.strokeRect(p, p, size - p * 2, size - p * 2);
+      }
+
+      ctx.setLineDash([]);
+      ctx.lineCap = "round";
+      const cx = size / 2;
+      const cy = size / 2;
+      const arm = size * 0.032;
+      const passes = [
+        { color: "rgba(9,9,11,0.65)", w: Math.max(4, size * 0.012) },
+        { color: "rgba(255,255,255,0.95)", w: Math.max(2, size * 0.006) },
+      ];
+      for (const pass of passes) {
+        ctx.strokeStyle = pass.color;
+        ctx.lineWidth = pass.w;
+        ctx.beginPath();
+        ctx.moveTo(cx - arm, cy);
+        ctx.lineTo(cx + arm, cy);
+        ctx.moveTo(cx, cy - arm);
+        ctx.lineTo(cx, cy + arm);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    /* ---------------- Preview stage ---------------- */
+
+    const previewCanvas = $("previewCanvas");
+    const pctx = previewCanvas.getContext("2d");
+
+    function renderPreviewStage() {
+      const inUpload = state.sourceMode === "upload";
+      const showEmpty = inUpload && !uploadImg && !uploadLoading && !uploadError;
+      const showLoading = inUpload && !uploadImg && uploadLoading;
+      const showError = inUpload && !uploadImg && !!uploadError;
+
+      $("stageEmpty").hidden = !showEmpty;
+      $("stageLoading").hidden = !showLoading;
+      $("stageError").hidden = !showError;
+      if (showError) $("stageErrorText").textContent = uploadError;
+      previewCanvas.hidden = showEmpty || showLoading || showError;
+
+      if (showEmpty || showLoading || showError) {
+        pctx.clearRect(0, 0, 512, 512);
+        return;
+      }
+      if (!hasSource()) {
+        pctx.clearRect(0, 0, 512, 512);
+        return;
+      }
+      paintIcon(pctx, 512, {});
+      if (state.guide) drawGuides(pctx, 512);
+    }
+
+    /* ---------------- Real-world previews ---------------- */
+
+    const PV_CANVASES = {
+      light16: { size: 16, opts: {} },
+      light32: { size: 32, opts: {} },
+      lightBm: { size: 16, opts: {} },
+      dark16: { size: 16, opts: {} },
+      dark32: { size: 32, opts: {} },
+      darkBm: { size: 16, opts: {} },
+      ios: { size: 48, opts: { opaque: true } },
+      maskCircle: { size: 84, opts: { maskable: true } },
+      maskSquircle: { size: 84, opts: { maskable: true } },
+      maskRounded: { size: 84, opts: { maskable: true } },
+      maskRaw: { size: 120, opts: { maskable: true } },
+    };
+
+    function renderPreviews() {
+      const ready = hasSource();
+      document.querySelectorAll("canvas[data-pv]").forEach((cv) => {
+        const cfg = PV_CANVASES[cv.dataset.pv];
+        if (!cfg) return;
+        if (cv.width !== cfg.size) {
+          cv.width = cfg.size;
+          cv.height = cfg.size;
+        }
+        const ctx = cv.getContext("2d");
+        if (!ready) {
+          ctx.clearRect(0, 0, cfg.size, cfg.size);
+          return;
+        }
+        paintIcon(ctx, cfg.size, cfg.opts);
+      });
+
+      const norm = normalizeManifestInput(state.manifest);
+      document.querySelectorAll("[data-app-label]").forEach((el) => {
+        el.textContent = norm.name;
+      });
+      document.querySelectorAll("[data-app-short]").forEach((el) => {
+        el.textContent = norm.shortName;
+      });
+      const urlText = /^https?:\/\//i.test(norm.startUrl)
+        ? norm.startUrl.replace(/^https?:\/\//i, "")
+        : `forge.app${norm.startUrl === "/" ? "" : norm.startUrl.startsWith("/") ? norm.startUrl : `/${norm.startUrl}`}`;
+      document.querySelectorAll("[data-app-url]").forEach((el) => {
+        el.textContent = urlText.slice(0, 46);
+      });
+    }
+
+    function renderSampleThumb() {
+      const cv = $("sampleThumb");
+      const ctx = cv.getContext("2d");
+      ctx.clearRect(0, 0, 56, 56);
+      const full = sampleCanvases[state.sampleIndex] || sampleCanvases[0];
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(full, 0, 0, 56, 56);
+    }
+
+    /* ---------------- Icon table ---------------- */
+
+    function renderTableStructure() {
+      const specs = activeIconSpecs(state.includeOptional);
+      const rows = [`<tr>
+        <td class="col-file"><div class="fv-file-cell"><span class="fv-file-ico" aria-hidden="true">ICO</span><span class="fv-filename mono">favicon.ico</span></div></td>
+        <td class="col-dims mono tabular">16, 32, 48 px</td>
+        <td class="col-purpose fv-purpose">Multi-resolution ICO (3 PNG entries)</td>
+        <td class="col-size num mono tabular" data-size-for="ico">…</td>
+        <td class="col-dl num"><button type="button" class="fd-btn fd-btn-sm" data-dl-icon="ico" aria-label="Download favicon.ico">${icon("download", "fd-icon-sm")} ICO</button></td>
+      </tr>`];
+      for (const spec of specs) {
+        rows.push(`<tr>
+          <td class="col-file"><div class="fv-file-cell"><canvas class="fv-thumb fd-checker" data-thumb="${escapeAttr(spec.id)}" width="36" height="36" aria-hidden="true"></canvas><span class="fv-filename mono">${escapeAttr(spec.file)}</span></div></td>
+          <td class="col-dims mono tabular">${spec.width} × ${spec.height}</td>
+          <td class="col-purpose fv-purpose">${escapeAttr(spec.purpose)}</td>
+          <td class="col-size num mono tabular" data-size-for="${escapeAttr(spec.file)}">…</td>
+          <td class="col-dl num"><button type="button" class="fd-btn fd-btn-sm" data-dl-icon="${escapeAttr(spec.id)}" aria-label="Download ${escapeAttr(spec.file)}">${icon("download", "fd-icon-sm")} PNG</button></td>
+        </tr>`);
+      }
+      $("iconTableBody").innerHTML = rows.join("");
+    }
+
+    function escapeAttr(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function renderTableVisuals() {
+      const ready = hasSource();
+      $("iconTableBody").querySelectorAll("canvas[data-thumb]").forEach((cv) => {
+        const spec = getIconSpec(cv.dataset.thumb);
+        const ctx = cv.getContext("2d");
+        ctx.clearRect(0, 0, 36, 36);
+        if (spec && ready) paintIcon(ctx, 36, { maskable: spec.maskable, opaque: spec.opaque });
+      });
+      updateSizeCells();
+    }
+
+    /* ---------------- Encoding cache (real PNG blobs) ---------------- */
+
+    let encodeCache = { key: "", png: null, ico: null, icoInfo: null, error: null, busy: false };
+    let encodeTimer = null;
+    let encodeChain = Promise.resolve();
+    let encodeRunId = 0;
+
+    function stateEncodeKey() {
+      return JSON.stringify({ src: sourceKey(), tr: state.transform, opt: state.includeOptional });
+    }
+
+    function canvasToPngBytes(canvas) {
+      return new Promise((resolve) => {
+        canvas.toBlob((blob) => {
+          if (!blob) {
+            resolve(null);
+            return;
+          }
+          blob.arrayBuffer().then((buf) => resolve(new Uint8Array(buf))).catch(() => resolve(null));
+        }, "image/png");
+      });
+    }
+
+    function scheduleEncode(delay = 220) {
+      clearTimeout(encodeTimer);
+      encodeTimer = setTimeout(() => {
+        encodeAll();
+      }, delay);
+    }
+
+    function encodeAll() {
+      const run = async () => {
+        const id = ++encodeRunId;
+        if (!hasSource()) {
+          encodeCache = { key: stateEncodeKey(), png: null, ico: null, icoInfo: null, error: null, busy: false };
+          updateSizeCells();
+          updatePackMeta();
+          updateEncodeStatus();
+          return null;
+        }
+        const key = stateEncodeKey();
+        encodeCache.busy = true;
+        updateEncodeStatus();
+        try {
+          const specs = activeIconSpecs(state.includeOptional);
+          const png = new Map();
+          for (const spec of specs) {
+            const canvas = makeIconCanvas(spec.width, { maskable: spec.maskable, opaque: spec.opaque });
+            const bytes = await canvasToPngBytes(canvas);
+            if (!bytes) throw new Error(`PNG encoding failed for ${spec.file}`);
+            png.set(spec.file, bytes);
+          }
+          const icoEntries = ICO_SIZES.map((size) => {
+            const spec = specs.find((s) => s.width === size && s.inIco);
+            return { size, png: png.get(spec.file) };
+          });
+          const ico = encodeIco(icoEntries);
+          const icoInfo = parseIco(ico);
+          if (id === encodeRunId) {
+            encodeCache = { key, png, ico, icoInfo, error: null, busy: false };
+          }
+          return { key, png, ico, icoInfo, error: null };
+        } catch (err) {
+          if (id === encodeRunId) {
+            encodeCache = { key, png: null, ico: null, icoInfo: null, error: String(err?.message || err), busy: false };
+            shell.showToast("Icon encoding failed — try a smaller or simpler image", "err");
+          }
+          return null;
+        } finally {
+          if (id === encodeRunId) {
+            encodeCache.busy = false;
+            updateSizeCells();
+            updatePackMeta();
+            updateEncodeStatus();
+          }
+        }
+      };
+      encodeChain = encodeChain.then(run, run);
+      return encodeChain;
+    }
+
+    async function ensureEncoded() {
+      if (!hasSource()) {
+        shell.showToast("Upload an image or generate a logo first", "warn");
+        return null;
+      }
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        const key = stateEncodeKey();
+        if (encodeCache.png && encodeCache.ico && encodeCache.key === key) return encodeCache;
+        await encodeAll();
+        if (encodeCache.png && encodeCache.ico && encodeCache.key === stateEncodeKey()) return encodeCache;
+      }
+      if (encodeCache.error) shell.showToast(`Icon encoding failed: ${encodeCache.error}`, "err");
+      return null;
+    }
+
+    function updateSizeCells() {
+      document.querySelectorAll("[data-size-for]").forEach((cell) => {
+        const key = cell.dataset.sizeFor;
+        if (key === "ico") {
+          cell.textContent = encodeCache.ico ? formatBytes(encodeCache.ico.length) : "…";
+          return;
+        }
+        const bytes = encodeCache.png ? encodeCache.png.get(key) : null;
+        cell.textContent = bytes ? formatBytes(bytes.length) : "…";
+      });
+    }
+
+    function updateEncodeStatus() {
+      const el = $("encodeStatus");
+      if (!hasSource()) {
+        el.className = "fd-badge fd-badge-warning";
+        el.textContent = "Waiting for artwork";
+        return;
+      }
+      if (encodeCache.busy) {
+        el.className = "fd-badge fd-badge-accent";
+        el.textContent = "Encoding PNGs…";
+        return;
+      }
+      if (encodeCache.error) {
+        el.className = "fd-badge fd-badge-danger";
+        el.textContent = "Encode error — retry a download";
+        return;
+      }
+      if (encodeCache.icoInfo) {
+        el.className = "fd-badge fd-badge-success";
+        el.textContent = `Ready · ICO verified (${encodeCache.icoInfo.count} entries)`;
+        return;
+      }
+      el.className = "fd-badge";
+      el.textContent = "Queued";
+    }
+
+    function updatePackMeta() {
+      const specs = activeIconSpecs(state.includeOptional);
+      $("packCountBadge").textContent = `${specs.length} PNG · 1 ICO · 3 text files`;
+      const cache = encodeCache;
+      if (cache.png && cache.ico) {
+        let total = cache.ico.length;
+        for (const spec of specs) {
+          const bytes = cache.png.get(spec.file);
+          if (bytes) total += bytes.length;
+        }
+        const encoder = new TextEncoder();
+        total += encoder.encode(lastOutputs?.manifestText || "").length;
+        total += encoder.encode(lastOutputs?.htmlText || "").length;
+        total += encoder.encode(lastOutputs?.readmeText || "").length;
+        $("packSizeBadge").textContent = `≈ ${formatBytes(total)} pack`;
+        if (cache.icoInfo) {
+          $("icoInfoText").textContent = `favicon.ico · ${cache.icoInfo.count} PNG entries (${cache.icoInfo.entries.map((e) => e.width).join(" / ")} px) · ${formatBytes(cache.ico.length)}`;
+        }
+      } else {
+        $("packSizeBadge").textContent = "… KB pack";
+        $("icoInfoText").textContent = "favicon.ico packs 16, 32 and 48 px PNG entries in one container.";
+      }
+    }
+
+    /* ---------------- Outputs & validation ---------------- */
+
+    function renderOutputs() {
+      const validation = validateManifestInput(state.manifest);
+      lastValidation = validation;
+      const manifestText = serializeManifest(state.manifest, { includeOptional: state.includeOptional });
+      const htmlText = buildHeadSnippet(state.manifest);
+      const readmeText = buildReadme(state.manifest, { includeOptional: state.includeOptional });
+      lastOutputs = { manifestText, htmlText, readmeText, validation };
+
+      $("outManifest").textContent = manifestText;
+      $("outHtml").textContent = htmlText;
+      $("outReadme").textContent = readmeText;
+      let iconCount = 0;
+      try {
+        iconCount = JSON.parse(manifestText).icons.length;
+      } catch {
+        iconCount = 0;
+      }
+      $("manifestSizeBadge").textContent = `${formatBytes(new TextEncoder().encode(manifestText).length)} · ${iconCount} icons`;
+
+      const status = $("mfStatus");
+      const text = $("mfStatusText");
+      const fixBtn = $("autoFixBtn");
+      const badge = $("mfValidBadge");
+      if (validation.ok && validation.warnings.length === 0) {
+        status.className = "fd-status ok";
+        text.textContent = "Manifest is valid and ready to install. All fields pass PWA checks.";
+        fixBtn.hidden = true;
+        badge.className = "fd-badge fd-badge-success";
+        badge.textContent = "Valid";
+      } else if (validation.ok) {
+        status.className = "fd-status warn";
+        text.textContent = `Valid with ${validation.warnings.length} tip${validation.warnings.length === 1 ? "" : "s"}: ${validation.warnings.map((w) => w.message).join(" ")}`;
+        fixBtn.hidden = true;
+        badge.className = "fd-badge fd-badge-warning";
+        badge.textContent = `${validation.warnings.length} tip${validation.warnings.length === 1 ? "" : "s"}`;
+      } else {
+        status.className = "fd-status err";
+        text.textContent = `${validation.errors.length} issue${validation.errors.length === 1 ? "" : "s"}: ${validation.errors.map((e) => e.message).join(" ")}`;
+        fixBtn.hidden = false;
+        badge.className = "fd-badge fd-badge-danger";
+        badge.textContent = "Needs attention";
+      }
+    }
+
+    function updateActionAvailability() {
+      const canImg = hasSource();
+      const valid = lastValidation ? lastValidation.ok : true;
+      const zipBtn = $("dlZipBtn");
+      zipBtn.disabled = !(canImg && valid);
+      zipBtn.title = !canImg
+        ? "Upload an image or generate a logo first"
+        : !valid
+          ? "Fix the manifest fields before downloading the pack"
+          : "Download every icon, manifest, head snippet, and README as one ZIP";
+      $("dlIcoBtn").disabled = !canImg;
+      $("dlAllPngBtn").disabled = !canImg;
+      $("iconTableBody").querySelectorAll("[data-dl-icon]").forEach((btn) => {
+        btn.disabled = !canImg;
+      });
+      for (const id of ["copyManifestBtn", "dlManifestBtn", "copyHtmlBtn", "dlHtmlBtn", "copyReadmeBtn", "dlReadmeBtn"]) {
+        const el = $(id);
+        if (el) el.disabled = !valid;
+      }
+    }
+
+    /* ---------------- Downloads ---------------- */
+
+    async function downloadIcon(kind) {
+      if (!hasSource()) {
+        shell.showToast("Upload an image or generate a logo first", "warn");
+        return;
+      }
+      const cache = await ensureEncoded();
+      if (!cache) return;
+      if (kind === "ico") {
+        shell.downloadBlob("favicon.ico", new Blob([cache.ico], { type: "image/x-icon" }));
+        shell.showToast(`Downloaded favicon.ico (${formatBytes(cache.ico.length)}, 3 PNG entries)`, "ok");
+        return;
+      }
+      const spec = ICON_SPECS.find((s) => s.id === kind);
+      if (!spec) return;
+      const bytes = cache.png.get(spec.file);
+      if (!bytes) {
+        shell.showToast(`PNG data missing for ${spec.file}`, "err");
+        return;
+      }
+      shell.downloadBlob(spec.file, new Blob([bytes], { type: "image/png" }));
+      shell.showToast(`Downloaded ${spec.file} (${formatBytes(bytes.length)})`, "ok");
+    }
+
+    async function downloadAllPngs() {
+      if (!hasSource()) {
+        shell.showToast("Upload an image or generate a logo first", "warn");
+        return;
+      }
+      const cache = await ensureEncoded();
+      if (!cache) return;
+      const specs = activeIconSpecs(state.includeOptional);
+      let count = 0;
+      for (const spec of specs) {
+        const bytes = cache.png.get(spec.file);
+        if (!bytes) continue;
+        shell.downloadBlob(spec.file, new Blob([bytes], { type: "image/png" }));
+        count += 1;
+        await new Promise((resolve) => setTimeout(resolve, 170));
+      }
+      shell.showToast(`Downloaded ${count} PNG icons individually`, "ok");
+    }
+
+    async function downloadZip() {
+      if (!hasSource()) {
+        shell.showToast("Upload an image or generate a logo first", "warn");
+        return;
+      }
+      if (!lastValidation || !lastValidation.ok) {
+        shell.showToast("Fix the manifest fields before downloading the ZIP", "warn");
+        return;
+      }
+      const cache = await ensureEncoded();
+      if (!cache) return;
+      try {
+        const pack = buildIconPack({
+          pngByFile: cache.png,
+          icoBytes: cache.ico,
+          input: state.manifest,
+          includeOptional: state.includeOptional,
+        });
+        const zipBytes = encodeZip(pack.files, { date: new Date() });
+        const zipName = `${sanitizeFilename(state.manifest.name, "app")}-icon-pack.zip`;
+        shell.downloadBlob(zipName, new Blob([zipBytes], { type: "application/zip" }));
+        shell.showToast(`Downloaded ${zipName} — ${pack.files.length} files, ${formatBytes(zipBytes.length)}`, "ok");
+      } catch (err) {
+        shell.showToast(`ZIP build failed: ${String(err?.message || err)}`, "err");
+      }
+    }
+
+    function requireValidOutputs() {
+      if (!lastOutputs || !lastOutputs.validation.ok) {
+        shell.showToast("Fix the manifest fields first", "warn");
+        return null;
+      }
+      return lastOutputs;
+    }
+
+    /* ---------------- Controls sync ---------------- */
+
+    function setInput(el, value) {
+      if (!el) return;
+      const next = String(value ?? "");
+      if (el.value !== next) el.value = next;
+    }
+
+    function syncControls() {
+      const mono = state.monogram;
+      const tr = state.transform;
+      const mf = state.manifest;
+
+      setInput($("monoInitials"), mono.initials);
+      $("monoSymbol").value = mono.symbol;
+      $("monoWeight").value = String(mono.weight);
+      $("monoShape").value = mono.shape;
+      $("monoFont").value = mono.font;
+      $("monoFg").value = mono.fg;
+      $("monoFgHex").textContent = mono.fg.toUpperCase();
+      $("monoBg").value = mono.bg;
+      $("monoBgHex").textContent = mono.bg.toUpperCase();
+      $("monoGradEnd").value = mono.gradEnd;
+      $("monoGradHex").textContent = mono.gradEnd.toUpperCase();
+      $("monoGradEnd").disabled = !mono.gradient;
+      $("monoGradient").checked = mono.gradient;
+
+      $("fitSelect").value = tr.fit;
+      $("padRange").value = tr.padding;
+      $("padVal").textContent = `${tr.padding}%`;
+      $("radiusRange").value = tr.radius;
+      $("radiusVal").textContent = `${tr.radius}%`;
+      $("zoomRange").value = tr.zoom;
+      $("zoomVal").textContent = `${Number(tr.zoom).toFixed(2)}×`;
+      $("offXRange").value = tr.offsetX;
+      $("offXVal").textContent = `${tr.offsetX > 0 ? "+" : ""}${tr.offsetX}%`;
+      $("offYRange").value = tr.offsetY;
+      $("offYVal").textContent = `${tr.offsetY > 0 ? "+" : ""}${tr.offsetY}%`;
+      $("bgColor").value = tr.bgColor;
+      $("bgHex").textContent = tr.bgColor.toUpperCase();
+      $("transparentChk").checked = tr.transparent;
+      $("guideChk").checked = state.guide;
+      const gb = $("guideToggleBtn");
+      gb.setAttribute("aria-pressed", state.guide ? "true" : "false");
+      gb.classList.toggle("is-on", state.guide);
+      $("guideLegend").classList.toggle("is-off", !state.guide);
+
+      setInput($("appName"), mf.name);
+      setInput($("appShort"), mf.shortName);
+      setInput($("themeColorHex"), mf.themeColor);
+      if (isValidHexColor(mf.themeColor)) $("themeColor").value = normalizeHexColor(mf.themeColor);
+      setInput($("bgColorHex"), mf.backgroundColor);
+      if (isValidHexColor(mf.backgroundColor)) $("bgColorMf").value = normalizeHexColor(mf.backgroundColor);
+      setInput($("startUrl"), mf.startUrl);
+      $("displayMode").value = mf.display;
+      $("optIconsChk").checked = state.includeOptional;
+
+      const sample = SAMPLE_LOGOS[state.sampleIndex];
+      $("sampleName").textContent = sample.name;
+      $("sampleDesc").textContent = sample.desc;
+
+      $("inspectorBadge").textContent = state.sourceMode === "sample" ? "Sample Logo" : state.sourceMode === "monogram" ? "Monogram" : "Upload";
+      $("srcDimBadge").textContent = hasSource() ? `${sourceName || "Artwork"} · ${sourceW}×${sourceH}` : "No artwork";
+    }
+
+    function updateSourceStatus() {
+      const el = $("sourceStatus");
+      if (uploadLoading) {
+        el.className = "fd-status fd-mt-8";
+        el.textContent = "Decoding image in browser memory…";
+        return;
+      }
+      if (uploadError) {
+        el.className = "fd-status err fd-mt-8";
+        el.textContent = uploadError;
+        return;
+      }
+      if (uploadImg) {
+        el.className = "fd-status ok fd-mt-8";
+        el.textContent = `Loaded ${uploadName} (${uploadW}×${uploadH}) · ${formatBytes(uploadBytes)} · object URL revoked after decode.`;
+        return;
+      }
+      el.className = "fd-status fd-mt-8";
+      el.textContent = "No file loaded yet. Drop an image above, choose a file, or switch to a generated logo.";
+    }
+
+    /* ---------------- Render loop ---------------- */
+
+    let rafPending = false;
+
+    function render() {
+      if (rafPending) return;
+      rafPending = true;
+      requestAnimationFrame(() => {
+        rafPending = false;
+        renderNow();
+      });
+    }
+
+    function renderNow() {
+      rebuildSourceIfNeeded();
+      syncControls();
+      renderPreviewStage();
+      renderPreviews();
+      renderSampleThumb();
+      if (lastTableOpt !== state.includeOptional) {
+        lastTableOpt = state.includeOptional;
+        renderTableStructure();
+      }
+      renderTableVisuals();
+      renderOutputs();
+      updateActionAvailability();
+      updatePackMeta();
+      updateEncodeStatus();
+      updateSourceStatus();
+      scheduleEncode();
+      scheduleSave();
+    }
+
+    /* ---------------- Tabs ---------------- */
+
+    function bindTabKeys(container) {
+      if (!container) return;
+      container.addEventListener("keydown", (e) => {
+        if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(e.key)) return;
+        const tabs = [...container.querySelectorAll(".fd-tab")];
+        const idx = tabs.indexOf(document.activeElement);
+        if (idx < 0) return;
+        e.preventDefault();
+        let next = idx;
+        if (e.key === "ArrowRight") next = (idx + 1) % tabs.length;
+        else if (e.key === "ArrowLeft") next = (idx - 1 + tabs.length) % tabs.length;
+        else if (e.key === "Home") next = 0;
+        else next = tabs.length - 1;
+        tabs[next].focus();
+        tabs[next].click();
+      });
+    }
+
+    function setSourceMode(mode, push = false) {
+      if (!["sample", "monogram", "upload"].includes(mode)) return;
+      const changed = state.sourceMode !== mode;
+      state.sourceMode = mode;
+      $("srcPanel-sample").hidden = mode !== "sample";
+      $("srcPanel-monogram").hidden = mode !== "monogram";
+      $("srcPanel-upload").hidden = mode !== "upload";
+      if (mode !== "upload") uploadError = "";
+      if (changed) {
+        render();
+        if (push) pushHistory(true);
+      }
+      srcTabs.refresh();
+    }
+
+    const srcTabs = initSlidingTabs($("srcTabs"), (tabId) => {
+      setSourceMode(tabId, true);
+    });
+    bindTabKeys($("srcTabs"));
+
+    const outTabs = initSlidingTabs($("outTabs"), (tabId) => {
+      for (const id of ["manifest", "html", "readme"]) {
+        $(`outPanel-${id}`).hidden = id !== tabId;
+      }
+      outTabs.refresh();
+    });
+    bindTabKeys($("outTabs"));
+
+    /* ---------------- File upload ---------------- */
+
+    function switchToUploadAndRender() {
+      if (state.sourceMode !== "upload") {
+        srcTabs.activateById("upload");
+      }
+    }
+
+    function loadImageFile(file) {
+      if (!file) return;
+      const typeOk = ACCEPTED_UPLOAD_TYPES.includes(file.type) || /\.(png|jpe?g|webp|svg)$/i.test(file.name);
+      if (!typeOk) {
+        uploadLoading = false;
+        uploadError = `Unsupported file type${file.type ? ` (${file.type})` : ""}. Use PNG, JPG, WebP, or SVG.`;
+        switchToUploadAndRender();
+        render();
+        shell.showToast("Unsupported format — use PNG, JPG, WebP, or SVG", "err");
+        return;
+      }
+      if (file.size === 0) {
+        uploadLoading = false;
+        uploadError = "That file is empty (0 bytes). Choose a different image.";
+        switchToUploadAndRender();
+        render();
+        shell.showToast("Empty file — choose a different image", "err");
+        return;
+      }
+      if (file.size > MAX_UPLOAD_BYTES) {
+        uploadLoading = false;
+        uploadError = `File is ${formatBytes(file.size)} — the limit is ${formatBytes(MAX_UPLOAD_BYTES)}.`;
+        switchToUploadAndRender();
+        render();
+        shell.showToast(`Image exceeds ${formatBytes(MAX_UPLOAD_BYTES)} limit`, "err");
+        return;
+      }
+
+      switchToUploadAndRender();
+      uploadError = "";
+      uploadLoading = true;
+      render();
+
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.decoding = "async";
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        uploadLoading = false;
+        uploadImg = img;
+        uploadW = img.naturalWidth || img.width || 512;
+        uploadH = img.naturalHeight || img.height || 512;
+        uploadName = file.name;
+        uploadBytes = file.size;
+        uploadVersion += 1;
+        uploadError = "";
+        state.transform.zoom = 1;
+        state.transform.offsetX = 0;
+        state.transform.offsetY = 0;
+        render();
+        pushHistory(true);
+        shell.showToast(`Loaded ${file.name} (${uploadW}×${uploadH})`, "ok");
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        uploadLoading = false;
+        uploadError = `Could not decode "${file.name}". The file may be corrupt or use an unsupported encoding.`;
+        render();
+        shell.showToast("Could not decode image file", "err");
+      };
+      img.src = url;
+    }
+
+    bindDropzone($("dropZone"), (files) => loadImageFile(files[0]), { maxBytes: MAX_UPLOAD_BYTES });
+
+    /* ---------------- History apply ---------------- */
+
+    function applySnapshot(snap) {
+      if (!snap) return;
+      state = sanitizeDesignState(snap);
+      uploadError = "";
+      srcTabs.activateById(state.sourceMode);
+      render();
+      syncUndoUi();
+    }
+
+    /* ---------------- Sample logo ---------------- */
+
+    function nextSample() {
+      const nextIndex = (state.sampleIndex + 1) % SAMPLE_LOGOS.length;
+      const wasSample = state.sourceMode === "sample";
+      state.sampleIndex = nextIndex;
+      if (!wasSample) {
+        srcTabs.activateById("sample");
+      } else {
+        render();
+        pushHistory(true);
+      }
+      shell.showToast(`Generated sample logo: ${SAMPLE_LOGOS[nextIndex].name}`, "info");
+    }
+
+    /* ---------------- Init icons & selects ---------------- */
+
+    $("heroIcon").innerHTML = icon("layers", "fd-icon-lg");
+    $("undoBtn").innerHTML = `${icon("undo", "fd-icon-sm")} Undo`;
+    $("redoBtn").innerHTML = `${icon("redo", "fd-icon-sm")} Redo`;
+    $("heroSampleBtn").innerHTML = `${icon("sparkles", "fd-icon-sm")} Sample Logo`;
+    $("resetBtn").innerHTML = `${icon("refresh", "fd-icon-sm")} Reset`;
+    $("sampleBtn").innerHTML = `${icon("sparkles", "fd-icon-sm")} Generate Sample Logo`;
+    $("dropIcon").innerHTML = icon("upload", "fd-icon-lg");
+    $("pvTitleIcon").innerHTML = icon("eye", "fd-icon-sm");
+    $("pvSectionIcon").innerHTML = icon("layers", "fd-icon-sm");
+    $("exportIcon").innerHTML = icon("download", "fd-icon-sm");
+    $("mfIcon").innerHTML = icon("fileText", "fd-icon-sm");
+    $("stageEmptyIcon").innerHTML = icon("image", "fd-icon-lg");
+    $("stageErrorIcon").innerHTML = icon("alert", "fd-icon-lg");
+    $("dlZipBtn").innerHTML = `${icon("download", "fd-icon-sm")} Download Full Icon Pack (.zip)`;
+    $("dlIcoBtn").innerHTML = `${icon("download", "fd-icon-sm")} Download favicon.ico`;
+    $("copyManifestBtn").innerHTML = `${icon("copy", "fd-icon-sm")} Copy Manifest`;
+    $("dlManifestBtn").innerHTML = `${icon("download", "fd-icon-sm")} Download .webmanifest`;
+    $("copyHtmlBtn").innerHTML = `${icon("copy", "fd-icon-sm")} Copy HTML`;
+    $("dlHtmlBtn").innerHTML = `${icon("download", "fd-icon-sm")} Download head-snippet.html`;
+    $("copyReadmeBtn").innerHTML = `${icon("copy", "fd-icon-sm")} Copy README`;
+    $("dlReadmeBtn").innerHTML = `${icon("download", "fd-icon-sm")} Download README.txt`;
+    document.querySelectorAll(".fd-faq-chev").forEach((el) => {
+      el.innerHTML = icon("chevronDown", "fd-icon-sm fd-icon-chevron");
+    });
+    document.querySelectorAll(".fv-ios-ph").forEach((el) => {
+      el.innerHTML = icon(el.dataset.phIcon || "image", "fd-icon-sm");
+    });
+
+    function fillSelect(el, items) {
+      el.innerHTML = items.map((it) => `<option value="${escapeAttr(it.id)}">${escapeAttr(it.label)}</option>`).join("");
+    }
+    const WEIGHT_LABELS = { 500: "Medium", 600: "SemiBold", 700: "Bold", 800: "ExtraBold", 900: "Black" };
+    fillSelect($("monoSymbol"), MONOGRAM_SYMBOLS);
+    fillSelect($("monoWeight"), MONOGRAM_WEIGHTS.map((w) => ({ id: String(w), label: `${w} · ${WEIGHT_LABELS[w]}` })));
+    fillSelect($("monoShape"), [
+      { id: "square", label: "Square — full bleed" },
+      { id: "rounded", label: "Rounded tile" },
+      { id: "circle", label: "Circle" },
+    ]);
+    fillSelect($("monoFont"), MONOGRAM_FONTS);
+    const DISPLAY_LABELS = {
+      standalone: "Standalone",
+      fullscreen: "Fullscreen",
+      "minimal-ui": "Minimal UI",
+      browser: "Browser",
+    };
+    fillSelect($("displayMode"), MANIFEST_DISPLAY_MODES.map((m) => ({ id: m, label: DISPLAY_LABELS[m] || m })));
+
+    /* ---------------- Event wiring ---------------- */
+
+    // Sample
+    $("sampleBtn").addEventListener("click", nextSample);
+    $("heroSampleBtn").addEventListener("click", nextSample);
+    $("stageSampleBtn").addEventListener("click", () => {
+      srcTabs.activateById("sample");
+      shell.showToast("Switched to Sample Logo", "info");
+    });
+    $("stageSampleBtn2").addEventListener("click", () => {
+      srcTabs.activateById("sample");
+      shell.showToast("Switched to Sample Logo", "info");
+    });
+
+    // Upload overlay buttons
+    $("stageChooseBtn").addEventListener("click", () => $("fileInput").click());
+    $("stageRetryBtn").addEventListener("click", () => $("fileInput").click());
+
+    // Monogram controls
+    $("monoInitials").addEventListener("input", () => {
+      const el = $("monoInitials");
+      const trimmed = Array.from(el.value.trim()).slice(0, 3).join("");
+      if (el.value !== trimmed) el.value = trimmed;
+      state.monogram.initials = trimmed;
+      render();
+      pushHistoryDebounced();
+    });
+    $("monoInitials").addEventListener("blur", () => {
+      state.monogram.initials = monogramLetters(state.monogram.initials);
+      render();
+    });
+    for (const [id, key] of [["monoSymbol", "symbol"], ["monoWeight", "weight"], ["monoShape", "shape"], ["monoFont", "font"]]) {
+      $(id).addEventListener("change", () => {
+        state.monogram[key] = key === "weight" ? Number($(id).value) : $(id).value;
+        render();
+        pushHistory(true);
+      });
+    }
+    for (const [id, key] of [["monoFg", "fg"], ["monoBg", "bg"], ["monoGradEnd", "gradEnd"]]) {
+      $(id).addEventListener("input", () => {
+        state.monogram[key] = $(id).value;
+        render();
+        pushHistoryDebounced();
+      });
+    }
+    $("monoGradient").addEventListener("change", () => {
+      state.monogram.gradient = $("monoGradient").checked;
+      render();
+      pushHistory(true);
+    });
+
+    // Transform controls
+    $("fitSelect").addEventListener("change", () => {
+      state.transform.fit = $("fitSelect").value === "cover" ? "cover" : "contain";
+      render();
+      pushHistory(true);
+    });
+    const RANGE_CFG = [
+      ["padRange", "padding", 0, 45, 1],
+      ["radiusRange", "radius", 0, 50, 1],
+      ["zoomRange", "zoom", 0.5, 3, 0.01],
+      ["offXRange", "offsetX", -50, 50, 1],
+      ["offYRange", "offsetY", -50, 50, 1],
+    ];
+    for (const [id, key, min, max, step] of RANGE_CFG) {
+      $(id).addEventListener("input", () => {
+        let v = clampNumber($(id).value, min, max, min);
+        v = step >= 1 ? Math.round(v) : Math.round(v * 100) / 100;
+        state.transform[key] = v;
+        render();
+        pushHistoryDebounced();
+      });
+    }
+    $("bgColor").addEventListener("input", () => {
+      state.transform.bgColor = $("bgColor").value;
+      render();
+      pushHistoryDebounced();
+    });
+    $("transparentChk").addEventListener("change", () => {
+      state.transform.transparent = $("transparentChk").checked;
+      render();
+      pushHistory(true);
+    });
+    $("guideChk").addEventListener("change", () => {
+      state.guide = $("guideChk").checked;
+      render();
+      pushHistory(true);
+    });
+    $("guideToggleBtn").addEventListener("click", () => {
+      state.guide = !state.guide;
+      render();
+      pushHistory(true);
+    });
+    $("resetTransformBtn").addEventListener("click", () => {
+      state.transform = JSON.parse(JSON.stringify(DEFAULT_STATE.transform));
+      render();
+      pushHistory(true);
+      shell.showToast("Transform reset (fit, padding, radius, zoom, offset, background)", "info");
+    });
+    $("centerBtn").addEventListener("click", () => {
+      state.transform.offsetX = 0;
+      state.transform.offsetY = 0;
+      render();
+      pushHistory(true);
+    });
+
+    // Preview drag to pan
+    let drag = null;
+    previewCanvas.addEventListener("pointerdown", (e) => {
+      if (!hasSource() || previewCanvas.hidden) return;
+      drag = { x: e.clientX, y: e.clientY, ox: state.transform.offsetX, oy: state.transform.offsetY, id: e.pointerId };
+      previewCanvas.setPointerCapture(e.pointerId);
+      previewCanvas.classList.add("is-dragging");
+    });
+    previewCanvas.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      const rect = previewCanvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const dx = ((e.clientX - drag.x) / rect.width) * 100;
+      const dy = ((e.clientY - drag.y) / rect.height) * 100;
+      state.transform.offsetX = Math.round(clampNumber(drag.ox + dx, -50, 50, 0));
+      state.transform.offsetY = Math.round(clampNumber(drag.oy + dy, -50, 50, 0));
+      render();
+    });
+    const endDrag = () => {
+      if (!drag) return;
+      drag = null;
+      previewCanvas.classList.remove("is-dragging");
+      pushHistory(true);
+    };
+    previewCanvas.addEventListener("pointerup", endDrag);
+    previewCanvas.addEventListener("pointercancel", endDrag);
+    previewCanvas.addEventListener("dblclick", () => {
+      if (!hasSource()) return;
+      state.transform.offsetX = 0;
+      state.transform.offsetY = 0;
+      render();
+      pushHistory(true);
+    });
+
+    // Manifest fields
+    for (const [id, key] of [["appName", "name"], ["appShort", "shortName"], ["startUrl", "startUrl"]]) {
+      $(id).addEventListener("input", () => {
+        state.manifest[key] = $(id).value;
+        render();
+        pushHistoryDebounced();
+      });
+    }
+    $("appName").addEventListener("blur", () => {
+      state.manifest.name = state.manifest.name.trim();
+      render();
+    });
+    $("appShort").addEventListener("blur", () => {
+      state.manifest.shortName = state.manifest.shortName.trim();
+      render();
+    });
+    $("themeColorHex").addEventListener("input", () => {
+      const v = $("themeColorHex").value.trim().slice(0, 16);
+      state.manifest.themeColor = v;
+      if (isValidHexColor(v)) $("themeColor").value = normalizeHexColor(v);
+      render();
+      pushHistoryDebounced();
+    });
+    $("themeColor").addEventListener("input", () => {
+      state.manifest.themeColor = $("themeColor").value;
+      $("themeColorHex").value = $("themeColor").value;
+      render();
+      pushHistoryDebounced();
+    });
+    $("bgColorHex").addEventListener("input", () => {
+      const v = $("bgColorHex").value.trim().slice(0, 16);
+      state.manifest.backgroundColor = v;
+      if (isValidHexColor(v)) $("bgColorMf").value = normalizeHexColor(v);
+      render();
+      pushHistoryDebounced();
+    });
+    $("bgColorMf").addEventListener("input", () => {
+      state.manifest.backgroundColor = $("bgColorMf").value;
+      $("bgColorHex").value = $("bgColorMf").value;
+      render();
+      pushHistoryDebounced();
+    });
+    $("displayMode").addEventListener("change", () => {
+      state.manifest.display = $("displayMode").value;
+      render();
+      pushHistory(true);
+    });
+    $("optIconsChk").addEventListener("change", () => {
+      state.includeOptional = $("optIconsChk").checked;
+      render();
+      pushHistory(true);
+    });
+    $("autoFixBtn").addEventListener("click", () => {
+      const fixed = normalizeManifestInput(state.manifest);
+      state.manifest = {
+        name: fixed.name,
+        shortName: fixed.shortName,
+        themeColor: fixed.themeColor,
+        backgroundColor: fixed.backgroundColor,
+        startUrl: fixed.startUrl,
+        display: fixed.display,
+      };
+      render();
+      pushHistory(true);
+      shell.showToast("Manifest fields repaired with safe defaults", "ok");
+    });
+
+    // Outputs copy & download
+    $("copyManifestBtn").addEventListener("click", () => {
+      const out = requireValidOutputs();
+      if (out) shell.copyText(out.manifestText, "Copied manifest.webmanifest");
+    });
+    $("copyHtmlBtn").addEventListener("click", () => {
+      const out = requireValidOutputs();
+      if (out) shell.copyText(out.htmlText, "Copied HTML head snippet");
+    });
+    $("copyReadmeBtn").addEventListener("click", () => {
+      const out = requireValidOutputs();
+      if (out) shell.copyText(out.readmeText, "Copied README steps");
+    });
+    $("dlManifestBtn").addEventListener("click", () => {
+      const out = requireValidOutputs();
+      if (out) shell.downloadFile("manifest.webmanifest", out.manifestText, "application/manifest+json;charset=utf-8");
+    });
+    $("dlHtmlBtn").addEventListener("click", () => {
+      const out = requireValidOutputs();
+      if (out) shell.downloadFile("head-snippet.html", out.htmlText, "text/html;charset=utf-8");
+    });
+    $("dlReadmeBtn").addEventListener("click", () => {
+      const out = requireValidOutputs();
+      if (out) shell.downloadFile("README.txt", out.readmeText, "text/plain;charset=utf-8");
+    });
+
+    // Table delegation + export buttons
+    $("iconTableBody").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-dl-icon]");
+      if (!btn || btn.disabled) return;
+      downloadIcon(btn.dataset.dlIcon);
+    });
+    $("dlIcoBtn").addEventListener("click", () => downloadIcon("ico"));
+    $("dlAllPngBtn").addEventListener("click", downloadAllPngs);
+    $("dlZipBtn").addEventListener("click", downloadZip);
+
+    // Undo / redo / reset / shortcuts
+    $("undoBtn").addEventListener("click", () => applySnapshot(undoStack.undo()));
+    $("redoBtn").addEventListener("click", () => applySnapshot(undoStack.redo()));
+    $("resetBtn").addEventListener("click", () => {
+      const prev = snapshotState();
+      state = sanitizeDesignState(DEFAULT_STATE);
+      uploadError = "";
+      uploadLoading = false;
+      srcTabs.activateById(state.sourceMode);
+      render();
+      pushHistory(true);
+      shell.showToast("Reset all settings to defaults", "info", {
+        actionLabel: "Undo",
+        onAction: () => applySnapshot(prev),
+      });
+    });
+
+    document.addEventListener("keydown", (e) => {
+      const t = e.target;
+      const inField = !!t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
+      const mod = e.metaKey || e.ctrlKey;
+      const key = String(e.key || "").toLowerCase();
+      if (mod && key === "z" && !inField) {
+        e.preventDefault();
+        if (e.shiftKey) applySnapshot(undoStack.redo());
+        else applySnapshot(undoStack.undo());
+      } else if (mod && key === "y" && !inField) {
+        e.preventDefault();
+        applySnapshot(undoStack.redo());
+      } else if (!inField && !mod && !e.altKey && key === "g") {
+        e.preventDefault();
+        state.guide = !state.guide;
+        render();
+        pushHistory(true);
+        shell.showToast(state.guide ? "Safe-zone guide on" : "Safe-zone guide off", "info");
+      }
+    });
+
+    /* ---------------- Boot ---------------- */
+
+    lastTableOpt = null;
+    srcTabs.activateById(state.sourceMode);
+    outTabs.activateById("manifest");
+    renderNow();
+    syncUndoUi();
+
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        lastSourceKey = "";
+        render();
+        srcTabs.refresh();
+        outTabs.refresh();
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,1891 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Diff Studio — Side-by-Side &amp; Unified Text Comparison | ForgeDesk</title>
+  <meta name="description" content="Compare text, code, and files side-by-side or as a unified diff with Myers line diffing, intra-line word highlighting, ignore whitespace/case/blank-line rules, similarity stats, and offline .diff, HTML report, and JSON exports." />
+  <link rel="canonical" href="https://forgedesk-7pd.pages.dev/tools/diff-studio/" />
+  <meta property="og:title" content="Diff Studio — Side-by-Side &amp; Unified Text Comparison | ForgeDesk" />
+  <meta property="og:description" content="Swiss-precision diff workbench with side-by-side and unified views, intra-line highlighting, drag-and-drop files, comparison rules, and self-contained HTML reports — 100% in your browser." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://forgedesk-7pd.pages.dev/tools/diff-studio/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <style>
+    .fd-hidden { display: none !important; }
+
+    /* Diff-specific semantic tints (layered on top of the shared light/dark tokens) */
+    .ds-root {
+      --ds-add-bg: rgba(6, 95, 70, 0.075);
+      --ds-add-strong: rgba(6, 95, 70, 0.24);
+      --ds-del-bg: rgba(185, 28, 28, 0.07);
+      --ds-del-strong: rgba(185, 28, 28, 0.22);
+      --ds-gutter-bg: var(--surface-subtle);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .ds-root {
+        --ds-add-bg: rgba(52, 211, 153, 0.11);
+        --ds-add-strong: rgba(52, 211, 153, 0.30);
+        --ds-del-bg: rgba(248, 113, 113, 0.11);
+        --ds-del-strong: rgba(248, 113, 113, 0.30);
+      }
+    }
+    :root[data-theme="dark"] .ds-root {
+      --ds-add-bg: rgba(52, 211, 153, 0.11);
+      --ds-add-strong: rgba(52, 211, 153, 0.30);
+      --ds-del-bg: rgba(248, 113, 113, 0.11);
+      --ds-del-strong: rgba(248, 113, 113, 0.30);
+    }
+
+    .ds-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    /* Input panes */
+    .ds-inputs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 900px) {
+      .ds-inputs { grid-template-columns: minmax(0, 1fr); }
+    }
+    .ds-pane {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .ds-pane:focus-within {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .ds-pane.is-dragover {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .ds-pane .fd-panel-header { padding: 8px 10px 8px 14px; }
+    .ds-pane-title { gap: 8px; cursor: pointer; }
+    .ds-pane-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .ds-dot-del { background: var(--danger); }
+    .ds-dot-add { background: var(--success); }
+    .ds-pane-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .ds-file-chip {
+      display: inline-flex;
+      align-items: center;
+      max-width: 170px;
+      padding: 3px 8px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.4;
+    }
+    .ds-file-chip.is-empty {
+      color: var(--text-muted);
+      border-style: dashed;
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+    }
+    @media (max-width: 640px) {
+      .ds-file-chip { max-width: 120px; }
+    }
+    .ds-pane-body {
+      position: relative;
+      flex: 1 1 auto;
+      display: flex;
+      min-width: 0;
+      background: var(--surface-code);
+    }
+    .ds-textarea {
+      display: block;
+      width: 100%;
+      min-height: 200px;
+      max-height: 420px;
+      resize: vertical;
+      margin: 0;
+      padding: 12px 14px;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.65;
+      tab-size: 2;
+      white-space: pre;
+      overflow: auto;
+      outline: none;
+      caret-color: var(--accent);
+    }
+    .ds-textarea::placeholder { color: var(--text-muted); opacity: 0.9; }
+    .ds-textarea:focus-visible { outline: none; }
+    .ds-drop-overlay {
+      position: absolute;
+      inset: 6px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1.5px dashed var(--accent);
+      border-radius: var(--r-sm);
+      background: var(--surface);
+      color: var(--accent);
+      text-align: center;
+      padding: 12px;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .ds-drop-overlay strong { font-size: 13.5px; font-weight: 600; }
+    .ds-drop-overlay span { font-size: 12px; color: var(--text-muted); }
+    .ds-pane.is-dragover .ds-drop-overlay { display: flex; }
+    .ds-pane-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 12px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 11.5px;
+      border-radius: 0 0 calc(var(--r-md) - 1px) calc(var(--r-md) - 1px);
+    }
+    .ds-foot-hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    @media (max-width: 520px) {
+      .ds-foot-hint { display: none; }
+    }
+
+    /* Controls panel */
+    .ds-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px 14px;
+    }
+    .ds-controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      flex-wrap: wrap;
+    }
+    .ds-examples { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .ds-ctl-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+    }
+    .ds-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 28px;
+      padding: 0 11px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.12s ease, color 0.12s ease, background 0.12s ease, transform 0.08s ease;
+    }
+    .ds-chip:hover { border-color: var(--accent-border); color: var(--accent); background: var(--accent-soft); }
+    .ds-chip:active { transform: scale(0.97); }
+    .ds-chip.is-active {
+      border-color: var(--accent-border);
+      color: var(--accent);
+      background: var(--accent-soft);
+      font-weight: 600;
+    }
+    .ds-draft-status { font-size: 11.5px; color: var(--text-muted); white-space: nowrap; }
+    .ds-options-row {
+      justify-content: flex-start;
+      gap: 8px 16px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .ds-options-row .fd-check { font-size: 12.5px; }
+    .ds-ctx-wrap { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+    .ds-ctx-input {
+      width: 62px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      padding-left: 4px;
+      padding-right: 4px;
+    }
+    @media (max-width: 640px) {
+      .ds-ctx-wrap { margin-left: 0; }
+      .ds-draft-status { width: 100%; white-space: normal; }
+    }
+
+    /* Stats strip */
+    .ds-stats { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 900px) { .ds-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 420px) {
+      .ds-stats { gap: 8px; }
+      .ds-stats .fd-stat { padding: 10px 11px; }
+      .ds-stats .fd-stat-value { font-size: 16px; }
+      .ds-stats .fd-stat-label { font-size: 11px; }
+    }
+    .ds-v-add { color: var(--success); }
+    .ds-v-del { color: var(--danger); }
+    .ds-v-chg { color: var(--accent); }
+    .ds-lines-value { font-size: 16px; padding-top: 2px; }
+    .ds-sim-bar {
+      height: 4px;
+      margin-top: 7px;
+      border-radius: 999px;
+      background: var(--surface-hover);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .ds-sim-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.26s var(--ease-out);
+    }
+    .ds-sim-fill.is-perfect { background: var(--success); }
+
+    /* Status banner */
+    .ds-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      margin-top: 12px;
+      padding: 10px 13px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .ds-banner strong { color: inherit; font-weight: 600; }
+    .ds-banner-ic { display: inline-flex; margin-top: 1px; flex-shrink: 0; }
+    .ds-banner.ok { color: var(--success); background: var(--success-soft); border-color: var(--success-border); }
+    .ds-banner.warn { color: var(--warning); background: var(--warning-soft); border-color: var(--warning-border); }
+    .ds-banner.err { color: var(--danger); background: var(--danger-soft); border-color: var(--danger-border); }
+    .ds-banner.info .ds-banner-ic { color: var(--accent); }
+    .ds-banner.info strong { color: var(--text); }
+
+    /* Result panel */
+    .ds-result { overflow: hidden; }
+    .ds-result-head { padding: 8px 12px; gap: 8px; }
+    .ds-result-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+    .ds-filter-wrap { display: inline-flex; align-items: center; gap: 6px; }
+    .ds-filter-select { width: auto; min-width: 128px; }
+    .ds-nav-group { display: inline-flex; align-items: center; gap: 2px; }
+    .ds-hunk-badge {
+      min-width: 52px;
+      text-align: center;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+      padding: 0 2px;
+    }
+    .ds-export-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .ds-export-spacer { flex: 1 1 auto; }
+    .ds-privacy-note {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .ds-panel { display: block; }
+
+    /* Scroll container for diff output */
+    .ds-diff-scroll {
+      position: relative;
+      max-height: 600px;
+      overflow: auto;
+      background: var(--surface-code);
+      overscroll-behavior: contain;
+    }
+    .ds-diff-scroll:focus-visible { outline: 2px solid var(--border-focus); outline-offset: -2px; }
+    @media (max-width: 640px) {
+      .ds-diff-scroll { max-height: 60vh; }
+    }
+
+    /* Side-by-side table */
+    .ds-table {
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.62;
+      tab-size: 2;
+    }
+    .ds-nowrap .ds-table { table-layout: auto; width: 100%; min-width: 760px; }
+    .ds-wrap .ds-table { table-layout: fixed; width: 100%; min-width: 0; }
+    .ds-wrap .ds-table col.ds-col-no { width: 44px; }
+    .ds-wrap .ds-table col.ds-col-sign { width: 20px; }
+    @media (max-width: 640px) {
+      .ds-wrap .ds-table col.ds-col-no { width: 36px; }
+      .ds-wrap .ds-table col.ds-col-sign { width: 15px; }
+      .ds-table { font-size: 11.5px; }
+    }
+    .ds-table th {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      padding: 7px 10px;
+      text-align: left;
+      background: var(--surface-subtle);
+      color: var(--text);
+      border-bottom: 1px solid var(--border);
+      box-shadow: inset 0 -1px 0 var(--border);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ds-table th.ds-th-l { border-right: 1px solid var(--border); }
+    .ds-th-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      margin-right: 6px;
+    }
+    .ds-table td { padding: 1px 0; vertical-align: top; }
+    .ds-table td.ds-no {
+      width: 46px;
+      min-width: 46px;
+      max-width: 46px;
+      padding: 1px 7px 1px 4px;
+      text-align: right;
+      color: var(--text-muted);
+      background: var(--ds-gutter-bg);
+      border-right: 1px solid var(--border);
+      user-select: none;
+      font-variant-numeric: tabular-nums;
+      font-size: 11.5px;
+      white-space: nowrap;
+    }
+    .ds-table td.ds-sign {
+      width: 20px;
+      min-width: 20px;
+      max-width: 20px;
+      padding: 1px 0;
+      text-align: center;
+      color: var(--text-muted);
+      font-weight: 600;
+      user-select: none;
+      white-space: nowrap;
+    }
+    .ds-table td.ds-code { padding: 1px 10px; color: var(--text); }
+    .ds-wrap .ds-table td.ds-code { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+    .ds-nowrap .ds-table td.ds-code { white-space: pre; }
+    .ds-table td.ds-divider { border-right: 1px solid var(--border); }
+    @media (max-width: 640px) {
+      .ds-wrap .ds-table td.ds-no { width: 36px; min-width: 36px; max-width: 36px; padding: 1px 4px 1px 2px; }
+      .ds-wrap .ds-table td.ds-sign { width: 15px; min-width: 15px; max-width: 15px; }
+      .ds-wrap .ds-table td.ds-code { padding: 1px 6px; }
+    }
+    .ds-table td.ds-fill {
+      background-color: var(--surface-subtle);
+      background-image: repeating-linear-gradient(135deg, transparent 0 6px, var(--border) 6px 7px);
+    }
+    .ds-row-delete td.ds-l, .ds-row-replace td.ds-l { background-color: var(--ds-del-bg); }
+    .ds-row-delete td.ds-l.ds-sign, .ds-row-replace td.ds-l.ds-sign { color: var(--danger); }
+    .ds-row-delete td.ds-l.ds-no, .ds-row-replace td.ds-l.ds-no { color: var(--danger); box-shadow: inset 3px 0 0 var(--danger); }
+    .ds-row-insert td.ds-r, .ds-row-replace td.ds-r { background-color: var(--ds-add-bg); }
+    .ds-row-insert td.ds-r.ds-sign, .ds-row-replace td.ds-r.ds-sign { color: var(--success); }
+    .ds-row-insert td.ds-r.ds-no, .ds-row-replace td.ds-r.ds-no { color: var(--success); box-shadow: inset 3px 0 0 var(--success); }
+    .ds-row-equal:hover td.ds-code { background-color: var(--surface-subtle); }
+
+    /* Intra-line highlights */
+    .ds-intra { border-radius: 3px; padding: 1px 0; }
+    .ds-intra-del { background-color: var(--ds-del-strong); box-shadow: inset 0 -1px 0 var(--danger-border); }
+    .ds-intra-add { background-color: var(--ds-add-strong); box-shadow: inset 0 -1px 0 var(--success-border); }
+
+    /* Separator rows */
+    .ds-sep-row td {
+      padding: 0;
+      background: var(--surface-subtle);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .ds-sep-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 6px 10px;
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: color 0.12s ease, background 0.12s ease;
+    }
+    .ds-sep-btn:hover { color: var(--accent); background: var(--accent-soft); }
+    .ds-sep-note {
+      display: block;
+      padding: 7px 12px;
+      text-align: center;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .ds-inline-link {
+      border: 0;
+      background: transparent;
+      padding: 0;
+      color: var(--accent);
+      font: inherit;
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      cursor: pointer;
+    }
+
+    /* Unified diff view */
+    .ds-unified {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.62;
+      tab-size: 2;
+      min-width: 100%;
+    }
+    .ds-wrap .ds-unified { width: 100%; }
+    .ds-nowrap .ds-unified { width: max-content; min-width: 100%; }
+    .ds-u-hunk {
+      display: block;
+      padding: 5px 12px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-top: 1px solid var(--accent-border);
+      border-bottom: 1px solid var(--border);
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: pre;
+    }
+    .ds-u-hunk:first-child { border-top: 0; }
+    .ds-u-row {
+      display: grid;
+      grid-template-columns: 46px 46px 22px minmax(0, 1fr);
+      align-items: stretch;
+    }
+    .ds-u-no {
+      padding: 1px 7px 1px 4px;
+      text-align: right;
+      color: var(--text-muted);
+      background: var(--ds-gutter-bg);
+      border-right: 1px solid var(--border);
+      user-select: none;
+      font-variant-numeric: tabular-nums;
+      font-size: 11.5px;
+      white-space: nowrap;
+    }
+    .ds-u-sign {
+      padding: 1px 0;
+      text-align: center;
+      font-weight: 600;
+      color: var(--text-muted);
+      user-select: none;
+      white-space: nowrap;
+    }
+    .ds-u-code { padding: 1px 12px 1px 8px; color: var(--text); white-space: pre; }
+    .ds-wrap .ds-u-code { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+    .ds-u-del .ds-u-code, .ds-u-del .ds-u-sign { background-color: var(--ds-del-bg); }
+    .ds-u-del .ds-u-sign { color: var(--danger); }
+    .ds-u-del .ds-u-no { color: var(--danger); box-shadow: inset 3px 0 0 var(--danger); }
+    .ds-u-add .ds-u-code, .ds-u-add .ds-u-sign { background-color: var(--ds-add-bg); }
+    .ds-u-add .ds-u-sign { color: var(--success); }
+    .ds-u-add .ds-u-no { color: var(--success); box-shadow: inset 3px 0 0 var(--success); }
+    .ds-u-eq:hover .ds-u-code { background-color: var(--surface-subtle); }
+    .ds-u-note {
+      padding: 8px 12px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      text-align: center;
+    }
+    @media (max-width: 640px) {
+      .ds-unified { font-size: 11.5px; }
+      .ds-u-row { grid-template-columns: 36px 36px 16px minmax(0, 1fr); }
+      .ds-u-no { padding: 1px 4px 1px 2px; }
+      .ds-u-code { padding: 1px 8px 1px 6px; }
+    }
+
+    /* Empty / identical states */
+    .ds-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 260px;
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+      background: var(--surface-code);
+    }
+    .ds-empty-ic {
+      display: inline-grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+    .ds-empty strong { color: var(--text); font-size: 14px; font-weight: 600; }
+    .ds-empty > span:not(.ds-empty-ic) { max-width: 460px; line-height: 1.55; }
+    .ds-empty .fd-btn { margin-top: 6px; }
+
+    /* Flash highlight when jumping between changes */
+    @keyframes ds-flash-row {
+      0% { box-shadow: inset 0 0 0 999px var(--accent-soft); }
+      100% { box-shadow: inset 0 0 0 999px transparent; }
+    }
+    @keyframes ds-flash-hunk {
+      0% { background-color: var(--accent-border); }
+      100% { background-color: var(--accent-soft); }
+    }
+    tr.ds-flash td { animation: ds-flash-row 0.9s var(--ease-out); }
+    .ds-u-hunk.ds-flash { animation: ds-flash-hunk 0.9s var(--ease-out); }
+
+    /* Result footer */
+    .ds-result-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+      flex-wrap: wrap;
+      padding: 8px 12px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-subtle);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      border-radius: 0 0 calc(var(--r-md) - 1px) calc(var(--r-md) - 1px);
+    }
+    .ds-legend { display: inline-flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; }
+    .ds-legend-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .ds-swatch {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .ds-sw-add { background: var(--ds-add-strong); border-color: var(--success-border); }
+    .ds-sw-del { background: var(--ds-del-strong); border-color: var(--danger-border); }
+    .ds-sw-chg { background: linear-gradient(135deg, var(--ds-del-strong) 0 50%, var(--ds-add-strong) 50% 100%); border-color: var(--border-strong); }
+    .ds-sw-eq { background: var(--surface); }
+
+    @media print {
+      .ds-toolbar, .ds-controls, .ds-export-bar, .ds-nav-group, .ds-filter-wrap { display: none !important; }
+      .ds-diff-scroll { max-height: none !important; overflow: visible !important; }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "ForgeDesk Diff Studio",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Web Browser",
+        "description": "Browser-side text, code, and file diff workbench with side-by-side and unified views, Myers line diffing, intra-line word highlighting, ignore rules, similarity stats, and offline .diff, HTML report, and JSON exports.",
+        "url": "https://forgedesk-7pd.pages.dev/tools/diff-studio/",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "featureList": [
+          "Myers O(ND) line diff with bounded edit-distance guard",
+          "Side-by-side and unified diff views",
+          "Intra-line word-level highlighting",
+          "Ignore whitespace, case, and blank lines",
+          "Unified .diff download, HTML report, and JSON export",
+          "Local draft persistence and drag-and-drop file loading"
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Are my files or text uploaded to a server?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Every diff, intra-line highlight, and export is computed in your browser memory. Drafts are saved only in this browser's localStorage, and your text is never sent anywhere."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which diff algorithm powers Diff Studio?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Line comparison uses Myers' O(ND) shortest edit script after trimming common prefix and suffix lines, with a 2,000-edit budget guard that falls back to fast block alignment for huge change sets. Paired replacement lines are refined with a word-level LCS for intra-line highlights."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I apply the exported .diff file with git apply or patch?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes when the ignore options are off: the export is a standard unified diff with --- a/ and +++ b/ headers, @@ hunk ranges, and your chosen context lines. When ignore whitespace, ignore case, or ignore blank lines are enabled, hunks reflect the normalized comparison, so treat the patch as a review artifact."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What are the file size and type limits?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Drag-and-drop and file uploads accept .txt, .md, .json, .js, .ts, .css, .html, .csv, .xml, .yml, .yaml, .py, and .sql files up to 500 KB each. Pasted text can be larger, up to 5 million characters combined."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does the exported HTML report work offline?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. The HTML report embeds all styles inline, contains no scripts or external requests, escapes every line of user text, and adapts to light or dark mode via prefers-color-scheme."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div id="fd-header-slot"></div>
+
+  <main class="fd-container fd-wb-main ds-root">
+    <section class="fd-tool-hero fd-enter">
+      <div class="fd-tool-hero-top">
+        <div>
+          <div class="fd-tool-title-row">
+            <span class="fd-tool-icon-tile" id="heroIcon"></span>
+            <h1>Text, Code &amp; File Diff Studio</h1>
+          </div>
+          <p class="fd-tool-sub">Compare two texts, configs, or files side-by-side or as a unified patch. Myers line diffing with intra-line word highlights, ignore rules, similarity scoring, and offline .diff, HTML report, and JSON exports — nothing leaves your browser.</p>
+          <div class="fd-tool-meta-bar">
+            <span class="fd-badge fd-badge-success"><span class="fd-pulse-dot"></span> 100% Browser-Side</span>
+            <span class="fd-badge">Myers O(ND) + Word LCS</span>
+            <span class="fd-badge fd-badge-accent">.diff · HTML · JSON</span>
+            <span class="fd-small fd-muted"><kbd class="fd-kbd">⌘</kbd>+<kbd class="fd-kbd">↵</kbd> Re-run</span>
+            <span class="fd-small fd-muted"><kbd class="fd-kbd">⌘</kbd>+<kbd class="fd-kbd">K</kbd> Jump</span>
+          </div>
+        </div>
+        <div class="ds-toolbar" role="group" aria-label="Workbench actions">
+          <button type="button" class="fd-btn fd-btn-sm" id="btnUndo" disabled aria-label="Undo edit"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="btnRedo" disabled aria-label="Redo edit"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="btnSwap" title="Swap Original and Modified"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="btnClearAll" title="Clear both panes"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Input panes -->
+    <div class="ds-inputs fd-enter fd-enter-d1">
+      <section class="fd-panel ds-pane" id="paneLeft" aria-label="Original input pane">
+        <div class="fd-panel-header">
+          <label class="fd-panel-title ds-pane-title" for="leftInput"><span class="ds-pane-dot ds-dot-del" aria-hidden="true"></span>Original</label>
+          <div class="ds-pane-actions">
+            <span class="ds-file-chip is-empty" id="leftChip" title="No file loaded">Pasted text</span>
+            <button type="button" class="fd-btn fd-btn-sm" id="btnUploadLeft" title="Load a text or code file up to 500 KB">Upload</button>
+            <button type="button" class="fd-btn fd-btn-sm fd-btn-ghost" id="btnClearLeft">Clear</button>
+          </div>
+        </div>
+        <div class="ds-pane-body">
+          <textarea id="leftInput" class="ds-textarea" rows="9" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="Paste original text, or drop a file here…" aria-label="Original text"></textarea>
+          <div class="ds-drop-overlay" id="dropLeft" aria-hidden="true"></div>
+        </div>
+        <div class="ds-pane-foot">
+          <span class="tabular" id="leftMeta">0 lines · 0 chars</span>
+          <span class="ds-foot-hint">Drop a file · max 500 KB</span>
+        </div>
+        <input type="file" id="fileLeft" class="fd-sr-only" accept=".txt,.md,.json,.js,.ts,.css,.html,.csv,.xml,.yml,.yaml,.py,.sql" aria-label="Upload original file" />
+      </section>
+
+      <section class="fd-panel ds-pane" id="paneRight" aria-label="Modified input pane">
+        <div class="fd-panel-header">
+          <label class="fd-panel-title ds-pane-title" for="rightInput"><span class="ds-pane-dot ds-dot-add" aria-hidden="true"></span>Modified</label>
+          <div class="ds-pane-actions">
+            <span class="ds-file-chip is-empty" id="rightChip" title="No file loaded">Pasted text</span>
+            <button type="button" class="fd-btn fd-btn-sm" id="btnUploadRight" title="Load a text or code file up to 500 KB">Upload</button>
+            <button type="button" class="fd-btn fd-btn-sm fd-btn-ghost" id="btnClearRight">Clear</button>
+          </div>
+        </div>
+        <div class="ds-pane-body">
+          <textarea id="rightInput" class="ds-textarea" rows="9" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="Paste modified text, or drop a file here…" aria-label="Modified text"></textarea>
+          <div class="ds-drop-overlay" id="dropRight" aria-hidden="true"></div>
+        </div>
+        <div class="ds-pane-foot">
+          <span class="tabular" id="rightMeta">0 lines · 0 chars</span>
+          <span class="ds-foot-hint">Drop a file · max 500 KB</span>
+        </div>
+        <input type="file" id="fileRight" class="fd-sr-only" accept=".txt,.md,.json,.js,.ts,.css,.html,.csv,.xml,.yml,.yaml,.py,.sql" aria-label="Upload modified file" />
+      </section>
+    </div>
+
+    <!-- Examples + comparison options -->
+    <section class="fd-panel ds-controls fd-mt-12 fd-enter fd-enter-d2" aria-label="Examples and comparison options">
+      <div class="ds-controls-row">
+        <div class="ds-examples" role="group" aria-label="Load an example pair">
+          <span class="ds-ctl-label">Examples</span>
+          <button type="button" class="ds-chip" data-example="json" aria-pressed="false">JSON config</button>
+          <button type="button" class="ds-chip" data-example="js" aria-pressed="false">JS function</button>
+          <button type="button" class="ds-chip" data-example="prose" aria-pressed="false">Prose</button>
+          <button type="button" class="ds-chip" data-example="csv" aria-pressed="false">CSV</button>
+        </div>
+        <div class="ds-row">
+          <span class="ds-draft-status" id="draftStatus">Drafts save locally in this browser</span>
+          <button type="button" class="fd-btn fd-btn-sm" id="btnRerun" title="Recompute now (Ctrl/Cmd + Enter)"></button>
+        </div>
+      </div>
+      <div class="ds-controls-row ds-options-row" role="group" aria-label="Comparison rules">
+        <label class="fd-check"><input type="checkbox" id="optWhitespace" /> Ignore whitespace</label>
+        <label class="fd-check"><input type="checkbox" id="optCase" /> Ignore case</label>
+        <label class="fd-check"><input type="checkbox" id="optBlank" /> Ignore blank lines</label>
+        <label class="fd-check"><input type="checkbox" id="optTrim" checked /> Trim trailing spaces</label>
+        <label class="fd-check"><input type="checkbox" id="optWrap" /> Wrap long lines</label>
+        <span class="ds-ctx-wrap">
+          <label class="ds-ctl-label" for="optContext">Context lines</label>
+          <input type="number" id="optContext" class="fd-input fd-input-sm ds-ctx-input" min="0" max="20" step="1" value="3" inputmode="numeric" />
+        </span>
+      </div>
+    </section>
+
+    <!-- Stats strip -->
+    <div class="fd-stats ds-stats fd-mt-12 fd-enter fd-enter-d2" aria-label="Diff statistics">
+      <div class="fd-stat"><div class="fd-stat-label">Added</div><div class="fd-stat-value ds-v-add tabular" id="statAdded">+0</div></div>
+      <div class="fd-stat"><div class="fd-stat-label">Removed</div><div class="fd-stat-value ds-v-del tabular" id="statRemoved">−0</div></div>
+      <div class="fd-stat"><div class="fd-stat-label">Changed</div><div class="fd-stat-value ds-v-chg tabular" id="statChanged">~0</div></div>
+      <div class="fd-stat"><div class="fd-stat-label">Unchanged</div><div class="fd-stat-value tabular" id="statUnchanged">0</div></div>
+      <div class="fd-stat">
+        <div class="fd-stat-label">Similarity</div>
+        <div class="fd-stat-value ds-v-sim tabular" id="statSimilarity">100.0%</div>
+        <div class="ds-sim-bar" aria-hidden="true"><div class="ds-sim-fill" id="simFill"></div></div>
+      </div>
+      <div class="fd-stat"><div class="fd-stat-label">Line Counts</div><div class="fd-stat-value ds-lines-value tabular" id="statLines">0 → 0</div></div>
+    </div>
+
+    <div id="diffStatus" class="ds-banner info" role="status" aria-live="polite"></div>
+
+    <!-- Result workbench -->
+    <section class="fd-panel ds-result fd-mt-12 fd-enter fd-enter-d3" aria-label="Diff output and exports">
+      <div class="fd-panel-header ds-result-head">
+        <div class="ds-result-left">
+          <div class="fd-tabs" role="tablist" aria-label="Diff view mode" id="viewTabs">
+            <button type="button" class="fd-tab is-active" role="tab" id="tab-side" data-tab="side" aria-selected="true" aria-controls="panel-side">Side-by-side</button>
+            <button type="button" class="fd-tab" role="tab" id="tab-unified" data-tab="unified" aria-selected="false" aria-controls="panel-unified">Unified diff</button>
+          </div>
+          <span class="ds-filter-wrap" id="filterWrap">
+            <label class="ds-ctl-label" for="filterSelect">Show</label>
+            <select id="filterSelect" class="fd-select fd-select-sm ds-filter-select">
+              <option value="all" selected>All lines</option>
+              <option value="changes">Changes + context</option>
+            </select>
+          </span>
+        </div>
+        <div class="ds-nav-group" role="group" aria-label="Navigate changes">
+          <button type="button" class="fd-btn fd-btn-sm fd-btn-ghost" id="btnPrevHunk" aria-label="Previous change" title="Previous change (Alt + Up)">Prev</button>
+          <span class="ds-hunk-badge tabular" id="hunkBadge">0 / 0</span>
+          <button type="button" class="fd-btn fd-btn-sm fd-btn-ghost" id="btnNextHunk" aria-label="Next change" title="Next change (Alt + Down)">Next</button>
+        </div>
+      </div>
+      <div class="ds-export-bar" role="group" aria-label="Export diff">
+        <span class="ds-ctl-label">Export</span>
+        <button type="button" class="fd-btn fd-btn-sm" id="btnCopyDiff">Copy .diff</button>
+        <button type="button" class="fd-btn fd-btn-sm" id="btnDownloadDiff">Download .diff</button>
+        <button type="button" class="fd-btn fd-btn-sm" id="btnCopySummary">Copy summary</button>
+        <button type="button" class="fd-btn fd-btn-sm" id="btnDownloadHtml">HTML report</button>
+        <button type="button" class="fd-btn fd-btn-sm" id="btnDownloadJson">JSON</button>
+        <span class="ds-export-spacer" aria-hidden="true"></span>
+        <span class="ds-privacy-note" id="privacyNote"></span>
+      </div>
+      <div id="panel-side" role="tabpanel" aria-labelledby="tab-side" class="ds-panel">
+        <div id="sideScroll" class="ds-diff-scroll ds-nowrap" tabindex="0" aria-label="Side-by-side diff output"></div>
+      </div>
+      <div id="panel-unified" role="tabpanel" aria-labelledby="tab-unified" class="ds-panel fd-hidden">
+        <div id="unifiedScroll" class="ds-diff-scroll ds-nowrap" tabindex="0" aria-label="Unified diff output"></div>
+      </div>
+      <div class="ds-result-foot">
+        <div class="ds-legend" aria-label="Diff legend">
+          <span class="ds-legend-item"><span class="ds-swatch ds-sw-add"></span>Added</span>
+          <span class="ds-legend-item"><span class="ds-swatch ds-sw-del"></span>Removed</span>
+          <span class="ds-legend-item"><span class="ds-swatch ds-sw-chg"></span>Modified with intra-line highlight</span>
+          <span class="ds-legend-item"><span class="ds-swatch ds-sw-eq"></span>Unchanged</span>
+        </div>
+        <span>Drafts stay in this browser's localStorage only.</span>
+      </div>
+    </section>
+
+    <section class="fd-pro-banner fd-mt-24">
+      <div>
+        <h3>Indie Dev Toolkit — Offline CLI Utilities &amp; Printable References ($11 one-time)</h3>
+        <p>Diff Studio is free forever. If you also want zero-dependency Python CLI scripts and a printable Regex / HTTP / Git / SQL / CSS reference PDF, the Indie Dev Toolkit is a one-time $11 bundle — see exactly what is included on the pricing page.</p>
+      </div>
+      <a class="fd-btn fd-btn-primary" href="/pricing/">View Pricing &amp; Pro Kits</a>
+    </section>
+
+    <section class="fd-mt-24" aria-labelledby="faqHeading">
+      <h2 id="faqHeading" style="font-size:17px;letter-spacing:-0.02em;margin:0 0 12px">Frequently Asked Questions</h2>
+      <div class="fd-faq">
+        <details>
+          <summary><span>Are my files or text uploaded to a server?</span><span class="fd-chevron-slot"></span></summary>
+          <div>No. Every diff, intra-line highlight, and export is computed in your browser memory. Drafts are saved only in this browser's <code>localStorage</code>, and your text is never sent anywhere.</div>
+        </details>
+        <details>
+          <summary><span>Which diff algorithm powers Diff Studio?</span><span class="fd-chevron-slot"></span></summary>
+          <div>Line comparison uses Myers' O(ND) shortest edit script after trimming common prefix and suffix lines, with a 2,000-edit budget guard that falls back to fast block alignment for huge change sets. Paired replacement lines are refined with a word-level LCS for intra-line highlights.</div>
+        </details>
+        <details>
+          <summary><span>Can I apply the exported .diff file with <code>git apply</code> or <code>patch</code>?</span><span class="fd-chevron-slot"></span></summary>
+          <div>Yes when the ignore options are off: the export is a standard unified diff with <code>--- a/</code> and <code>+++ b/</code> headers, <code>@@</code> hunk ranges, and your chosen context lines. When ignore whitespace, ignore case, or ignore blank lines are enabled, hunks reflect the normalized comparison, so treat the patch as a review artifact.</div>
+        </details>
+        <details>
+          <summary><span>What are the file size and type limits?</span><span class="fd-chevron-slot"></span></summary>
+          <div>Drag-and-drop and file uploads accept <code>.txt</code>, <code>.md</code>, <code>.json</code>, <code>.js</code>, <code>.ts</code>, <code>.css</code>, <code>.html</code>, <code>.csv</code>, <code>.xml</code>, <code>.yml</code>, <code>.yaml</code>, <code>.py</code>, and <code>.sql</code> files up to 500 KB each. Pasted text can be larger, up to 5 million characters combined.</div>
+        </details>
+        <details>
+          <summary><span>Does the exported HTML report work offline?</span><span class="fd-chevron-slot"></span></summary>
+          <div>Yes. The HTML report embeds all styles inline, contains no scripts or external requests, escapes every line of user text, and adapts to light or dark mode via <code>prefers-color-scheme</code>.</div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <section class="fd-container" style="padding-top:32px"><div id="fd-related-slot"></div></section>
+
+  <div id="fd-footer-slot"></div>
+
+  <script type="module">
+    import { initShell, createUndoStack, initSlidingTabs, escapeHtml } from "/assets/shell.js";
+    import { icon } from "/assets/icons.js";
+    import {
+      EXAMPLES,
+      DEFAULT_OPTIONS,
+      computeLineDiff,
+      formatUnifiedDiff,
+      formatSummaryText,
+      buildHtmlReport,
+      buildJsonReport,
+      validateFile,
+      normalizeOptions,
+      splitLines,
+      describeOptions,
+      suggestExportBase,
+      renderSideRowHtml,
+    } from "./tool.js";
+
+    const shell = initShell({ toolSlug: "diff-studio" });
+    const $ = (id) => document.getElementById(id);
+    const STORAGE_KEY = "fd_diff_studio_draft_v1";
+    const MAX_DOM_ROWS = 4000;
+
+    /* ---------------- Static iconography ---------------- */
+    $("heroIcon").innerHTML = icon("diff", "fd-icon-lg");
+    $("btnUndo").innerHTML = `${icon("undo", "fd-icon-sm")} Undo`;
+    $("btnRedo").innerHTML = `${icon("redo", "fd-icon-sm")} Redo`;
+    $("btnSwap").innerHTML = `${icon("repeat", "fd-icon-sm")} Swap sides`;
+    $("btnClearAll").innerHTML = `${icon("trash", "fd-icon-sm")} Clear all`;
+    $("btnRerun").innerHTML = `${icon("play", "fd-icon-sm")} Re-run diff`;
+    $("btnUploadLeft").innerHTML = `${icon("upload", "fd-icon-sm")} Upload`;
+    $("btnUploadRight").innerHTML = `${icon("upload", "fd-icon-sm")} Upload`;
+    $("btnCopyDiff").innerHTML = `${icon("copy", "fd-icon-sm")} Copy .diff`;
+    $("btnDownloadDiff").innerHTML = `${icon("download", "fd-icon-sm")} Download .diff`;
+    $("btnCopySummary").innerHTML = `${icon("copy", "fd-icon-sm")} Copy summary`;
+    $("btnDownloadHtml").innerHTML = `${icon("download", "fd-icon-sm")} HTML report`;
+    $("btnDownloadJson").innerHTML = `${icon("download", "fd-icon-sm")} JSON`;
+    $("privacyNote").innerHTML = `${icon("shield", "fd-icon-sm")} Nothing leaves this browser`;
+    $("dropLeft").innerHTML = `${icon("upload", "fd-icon-lg")}<strong>Drop to load into Original</strong><span>Max 500 KB · text and code files only</span>`;
+    $("dropRight").innerHTML = `${icon("upload", "fd-icon-lg")}<strong>Drop to load into Modified</strong><span>Max 500 KB · text and code files only</span>`;
+    document.querySelectorAll(".fd-chevron-slot").forEach((el) => {
+      el.innerHTML = icon("chevronDown", "fd-icon-chevron");
+    });
+
+    /* ---------------- Element references ---------------- */
+    const els = {
+      left: $("leftInput"),
+      right: $("rightInput"),
+      leftChip: $("leftChip"),
+      rightChip: $("rightChip"),
+      leftMeta: $("leftMeta"),
+      rightMeta: $("rightMeta"),
+      paneLeft: $("paneLeft"),
+      paneRight: $("paneRight"),
+      fileLeft: $("fileLeft"),
+      fileRight: $("fileRight"),
+      optWhitespace: $("optWhitespace"),
+      optCase: $("optCase"),
+      optBlank: $("optBlank"),
+      optTrim: $("optTrim"),
+      optWrap: $("optWrap"),
+      optContext: $("optContext"),
+      filterSelect: $("filterSelect"),
+      filterWrap: $("filterWrap"),
+      sideScroll: $("sideScroll"),
+      unifiedScroll: $("unifiedScroll"),
+      panelSide: $("panel-side"),
+      panelUnified: $("panel-unified"),
+      diffStatus: $("diffStatus"),
+      hunkBadge: $("hunkBadge"),
+      btnUndo: $("btnUndo"),
+      btnRedo: $("btnRedo"),
+      btnSwap: $("btnSwap"),
+      btnClearAll: $("btnClearAll"),
+      btnRerun: $("btnRerun"),
+      btnClearLeft: $("btnClearLeft"),
+      btnClearRight: $("btnClearRight"),
+      btnUploadLeft: $("btnUploadLeft"),
+      btnUploadRight: $("btnUploadRight"),
+      btnPrevHunk: $("btnPrevHunk"),
+      btnNextHunk: $("btnNextHunk"),
+      btnCopyDiff: $("btnCopyDiff"),
+      btnDownloadDiff: $("btnDownloadDiff"),
+      btnCopySummary: $("btnCopySummary"),
+      btnDownloadHtml: $("btnDownloadHtml"),
+      btnDownloadJson: $("btnDownloadJson"),
+      draftStatus: $("draftStatus"),
+      statAdded: $("statAdded"),
+      statRemoved: $("statRemoved"),
+      statChanged: $("statChanged"),
+      statUnchanged: $("statUnchanged"),
+      statSimilarity: $("statSimilarity"),
+      simFill: $("simFill"),
+      statLines: $("statLines"),
+      viewTabs: $("viewTabs"),
+    };
+
+    /* ---------------- State ---------------- */
+    const state = {
+      left: "",
+      right: "",
+      leftName: "",
+      rightName: "",
+      options: { ...DEFAULT_OPTIONS, wrapLines: false, viewFilter: "all" },
+      view: "side",
+    };
+    let activeView = "side";
+    let activeExample = "";
+    let lastResult = null;
+    let lastUnified = "";
+    let lastSummary = "";
+    let lastElapsed = 0;
+    let currentHunk = 0;
+    let renderTimer = null;
+    let saveTimer = null;
+    let undoPushTimer = null;
+    let storageWarned = false;
+    let undoStack = null;
+
+    const prefersReducedMotion = () =>
+      Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+    /* ---------------- Pane helpers ---------------- */
+    function updatePaneMeta(side) {
+      const ta = side === "left" ? els.left : els.right;
+      const meta = side === "left" ? els.leftMeta : els.rightMeta;
+      const count = splitLines(ta.value).length;
+      meta.textContent = `${count.toLocaleString()} line${count === 1 ? "" : "s"} · ${ta.value.length.toLocaleString()} chars`;
+    }
+
+    function setPaneDom(side, text, name) {
+      const ta = side === "left" ? els.left : els.right;
+      const chip = side === "left" ? els.leftChip : els.rightChip;
+      const value = String(text ?? "");
+      const fileName = String(name ?? "");
+      ta.value = value;
+      chip.textContent = fileName || "Pasted text";
+      chip.classList.toggle("is-empty", !fileName);
+      chip.title = fileName ? `Loaded from ${fileName}` : "Typed or pasted text (no file loaded)";
+      if (side === "left") {
+        state.left = value;
+        state.leftName = fileName;
+      } else {
+        state.right = value;
+        state.rightName = fileName;
+      }
+      updatePaneMeta(side);
+    }
+
+    function updateExampleChips() {
+      document.querySelectorAll("[data-example]").forEach((btn) => {
+        const on = btn.dataset.example === activeExample;
+        btn.classList.toggle("is-active", on);
+        btn.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    }
+
+    /* ---------------- Options <-> DOM ---------------- */
+    function syncControlsFromState() {
+      els.optWhitespace.checked = Boolean(state.options.ignoreWhitespace);
+      els.optCase.checked = Boolean(state.options.ignoreCase);
+      els.optBlank.checked = Boolean(state.options.ignoreBlankLines);
+      els.optTrim.checked = Boolean(state.options.trimTrailing);
+      els.optWrap.checked = Boolean(state.options.wrapLines);
+      els.optContext.value = String(state.options.contextLines);
+      els.filterSelect.value = state.options.viewFilter === "changes" ? "changes" : "all";
+    }
+
+    function readOptionsFromDom() {
+      const raw = els.optContext.value.trim();
+      const parsed = raw === "" ? NaN : Number(raw);
+      const ctx = Number.isFinite(parsed) ? Math.max(0, Math.min(20, Math.round(parsed))) : state.options.contextLines;
+      state.options = {
+        ignoreWhitespace: els.optWhitespace.checked,
+        ignoreCase: els.optCase.checked,
+        ignoreBlankLines: els.optBlank.checked,
+        trimTrailing: els.optTrim.checked,
+        contextLines: ctx,
+        wrapLines: els.optWrap.checked,
+        viewFilter: els.filterSelect.value === "changes" ? "changes" : "all",
+      };
+    }
+
+    /* ---------------- Persistence ---------------- */
+    function scheduleSave() {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(saveDraft, 350);
+    }
+
+    function saveDraft() {
+      const payload = {
+        v: 1,
+        left: state.left,
+        right: state.right,
+        leftName: state.leftName,
+        rightName: state.rightName,
+        options: state.options,
+        view: state.view,
+        activeExample,
+      };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, "0");
+        const mm = String(now.getMinutes()).padStart(2, "0");
+        const ss = String(now.getSeconds()).padStart(2, "0");
+        els.draftStatus.textContent = `Draft saved locally · ${hh}:${mm}:${ss}`;
+      } catch {
+        if (!storageWarned) {
+          storageWarned = true;
+          shell.showToast("Draft could not be saved — browser storage is full or blocked", "warn", { duration: 4200 });
+        }
+        els.draftStatus.textContent = "Draft not saved (storage unavailable)";
+      }
+    }
+
+    function loadInitialState() {
+      let saved = null;
+      try {
+        saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      } catch {
+        saved = null;
+      }
+      if (saved && typeof saved === "object" && typeof saved.left === "string" && typeof saved.right === "string") {
+        state.left = saved.left;
+        state.right = saved.right;
+        state.leftName = typeof saved.leftName === "string" ? saved.leftName : "";
+        state.rightName = typeof saved.rightName === "string" ? saved.rightName : "";
+        const so = saved.options && typeof saved.options === "object" ? saved.options : {};
+        const base = normalizeOptions(so);
+        state.options = {
+          ...base,
+          wrapLines: Boolean(so.wrapLines),
+          viewFilter: so.viewFilter === "changes" ? "changes" : "all",
+        };
+        state.view = saved.view === "unified" ? "unified" : "side";
+        activeView = state.view;
+        activeExample = typeof saved.activeExample === "string" ? saved.activeExample : "";
+        setPaneDom("left", state.left, state.leftName);
+        setPaneDom("right", state.right, state.rightName);
+        return true;
+      }
+      return false;
+    }
+
+    /* ---------------- Undo / Redo ---------------- */
+    const snapshot = () => ({
+      left: state.left,
+      right: state.right,
+      leftName: state.leftName,
+      rightName: state.rightName,
+    });
+
+    function updateUndoButtons() {
+      if (!undoStack) return;
+      els.btnUndo.disabled = !undoStack.canUndo();
+      els.btnRedo.disabled = !undoStack.canRedo();
+    }
+
+    function pushUndo() {
+      if (!undoStack) return;
+      undoStack.push(snapshot());
+      updateUndoButtons();
+    }
+
+    function applySnapshot(snap) {
+      if (!snap) return false;
+      activeExample = "";
+      updateExampleChips();
+      setPaneDom("left", snap.left, snap.leftName);
+      setPaneDom("right", snap.right, snap.rightName);
+      scheduleSave();
+      renderNow();
+      resetScroll();
+      return true;
+    }
+
+    function doUndo() {
+      if (!undoStack) return;
+      const prev = undoStack.undo();
+      updateUndoButtons();
+      if (prev && applySnapshot(prev)) shell.showToast("Undone", "info", { duration: 1300 });
+    }
+
+    function doRedo() {
+      if (!undoStack) return;
+      const next = undoStack.redo();
+      updateUndoButtons();
+      if (next && applySnapshot(next)) shell.showToast("Redone", "info", { duration: 1300 });
+    }
+
+    /* ---------------- Rendering ---------------- */
+    function emptyState(iconName, title, body, extraHtml = "") {
+      return `<div class="ds-empty"><span class="ds-empty-ic">${icon(iconName, "fd-icon-lg")}</span><strong>${escapeHtml(title)}</strong><span>${escapeHtml(body)}</span>${extraHtml}</div>`;
+    }
+
+    function resetScroll() {
+      els.sideScroll.scrollTop = 0;
+      els.unifiedScroll.scrollTop = 0;
+    }
+
+    function renderStats(res) {
+      const s = res.stats;
+      els.statAdded.textContent = `+${s.added}`;
+      els.statRemoved.textContent = `−${s.removed}`;
+      els.statChanged.textContent = `~${s.changed}`;
+      els.statUnchanged.textContent = String(s.unchanged);
+      els.statSimilarity.textContent = `${res.ok ? s.similarity.toFixed(1) : "0.0"}%`;
+      const sim = res.ok ? Math.max(0, Math.min(100, s.similarity)) : 0;
+      els.simFill.style.width = `${sim}%`;
+      els.simFill.classList.toggle("is-perfect", res.ok && s.similarity >= 100);
+      els.statLines.textContent = `${s.linesOriginal} → ${s.linesModified}`;
+      els.statLines.title = `Original: ${s.linesOriginal} line${s.linesOriginal === 1 ? "" : "s"} · Modified: ${s.linesModified} line${s.linesModified === 1 ? "" : "s"}`;
+    }
+
+    function renderBanner(res, elapsed) {
+      const activeOpts = describeOptions(res.options);
+      const optNote = activeOpts.length ? ` Active rules: ${activeOpts.join(", ")}.` : "";
+      let kind = "info";
+      let iconName = "info";
+      let html = "";
+      if (!res.ok) {
+        kind = "err";
+        iconName = "alert";
+        html = `<strong>Cannot compare these inputs.</strong> ${escapeHtml(res.error)}`;
+      } else if (res.empty) {
+        kind = "info";
+        iconName = "fileText";
+        html = `<strong>Both panes are empty.</strong> Paste or drop text into Original and Modified, or load an example above.`;
+      } else if (res.identical) {
+        kind = "ok";
+        iconName = "check";
+        const n = res.stats.unchanged;
+        html = `<strong>Identical — no differences found.</strong> ${n.toLocaleString()} matching line${n === 1 ? "" : "s"} under the current comparison rules.${optNote ? ` ${optNote.trim()}` : ""}`;
+      } else {
+        kind = "info";
+        iconName = "diff";
+        const parts = [];
+        if (res.stats.added) parts.push(`+${res.stats.added} added`);
+        if (res.stats.removed) parts.push(`−${res.stats.removed} removed`);
+        if (res.stats.changed) parts.push(`~${res.stats.changed} changed`);
+        const guardNote = res.meta.guarded ? " Large change set aligned in fast block mode." : "";
+        const ms = elapsed < 1 ? "under 1" : String(Math.round(elapsed));
+        html = `<strong>${res.stats.hunks} hunk${res.stats.hunks === 1 ? "" : "s"} · ${parts.join(" · ") || "differences found"}.</strong> Similarity ${res.stats.similarity.toFixed(1)}% · computed in ${ms} ms.${guardNote}${optNote ? ` ${optNote.trim()}` : ""}`;
+      }
+      els.diffStatus.className = `ds-banner ${kind}`;
+      els.diffStatus.innerHTML = `<span class="ds-banner-ic">${icon(iconName, "fd-icon-sm")}</span><span>${html}</span>`;
+    }
+
+    function renderSideView(res) {
+      const scroll = els.sideScroll;
+      if (!res.ok) {
+        scroll.innerHTML = emptyState("alert", "Inputs too large to compare", res.error);
+        return;
+      }
+      if (res.empty) {
+        scroll.innerHTML = emptyState(
+          "fileText",
+          "Nothing to compare yet",
+          "Paste or drop text into both panes, or load an example to see Diff Studio in action.",
+          `<button type="button" class="fd-btn fd-btn-sm fd-btn-accent" data-action="load-example">Load JSON config example</button>`
+        );
+        return;
+      }
+      if (state.options.viewFilter === "changes" && res.hunks.length === 0) {
+        scroll.innerHTML = emptyState(
+          "check",
+          "No differences to show",
+          "Both sides match under the current comparison rules. Set Show to All lines to inspect the unchanged text."
+        );
+        return;
+      }
+
+      const prevTop = scroll.scrollTop;
+      const hunkStarts = new Map();
+      for (const h of res.hunks) hunkStarts.set(h.firstChangeRow, h.index);
+      const leftLabel = state.leftName ? `Original · ${state.leftName}` : "Original";
+      const rightLabel = state.rightName ? `Modified · ${state.rightName}` : "Modified";
+      const parts = [
+        `<table class="ds-table" aria-label="Side-by-side line diff">`,
+        `<caption class="fd-sr-only">Side-by-side comparison of original and modified text</caption>`,
+        `<colgroup><col class="ds-col-no"><col class="ds-col-sign"><col><col class="ds-col-no"><col class="ds-col-sign"><col></colgroup>`,
+        `<thead><tr><th colspan="3" class="ds-th-l"><span class="ds-th-dot ds-dot-del"></span>${escapeHtml(leftLabel)}</th><th colspan="3" class="ds-th-r"><span class="ds-th-dot ds-dot-add"></span>${escapeHtml(rightLabel)}</th></tr></thead><tbody>`,
+      ];
+
+      let rendered = 0;
+      let truncated = false;
+      const pushRow = (idx) => {
+        parts.push(
+          renderSideRowHtml(res.rows[idx], {
+            hunkIndex: hunkStarts.has(idx) ? hunkStarts.get(idx) : null,
+            rowIndex: idx,
+          })
+        );
+        rendered++;
+      };
+
+      if (state.options.viewFilter === "changes") {
+        let prevEnd = -1;
+        for (const h of res.hunks) {
+          if (h.startRow > prevEnd + 1) {
+            const skipped = h.startRow - prevEnd - 1;
+            parts.push(
+              `<tr class="ds-sep-row"><td colspan="6"><button type="button" class="ds-sep-btn" data-expand-row="${h.startRow}">${icon("chevronDown", "fd-icon-sm")} ${skipped.toLocaleString()} unchanged line${skipped === 1 ? "" : "s"} hidden — show all lines</button></td></tr>`
+            );
+          }
+          for (let r = h.startRow; r <= h.endRow; r++) {
+            if (rendered >= MAX_DOM_ROWS) {
+              truncated = true;
+              break;
+            }
+            pushRow(r);
+          }
+          if (truncated) break;
+          prevEnd = h.endRow;
+        }
+        if (!truncated && prevEnd < res.rows.length - 1) {
+          const skipped = res.rows.length - 1 - prevEnd;
+          parts.push(
+            `<tr class="ds-sep-row"><td colspan="6"><button type="button" class="ds-sep-btn" data-expand-row="${res.rows.length}">${icon("chevronDown", "fd-icon-sm")} ${skipped.toLocaleString()} unchanged line${skipped === 1 ? "" : "s"} hidden — show all lines</button></td></tr>`
+          );
+        }
+      } else {
+        for (let r = 0; r < res.rows.length; r++) {
+          if (rendered >= MAX_DOM_ROWS) {
+            truncated = true;
+            break;
+          }
+          pushRow(r);
+        }
+      }
+
+      if (truncated) {
+        parts.push(
+          `<tr class="ds-sep-row"><td colspan="6"><span class="ds-sep-note">Showing the first ${MAX_DOM_ROWS.toLocaleString()} of ${res.rows.length.toLocaleString()} rows. <button type="button" class="ds-inline-link" data-action="filter-changes">Switch to Changes + context</button> or download the HTML report for the complete diff.</span></td></tr>`
+        );
+      }
+      parts.push(`</tbody></table>`);
+      scroll.innerHTML = parts.join("");
+      scroll.scrollTop = prevTop;
+    }
+
+    function renderUnifiedView(res) {
+      const scroll = els.unifiedScroll;
+      if (!res.ok) {
+        scroll.innerHTML = emptyState("alert", "Inputs too large to compare", res.error);
+        return;
+      }
+      if (res.empty) {
+        scroll.innerHTML = emptyState(
+          "fileText",
+          "Nothing to compare yet",
+          "Paste or drop text into both panes, or load an example to see the unified patch format.",
+          `<button type="button" class="fd-btn fd-btn-sm fd-btn-accent" data-action="load-example">Load JSON config example</button>`
+        );
+        return;
+      }
+      if (!res.hunks.length) {
+        scroll.innerHTML = emptyState(
+          "check",
+          "No differences",
+          "Both sides match line for line under the current comparison rules — nothing to patch."
+        );
+        return;
+      }
+
+      const prevTop = scroll.scrollTop;
+      const uRow = (kind, oldNo, newNo, sign, html) =>
+        `<div class="ds-u-row ds-u-${kind}"><span class="ds-u-no">${oldNo}</span><span class="ds-u-no">${newNo}</span><span class="ds-u-sign">${sign}</span><span class="ds-u-code">${html}</span></div>`;
+      const parts = [`<div class="ds-unified" role="region" aria-label="Unified diff">`];
+      let emitted = 0;
+      let truncated = false;
+
+      for (const h of res.hunks) {
+        if (emitted >= MAX_DOM_ROWS) {
+          truncated = true;
+          break;
+        }
+        parts.push(`<div class="ds-u-hunk" data-hunk="${h.index}">${escapeHtml(h.header)}</div>`);
+        for (let r = h.startRow; r <= h.endRow; r++) {
+          if (emitted >= MAX_DOM_ROWS) {
+            truncated = true;
+            break;
+          }
+          const row = res.rows[r];
+          if (row.type === "equal") {
+            parts.push(uRow("eq", row.leftNo, row.rightNo, " ", escapeHtml(row.left)));
+            emitted++;
+          } else if (row.type === "delete") {
+            parts.push(uRow("del", row.leftNo, "", "−", escapeHtml(row.left)));
+            emitted++;
+          } else if (row.type === "insert") {
+            parts.push(uRow("add", "", row.rightNo, "+", escapeHtml(row.right)));
+            emitted++;
+          } else {
+            parts.push(uRow("del", row.leftNo, "", "−", row.leftHtml != null ? row.leftHtml : escapeHtml(row.left)));
+            emitted++;
+            if (emitted < MAX_DOM_ROWS) {
+              parts.push(uRow("add", "", row.rightNo, "+", row.rightHtml != null ? row.rightHtml : escapeHtml(row.right)));
+              emitted++;
+            } else {
+              truncated = true;
+            }
+          }
+        }
+        if (truncated) break;
+      }
+
+      if (truncated) {
+        parts.push(
+          `<div class="ds-u-note">Showing the first ${MAX_DOM_ROWS.toLocaleString()} lines of the unified diff. Download the .diff file or HTML report for the complete output.</div>`
+        );
+      }
+      parts.push(`</div>`);
+      scroll.innerHTML = parts.join("");
+      scroll.scrollTop = prevTop;
+    }
+
+    function renderActiveView() {
+      const res = lastResult;
+      if (!res) return;
+      const wrap = Boolean(state.options.wrapLines);
+      els.sideScroll.classList.toggle("ds-wrap", wrap);
+      els.sideScroll.classList.toggle("ds-nowrap", !wrap);
+      els.unifiedScroll.classList.toggle("ds-wrap", wrap);
+      els.unifiedScroll.classList.toggle("ds-nowrap", !wrap);
+      if (activeView === "unified") renderUnifiedView(res);
+      else renderSideView(res);
+    }
+
+    function updateHunkNav() {
+      const n = lastResult && lastResult.ok ? lastResult.hunks.length : 0;
+      currentHunk = n === 0 ? 0 : Math.max(0, Math.min(currentHunk, n - 1));
+      els.hunkBadge.textContent = n ? `${currentHunk + 1} / ${n}` : "0 / 0";
+      els.btnPrevHunk.disabled = n === 0;
+      els.btnNextHunk.disabled = n === 0;
+    }
+
+    function updateActionStates(res) {
+      const ok = res.ok;
+      const hasContent = ok && (state.left.length > 0 || state.right.length > 0);
+      const hasChanges = ok && res.hunks.length > 0;
+      els.btnCopyDiff.disabled = !hasChanges;
+      els.btnDownloadDiff.disabled = !hasChanges;
+      els.btnCopyDiff.title = hasChanges ? "Copy standard unified diff" : "No differences to copy";
+      els.btnDownloadDiff.title = hasChanges ? "Download .diff patch file" : "No differences to download";
+      els.btnCopySummary.disabled = !hasContent;
+      els.btnDownloadHtml.disabled = !hasContent;
+      els.btnDownloadJson.disabled = !hasContent;
+      els.btnCopySummary.title = hasContent ? "Copy a plain-text comparison summary" : "Nothing to summarize yet";
+      els.btnDownloadHtml.title = hasContent ? "Download a self-contained side-by-side HTML report" : "Nothing to export yet";
+      els.btnDownloadJson.title = hasContent ? "Download diff rows and stats as JSON" : "Nothing to export yet";
+    }
+
+    function renderNow() {
+      clearTimeout(renderTimer);
+      readOptionsFromDom();
+      const t0 = performance.now();
+      const res = computeLineDiff(state.left, state.right, state.options);
+      const elapsed = performance.now() - t0;
+      lastResult = res;
+      lastElapsed = elapsed;
+      const leftLabel = state.leftName || "original";
+      const rightLabel = state.rightName || "modified";
+      lastUnified = res.ok
+        ? formatUnifiedDiff(res.rows, { contextLines: res.options.contextLines, leftName: leftLabel, rightName: rightLabel })
+        : "";
+      lastSummary = res.ok
+        ? formatSummaryText(res, { leftName: state.leftName, rightName: state.rightName, elapsedMs: elapsed })
+        : "";
+      renderStats(res);
+      renderBanner(res, elapsed);
+      renderActiveView();
+      updateHunkNav();
+      updateActionStates(res);
+      updatePaneMeta("left");
+      updatePaneMeta("right");
+    }
+
+    function scheduleRender(delay = 160) {
+      clearTimeout(renderTimer);
+      renderTimer = setTimeout(renderNow, delay);
+    }
+
+    /* ---------------- Change navigation ---------------- */
+    function scrollElementIntoView(container, target) {
+      const cRect = container.getBoundingClientRect();
+      const tRect = target.getBoundingClientRect();
+      const delta = tRect.top - cRect.top;
+      const desired = container.scrollTop + delta - Math.min(72, Math.max(8, container.clientHeight * 0.2));
+      container.scrollTo({
+        top: Math.max(0, desired),
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
+      });
+    }
+
+    function flashTarget(target) {
+      target.classList.remove("ds-flash");
+      void target.offsetWidth;
+      target.classList.add("ds-flash");
+      setTimeout(() => target.classList.remove("ds-flash"), 950);
+    }
+
+    function goHunk(delta) {
+      const n = lastResult && lastResult.ok ? lastResult.hunks.length : 0;
+      if (!n) return;
+      currentHunk = (currentHunk + delta + n) % n;
+      updateHunkNav();
+      const container = activeView === "side" ? els.sideScroll : els.unifiedScroll;
+      const target = container.querySelector(`[data-hunk="${currentHunk}"]`);
+      if (!target) {
+        shell.showToast("That change is beyond the rendered rows — switch to Changes + context or download the HTML report", "info", { duration: 3600 });
+        return;
+      }
+      scrollElementIntoView(container, target);
+      flashTarget(target);
+    }
+
+    /* ---------------- Examples & pane mutations ---------------- */
+    function loadExample(id, { pushHistory = true, silent = false } = {}) {
+      const ex = EXAMPLES.find((e) => e.id === id) || EXAMPLES[0];
+      setPaneDom("left", ex.left, ex.leftName);
+      setPaneDom("right", ex.right, ex.rightName);
+      activeExample = ex.id;
+      updateExampleChips();
+      if (pushHistory) pushUndo();
+      scheduleSave();
+      renderNow();
+      resetScroll();
+      if (!silent) shell.showToast(`Loaded "${ex.label}" example`, "info", { duration: 1800 });
+    }
+
+    function swapSides() {
+      const l = state.left;
+      const r = state.right;
+      const ln = state.leftName;
+      const rn = state.rightName;
+      setPaneDom("left", r, rn);
+      setPaneDom("right", l, ln);
+      activeExample = "";
+      updateExampleChips();
+      pushUndo();
+      scheduleSave();
+      renderNow();
+      resetScroll();
+      shell.showToast("Swapped Original and Modified", "info", { duration: 1600 });
+    }
+
+    function clearPane(side) {
+      const ta = side === "left" ? els.left : els.right;
+      if (ta.value === "" && (side === "left" ? state.leftName : state.rightName) === "") {
+        shell.showToast(`${side === "left" ? "Original" : "Modified"} pane is already empty`, "info", { duration: 1500 });
+        return;
+      }
+      setPaneDom(side, "", "");
+      activeExample = "";
+      updateExampleChips();
+      pushUndo();
+      scheduleSave();
+      renderNow();
+      shell.showToast(`Cleared ${side === "left" ? "Original" : "Modified"} pane`, "info", {
+        actionLabel: "Undo",
+        onAction: doUndo,
+        duration: 4200,
+      });
+    }
+
+    function clearAll() {
+      if (state.left === "" && state.right === "" && state.leftName === "" && state.rightName === "") {
+        shell.showToast("Both panes are already empty", "info", { duration: 1500 });
+        return;
+      }
+      setPaneDom("left", "", "");
+      setPaneDom("right", "", "");
+      activeExample = "";
+      updateExampleChips();
+      pushUndo();
+      scheduleSave();
+      renderNow();
+      resetScroll();
+      shell.showToast("Cleared both panes", "info", { actionLabel: "Undo", onAction: doUndo, duration: 4200 });
+    }
+
+    function handleFile(side, file) {
+      const check = validateFile(file.name, file.size);
+      if (!check.ok) {
+        shell.showToast(check.reason, "err", { duration: 4400 });
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = String(reader.result ?? "");
+        setPaneDom(side, text, file.name);
+        activeExample = "";
+        updateExampleChips();
+        pushUndo();
+        scheduleSave();
+        renderNow();
+        resetScroll();
+        shell.showToast(`Loaded ${file.name} into ${side === "left" ? "Original" : "Modified"}`, "ok");
+      };
+      reader.onerror = () => {
+        shell.showToast(`Could not read ${file.name} — check permissions and try again`, "err", { duration: 3800 });
+      };
+      reader.readAsText(file);
+    }
+
+    function bindPaneDrop(paneEl, side) {
+      let depth = 0;
+      const hasFiles = (e) => Boolean(e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files"));
+      paneEl.addEventListener("dragenter", (e) => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        depth++;
+        paneEl.classList.add("is-dragover");
+      });
+      paneEl.addEventListener("dragover", (e) => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "copy";
+      });
+      paneEl.addEventListener("dragleave", (e) => {
+        if (!hasFiles(e)) return;
+        depth = Math.max(0, depth - 1);
+        if (depth === 0) paneEl.classList.remove("is-dragover");
+      });
+      paneEl.addEventListener("drop", (e) => {
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (!files || files.length === 0) return;
+        e.preventDefault();
+        depth = 0;
+        paneEl.classList.remove("is-dragover");
+        handleFile(side, files[0]);
+      });
+    }
+
+    /* ---------------- View tabs & filter ---------------- */
+    function setFilter(value) {
+      state.options.viewFilter = value === "changes" ? "changes" : "all";
+      els.filterSelect.value = state.options.viewFilter;
+      renderNow();
+      scheduleSave();
+    }
+
+    const viewTabsApi = initSlidingTabs(els.viewTabs, (tabId) => {
+      activeView = tabId === "unified" ? "unified" : "side";
+      state.view = activeView;
+      els.panelSide.classList.toggle("fd-hidden", activeView !== "side");
+      els.panelUnified.classList.toggle("fd-hidden", activeView !== "unified");
+      els.filterWrap.classList.toggle("fd-hidden", activeView !== "side");
+      renderActiveView();
+      updateHunkNav();
+      scheduleSave();
+    });
+
+    els.viewTabs.addEventListener("keydown", (e) => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+      e.preventDefault();
+      const tabs = [...els.viewTabs.querySelectorAll(".fd-tab")];
+      const idx = tabs.findIndex((t) => t.getAttribute("aria-selected") === "true");
+      let nextIdx = idx < 0 ? 0 : idx;
+      if (e.key === "ArrowLeft") nextIdx = (nextIdx - 1 + tabs.length) % tabs.length;
+      else if (e.key === "ArrowRight") nextIdx = (nextIdx + 1) % tabs.length;
+      else if (e.key === "Home") nextIdx = 0;
+      else if (e.key === "End") nextIdx = tabs.length - 1;
+      tabs[nextIdx].focus();
+      tabs[nextIdx].click();
+    });
+
+    /* ---------------- Events: inputs ---------------- */
+    function onPaneInput(side) {
+      const ta = side === "left" ? els.left : els.right;
+      if (side === "left") state.left = ta.value;
+      else state.right = ta.value;
+      updatePaneMeta(side);
+      if (activeExample) {
+        activeExample = "";
+        updateExampleChips();
+      }
+      scheduleSave();
+      scheduleRender(160);
+      clearTimeout(undoPushTimer);
+      undoPushTimer = setTimeout(() => pushUndo(), 650);
+    }
+
+    els.left.addEventListener("input", () => onPaneInput("left"));
+    els.right.addEventListener("input", () => onPaneInput("right"));
+
+    [els.optWhitespace, els.optCase, els.optBlank, els.optTrim, els.optWrap].forEach((el) => {
+      el.addEventListener("change", () => {
+        readOptionsFromDom();
+        scheduleSave();
+        renderNow();
+      });
+    });
+    els.optContext.addEventListener("input", () => {
+      readOptionsFromDom();
+      scheduleSave();
+      scheduleRender(120);
+    });
+    els.optContext.addEventListener("change", () => {
+      readOptionsFromDom();
+      els.optContext.value = String(state.options.contextLines);
+      scheduleSave();
+      renderNow();
+    });
+    els.filterSelect.addEventListener("change", () => setFilter(els.filterSelect.value));
+
+    els.btnUndo.addEventListener("click", doUndo);
+    els.btnRedo.addEventListener("click", doRedo);
+    els.btnSwap.addEventListener("click", swapSides);
+    els.btnClearAll.addEventListener("click", clearAll);
+    els.btnClearLeft.addEventListener("click", () => clearPane("left"));
+    els.btnClearRight.addEventListener("click", () => clearPane("right"));
+
+    els.btnUploadLeft.addEventListener("click", () => els.fileLeft.click());
+    els.btnUploadRight.addEventListener("click", () => els.fileRight.click());
+    els.fileLeft.addEventListener("change", () => {
+      const f = els.fileLeft.files && els.fileLeft.files[0];
+      if (f) handleFile("left", f);
+      els.fileLeft.value = "";
+    });
+    els.fileRight.addEventListener("change", () => {
+      const f = els.fileRight.files && els.fileRight.files[0];
+      if (f) handleFile("right", f);
+      els.fileRight.value = "";
+    });
+
+    els.btnPrevHunk.addEventListener("click", () => goHunk(-1));
+    els.btnNextHunk.addEventListener("click", () => goHunk(1));
+
+    document.querySelectorAll("[data-example]").forEach((btn) => {
+      btn.addEventListener("click", () => loadExample(btn.dataset.example));
+    });
+
+    [els.sideScroll, els.unifiedScroll].forEach((container) => {
+      container.addEventListener("click", (e) => {
+        const expandBtn = e.target.closest("[data-expand-row]");
+        if (expandBtn) {
+          const targetRow = Number(expandBtn.dataset.expandRow);
+          setFilter("all");
+          const tr = els.sideScroll.querySelector(`tr[data-row="${targetRow}"]`);
+          if (tr) {
+            scrollElementIntoView(els.sideScroll, tr);
+            flashTarget(tr);
+          }
+          return;
+        }
+        const actionEl = e.target.closest("[data-action]");
+        if (!actionEl) return;
+        if (actionEl.dataset.action === "filter-changes") setFilter("changes");
+        else if (actionEl.dataset.action === "load-example") loadExample("json");
+      });
+    });
+
+    /* ---------------- Force re-run & keyboard shortcuts ---------------- */
+    function forceRerun() {
+      clearTimeout(undoPushTimer);
+      pushUndo();
+      renderNow();
+      if (!lastResult || !lastResult.ok) {
+        shell.showToast("Fix the inputs before recomputing", "warn", { duration: 2200 });
+        return;
+      }
+      const ms = lastElapsed < 1 ? "under 1" : String(Math.round(lastElapsed));
+      const msg = lastResult.identical
+        ? `Recomputed in ${ms} ms — no differences`
+        : `Recomputed in ${ms} ms — ${lastResult.stats.hunks} hunk${lastResult.stats.hunks === 1 ? "" : "s"}, ${lastResult.stats.similarity.toFixed(1)}% similar`;
+      shell.showToast(msg, "ok", { duration: 1700 });
+    }
+    els.btnRerun.addEventListener("click", forceRerun);
+
+    function isEditableTarget(target) {
+      if (!target || !(target instanceof Element)) return false;
+      const tag = target.tagName;
+      return tag === "TEXTAREA" || tag === "INPUT" || tag === "SELECT" || target.isContentEditable;
+    }
+
+    document.addEventListener("keydown", (e) => {
+      const mod = e.metaKey || e.ctrlKey;
+      const key = e.key.toLowerCase();
+      if (mod && e.key === "Enter") {
+        e.preventDefault();
+        forceRerun();
+        return;
+      }
+      if (e.altKey && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+        e.preventDefault();
+        goHunk(e.key === "ArrowDown" ? 1 : -1);
+        return;
+      }
+      if (mod && !isEditableTarget(e.target)) {
+        if (key === "z" && !e.shiftKey) {
+          e.preventDefault();
+          doUndo();
+        } else if ((key === "z" && e.shiftKey) || key === "y") {
+          e.preventDefault();
+          doRedo();
+        }
+      }
+    });
+
+    /* ---------------- Exports ---------------- */
+    const exportBase = () => suggestExportBase(state.leftName, state.rightName);
+
+    els.btnCopyDiff.addEventListener("click", () => {
+      if (!lastUnified) {
+        shell.showToast("No differences to copy", "warn");
+        return;
+      }
+      shell.copyText(lastUnified, "Unified diff copied to clipboard");
+    });
+
+    els.btnDownloadDiff.addEventListener("click", () => {
+      if (!lastUnified) {
+        shell.showToast("No differences to download", "warn");
+        return;
+      }
+      shell.downloadFile(`${exportBase()}.diff`, lastUnified, "text/x-diff;charset=utf-8");
+    });
+
+    els.btnCopySummary.addEventListener("click", () => {
+      if (!lastSummary) {
+        shell.showToast("Nothing to summarize yet", "warn");
+        return;
+      }
+      shell.copyText(lastSummary, "Diff summary copied to clipboard");
+    });
+
+    els.btnDownloadHtml.addEventListener("click", () => {
+      if (!lastResult || !lastResult.ok) {
+        shell.showToast("Nothing to export yet", "warn");
+        return;
+      }
+      const html = buildHtmlReport(lastResult, {
+        leftName: state.leftName || "original",
+        rightName: state.rightName || "modified",
+      });
+      shell.downloadFile(`${exportBase()}-diff-report.html`, html, "text/html;charset=utf-8");
+    });
+
+    els.btnDownloadJson.addEventListener("click", () => {
+      if (!lastResult || !lastResult.ok) {
+        shell.showToast("Nothing to export yet", "warn");
+        return;
+      }
+      const payload = buildJsonReport(lastResult, {
+        leftName: state.leftName || "original",
+        rightName: state.rightName || "modified",
+      });
+      shell.downloadFile(`${exportBase()}-diff.json`, `${JSON.stringify(payload, null, 2)}\n`, "application/json;charset=utf-8");
+    });
+
+    /* ---------------- Window-level file drop safety ---------------- */
+    const dragHasFiles = (e) => Boolean(e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files"));
+    window.addEventListener("dragover", (e) => {
+      if (dragHasFiles(e)) e.preventDefault();
+    });
+    window.addEventListener("drop", (e) => {
+      if (dragHasFiles(e)) e.preventDefault();
+    });
+
+    /* ---------------- Initialization ---------------- */
+    bindPaneDrop(els.paneLeft, "left");
+    bindPaneDrop(els.paneRight, "right");
+
+    const restored = loadInitialState();
+    if (!restored) {
+      const ex = EXAMPLES[0];
+      setPaneDom("left", ex.left, ex.leftName);
+      setPaneDom("right", ex.right, ex.rightName);
+      activeExample = ex.id;
+    }
+    syncControlsFromState();
+    updateExampleChips();
+
+    undoStack = createUndoStack(snapshot(), 40);
+    updateUndoButtons();
+
+    if (state.view === "unified") {
+      viewTabsApi.activateById("unified");
+    } else {
+      els.panelUnified.classList.add("fd-hidden");
+      els.filterWrap.classList.remove("fd-hidden");
+    }
+
+    renderNow();
+    requestAnimationFrame(() => viewTabsApi.refresh());
+    scheduleSave();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1063 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Flashcard &amp; Spaced-Repetition Studio — Cloze, SM-2 &amp; Printable PDF | ForgeDesk</title>
+  <meta name="description" content="Build basic or multi-index cloze flashcards, study with an SM-2 inspired spaced-repetition scheduler, track retention and a 7-day forecast, and export printable A4 cut-out PDFs, HTML, CSV, and JSON backups locally in your browser." />
+  <link rel="canonical" href="https://forgedesk-7pd.pages.dev/tools/flashcard-studio/" />
+  <meta property="og:title" content="Flashcard &amp; Spaced-Repetition Studio — Cloze, SM-2 &amp; Printable PDF | ForgeDesk" />
+  <meta property="og:description" content="A private, browser-side flashcard workbench with multi-index cloze notes, SM-2 scheduling, retention analytics, a 7-day forecast, and real A4 printable PDF export." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://forgedesk-7pd.pages.dev/tools/flashcard-studio/" />
+  <meta property="og:site_name" content="ForgeDesk" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <style>
+    .fc-hidden { display: none !important; }
+    .fc-hero-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .fc-history-group { display: inline-flex; align-items: center; gap: 6px; }
+
+    .fc-micro-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .fc-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 24px;
+      padding: 0 9px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .fc-pill-accent { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-border); }
+    .fc-pill-success { color: var(--success); background: var(--success-soft); border-color: var(--success-border); }
+    .fc-pill-warning { color: var(--warning); background: var(--warning-soft); border-color: var(--warning-border); }
+    .fc-pill-danger { color: var(--danger); background: var(--danger-soft); border-color: var(--danger-border); }
+
+    /* Deck bar */
+    .fc-deckbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 11px 14px;
+      margin-bottom: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      box-shadow: var(--shadow-xs);
+    }
+    .fc-deckbar-main { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+    .fc-deckbar-main .fd-label { margin: 0; white-space: nowrap; }
+    .fc-deck-name { width: 250px; max-width: 100%; font-weight: 600; }
+    .fc-save-state { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+    .fc-deckbar-samples { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+    .fc-sample-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .fc-sample-pill {
+      display: inline-flex;
+      align-items: center;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.08s ease;
+    }
+    .fc-sample-pill:hover { border-color: var(--border-strong); color: var(--text); }
+    .fc-sample-pill:active { transform: scale(0.97); }
+    .fc-sample-pill.is-active {
+      background: var(--accent-solid);
+      border-color: var(--accent-solid);
+      color: var(--accent-on-solid);
+      font-weight: 600;
+    }
+
+    /* Workbench shell & tabs */
+    .fc-workbench { overflow: visible; }
+    .fc-tabbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-subtle);
+      border-radius: calc(var(--r-md) - 1px) calc(var(--r-md) - 1px) 0 0;
+    }
+    .fc-tab-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-variant-numeric: tabular-nums;
+    }
+    .fd-tab.is-active .fc-tab-count, .fd-tab[aria-selected="true"] .fc-tab-count {
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+    }
+    .fc-tabbar-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .fc-panel { padding: 18px; }
+    .fc-panel:focus-visible { outline-offset: -3px; }
+
+    /* Study layout */
+    .fc-study-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 318px;
+      gap: 18px;
+      align-items: start;
+    }
+    .fc-study-main {
+      min-width: 0;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .fc-session-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .fc-session-head h2 { margin: 2px 0 0; font-size: 18px; letter-spacing: -0.025em; line-height: 1.2; }
+    .fc-session-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .fc-progress-row { display: flex; align-items: center; gap: 10px; margin: 12px 0 14px; }
+    .fc-progress-track {
+      flex: 1;
+      height: 8px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      overflow: hidden;
+    }
+    .fc-progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: var(--r-pill);
+      background: var(--accent-solid);
+      transition: width 0.28s var(--ease-out);
+    }
+    .fc-progress-label { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .fc-study-stage { min-height: 326px; display: flex; flex-direction: column; justify-content: center; }
+
+    /* Flashcard */
+    .fc-flashcard {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      min-height: 312px;
+      padding: 17px 20px 19px;
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: 0 -5px 0 -1px var(--surface-subtle), 0 -6px 0 -1px var(--border), var(--shadow-sm);
+      transition: border-color 0.16s ease, transform 0.16s var(--ease-out), box-shadow 0.16s ease;
+    }
+    .fc-flashcard:hover { border-color: var(--accent-border); transform: translateY(-1px); }
+    .fc-flashcard:active { transform: scale(0.996); }
+    .fc-flashcard.is-revealed { border-color: var(--accent-border); animation: fc-card-reveal 0.26s var(--ease-out) both; }
+    .fc-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .fc-card-index { font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; letter-spacing: 0.07em; color: var(--text-muted); }
+    .fc-card-badges { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .fc-card-face { display: block; }
+    .fc-face-label { display: block; margin-bottom: 7px; font-family: var(--font-mono); font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+    .fc-card-content {
+      display: block;
+      font-size: clamp(19px, 2vw, 23px);
+      font-weight: 600;
+      line-height: 1.47;
+      letter-spacing: -0.015em;
+      color: var(--text);
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .fc-card-back .fc-card-content { font-size: clamp(15.5px, 1.45vw, 17px); font-weight: 500; line-height: 1.55; letter-spacing: -0.005em; color: var(--text-secondary); }
+    .fc-card-back-note {
+      display: block;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border-strong);
+      font-size: 14px;
+      font-weight: 400;
+      line-height: 1.55;
+      color: var(--text-muted);
+    }
+    .fc-card-divider { display: block; height: 1px; margin: 15px 0 13px; background: var(--border); }
+    .fc-reveal-cue {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 20px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+    .fc-reveal-cue::before { content: ""; width: 6px; height: 6px; border-radius: 999px; background: var(--accent); flex-shrink: 0; }
+
+    /* Cloze tokens */
+    .fc-cloze-blank {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+      margin: 0 2px;
+      padding: 1px 8px;
+      border-radius: 7px;
+      border: 1px dashed var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 0.8em;
+      font-weight: 600;
+      white-space: normal;
+      vertical-align: baseline;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+    .fc-cloze-mask { letter-spacing: 0.04em; }
+    .fc-cloze-hint { font-family: var(--font-sans); font-size: 0.78em; font-weight: 500; color: var(--text-secondary); }
+    .fc-cloze-answer {
+      padding: 0 3px;
+      border-radius: 4px;
+      border-bottom: 2px solid var(--success-border);
+      background: var(--success-soft);
+      color: var(--success);
+      font-weight: 600;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+    .fc-cloze-answer.is-other { background: var(--surface-subtle); color: var(--text-secondary); border-bottom: 1px dashed var(--border-strong); }
+    .fc-card-back .fc-cloze-answer { background: var(--accent-soft); color: var(--accent); border-bottom-color: var(--accent-border); }
+
+    /* Study controls */
+    .fc-study-controls { margin-top: 14px; }
+    .fc-show-btn { width: 100%; height: 46px; font-weight: 600; font-size: 14px; justify-content: space-between; padding: 0 14px 0 16px; }
+    .fc-show-btn-main { display: inline-flex; align-items: center; gap: 8px; }
+    .fc-grade-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+    .fc-grade-btn {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+      min-height: 66px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+    }
+    .fc-grade-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .fc-grade-btn:not(:disabled):hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+    .fc-grade-btn:not(:disabled):active { transform: scale(0.98); }
+    .fc-grade-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .fc-grade-top strong { font-size: 13px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+    .fc-grade-top .fd-kbd { flex-shrink: 0; }
+    .fc-grade-interval {
+      margin-left: auto;
+      padding: 2px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .fc-grade-sub { font-size: 10.5px; line-height: 1.35; color: var(--text-muted); }
+    .fc-grade-again { border-color: var(--danger-border); background: var(--danger-soft); }
+    .fc-grade-again .fc-grade-interval { color: var(--danger); border-color: var(--danger-border); }
+    .fc-grade-hard { border-color: var(--warning-border); background: var(--warning-soft); }
+    .fc-grade-hard .fc-grade-interval { color: var(--warning); border-color: var(--warning-border); }
+    .fc-grade-good { border-color: var(--success-border); background: var(--success-soft); }
+    .fc-grade-good .fc-grade-interval { color: var(--success); border-color: var(--success-border); }
+    .fc-grade-easy { border-color: var(--accent-border); background: var(--accent-soft); }
+    .fc-grade-easy .fc-grade-interval { color: var(--accent); border-color: var(--accent-border); }
+    .fc-keyhints { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; font-size: 11.5px; color: var(--text-muted); }
+    .fc-keyhints span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+
+    /* State / empty / completion cards */
+    .fc-state-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 312px;
+      padding: 26px 22px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+      box-shadow: var(--shadow-xs);
+      text-align: center;
+    }
+    .fc-state-icon {
+      display: grid;
+      place-items: center;
+      width: 52px;
+      height: 52px;
+      margin-bottom: 4px;
+      border-radius: 14px;
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .fc-state-card h3 { margin: 0; font-size: 20px; letter-spacing: -0.025em; line-height: 1.2; }
+    .fc-state-card p { margin: 0; max-width: 470px; font-size: 13.5px; line-height: 1.55; color: var(--text-muted); }
+    .fc-state-actions { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .fc-summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 470px; margin-top: 8px; }
+    .fc-summary-grid div { padding: 8px 6px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-subtle); }
+    .fc-summary-grid span { display: block; font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+    .fc-summary-grid strong { display: block; margin-top: 2px; font-size: 18px; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+
+    /* Study sidebar */
+    .fc-study-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .fc-side-card { padding: 14px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface-subtle); }
+    .fc-side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .fc-session-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .fc-session-stats > div { display: flex; flex-direction: column; gap: 1px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+    .fc-stat-k { font-size: 11px; color: var(--text-muted); }
+    .fc-session-stats strong { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .fc-side-row { margin-top: 10px; }
+    .fc-limit-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .fc-limit-row .fd-input { width: 82px; text-align: right; }
+    .fc-side-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+    .fc-link-btn { border: 0; background: transparent; padding: 0; color: var(--accent); font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+    .fc-link-btn:hover { color: var(--accent-hover); text-decoration: underline; }
+    .fc-mini-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .fc-mini-stat { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+    .fc-mini-stat span { display: block; font-size: 10.5px; color: var(--text-muted); }
+    .fc-mini-stat strong { display: block; margin-top: 1px; font-size: 17px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .fc-mini-chart-wrap { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .fc-mini-chart-wrap .fc-side-head { margin-bottom: 6px; }
+    .fc-mini-chart { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; align-items: end; }
+    .fc-mini-col { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+    .fc-mini-track { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 50px; padding: 0 3px; border-bottom: 1px solid var(--border-strong); }
+    .fc-mini-bar { width: 100%; max-width: 20px; min-height: 2px; border-radius: 4px 4px 1px 1px; background: var(--accent-border); transition: height 0.24s var(--ease-out); }
+    .fc-mini-col.is-today .fc-mini-bar { background: var(--accent-solid); }
+    .fc-mini-lbl { font-family: var(--font-mono); font-size: 9px; color: var(--text-muted); text-transform: uppercase; white-space: nowrap; }
+    .fc-mini-col.is-today .fc-mini-lbl { color: var(--accent); font-weight: 700; }
+
+    /* Cards & notes layout */
+    .fc-cards-layout { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 18px; align-items: start; }
+    .fc-editor-panel, .fc-library-panel { min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
+    .fc-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .fc-panel-head h2 { margin: 2px 0 0; font-size: 16.5px; letter-spacing: -0.02em; line-height: 1.25; }
+    .fc-mono-area { font-family: var(--font-mono); font-size: 12.5px; line-height: 1.55; }
+    .fc-format-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .fc-small-note { font-size: 11.5px; color: var(--text-muted); line-height: 1.5; }
+    .fc-small-note code { padding: 1px 4px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface-subtle); font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); }
+    .fc-editor-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .fc-live-preview { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .fc-editor-preview { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .fc-preview-card { padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-subtle); }
+    .fc-preview-label { display: block; font-family: var(--font-mono); font-size: 10px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--text-muted); }
+    .fc-preview-front { margin-top: 4px; font-size: 15px; font-weight: 600; line-height: 1.45; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+    .fc-preview-back { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border-strong); font-size: 13px; line-height: 1.5; color: var(--text-secondary); overflow-wrap: anywhere; }
+    .fc-preview-tags { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; }
+    .fc-preview-empty { padding: 12px; border: 1px dashed var(--border-strong); border-radius: 8px; font-size: 12.5px; color: var(--text-muted); text-align: center; }
+
+    .fc-filter-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .fc-search-wrap { flex: 1; min-width: 180px; }
+    .fc-filter-bar .fd-select { width: 150px; }
+    .fc-tag-filter { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; max-height: 88px; overflow: auto; margin-bottom: 10px; padding-right: 2px; }
+    .fc-tag-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 26px;
+      padding: 0 9px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+    .fc-tag-chip:hover { border-color: var(--border-strong); color: var(--text); }
+    .fc-tag-chip.is-active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); font-weight: 600; }
+    .fc-tag-count { font-family: var(--font-mono); font-size: 10px; opacity: 0.78; }
+    .fc-note-list { display: flex; flex-direction: column; gap: 8px; max-height: 680px; overflow: auto; padding-right: 2px; }
+    .fc-note-item { padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-subtle); transition: border-color 0.14s ease, background 0.14s ease; }
+    .fc-note-item:hover { border-color: var(--border-strong); background: var(--surface); }
+    .fc-note-item.is-editing { border-color: var(--accent-border); box-shadow: 0 0 0 2px var(--accent-soft); }
+    .fc-note-top { display: flex; align-items: flex-start; gap: 8px; }
+    .fc-note-num { flex-shrink: 0; margin-top: 2px; font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .fc-note-text { flex: 1; min-width: 0; }
+    .fc-note-front { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13.5px; font-weight: 600; line-height: 1.45; color: var(--text); overflow-wrap: anywhere; }
+    .fc-note-back { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; margin-top: 2px; font-size: 12px; line-height: 1.45; color: var(--text-muted); overflow-wrap: anywhere; }
+    .fc-note-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .fc-icon-btn-sm { width: 30px; height: 30px; border-radius: 7px; }
+    .fc-note-meta { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 8px; }
+    .fc-tag { display: inline-flex; align-items: center; padding: 1px 7px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text-muted); font-family: var(--font-mono); font-size: 10px; }
+    .fc-card-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text-secondary); font-size: 10.5px; font-weight: 600; white-space: nowrap; }
+    .fc-cloze-idx { font-family: var(--font-mono); font-weight: 500; color: var(--text-muted); }
+    .fc-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--text-muted); flex-shrink: 0; }
+    .fc-card-chip.state-new .fc-dot { background: var(--accent); }
+    .fc-card-chip.state-learning .fc-dot { background: var(--warning); }
+    .fc-card-chip.state-review .fc-dot { background: var(--success); }
+    .fc-card-chip.state-relearning .fc-dot { background: var(--danger); }
+    .fc-due-text { margin-left: auto; font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); white-space: nowrap; }
+    .fc-empty-list { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 30px 16px; border: 1px dashed var(--border-strong); border-radius: 10px; color: var(--text-muted); font-size: 13px; text-align: center; }
+    .fc-list-more { padding: 8px; font-size: 11.5px; color: var(--text-muted); text-align: center; }
+
+    /* Import / Export */
+    .fc-io-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+    .fc-io-panel { min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
+    .fc-io-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .fc-dropzone { position: relative; margin-top: 10px; min-height: 94px; padding: 14px; }
+    .fc-drop-icon { display: inline-flex; color: var(--accent); }
+    .fc-import-result { margin-top: 12px; }
+    .fc-import-result .fd-table { font-size: 12px; }
+    .fc-import-result .fd-table td { overflow-wrap: anywhere; }
+    .fc-preview-scroll { max-height: 260px; overflow: auto; margin-top: 8px; }
+    .fc-error-list, .fc-warning-list { margin: 6px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.5; }
+    .fc-error-list li, .fc-warning-list li { overflow-wrap: anywhere; }
+    .fc-export-cards { display: flex; flex-direction: column; gap: 10px; }
+    .fc-export-card { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-subtle); }
+    .fc-export-icon { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--accent-border); border-radius: 9px; background: var(--accent-soft); color: var(--accent); }
+    .fc-export-card h3 { margin: 0 0 2px; font-size: 13.5px; letter-spacing: -0.01em; line-height: 1.3; }
+    .fc-export-card p { margin: 0; font-size: 12px; line-height: 1.45; color: var(--text-muted); }
+    .fc-export-meta { display: inline-block; margin-top: 4px; font-family: var(--font-mono); font-size: 10.5px; color: var(--accent); }
+    .fc-export-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .fc-io-note { margin-top: 12px; padding: 10px 12px; border: 1px dashed var(--border-strong); border-radius: 8px; font-size: 12px; line-height: 1.5; color: var(--text-muted); }
+
+    /* Progress dashboard */
+    .fc-progress-wrap { display: flex; flex-direction: column; gap: 14px; }
+    .fc-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .fc-kpi { min-width: 0; padding: 11px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-subtle); }
+    .fc-kpi.is-accent { border-color: var(--accent-border); background: var(--accent-soft); }
+    .fc-kpi.is-accent .fc-kpi-value { color: var(--accent); }
+    .fc-kpi-label { font-family: var(--font-mono); font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+    .fc-kpi-value { margin-top: 2px; font-size: 22px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--text); }
+    .fc-kpi-sub { margin-top: 2px; font-size: 11px; line-height: 1.35; color: var(--text-muted); }
+    .fc-analytics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .fc-chart-card { min-width: 0; padding: 14px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface-subtle); }
+    .fc-chart-card.is-wide { grid-column: 1 / -1; }
+    .fc-chart-card h3 { margin: 2px 0 0; font-size: 15px; letter-spacing: -0.015em; line-height: 1.25; }
+    .fc-chart-svg { width: 100%; margin-top: 6px; }
+    .fc-chart-svg svg { display: block; width: 100%; height: auto; }
+    .fc-chart-note { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: var(--text-muted); }
+    .fc-grade-mix { display: flex; flex-direction: column; gap: 9px; margin-top: 10px; }
+    .fc-grade-row { display: grid; grid-template-columns: 58px minmax(0, 1fr) 72px; gap: 8px; align-items: center; font-size: 12px; }
+    .fc-grade-name { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--text-secondary); }
+    .fc-grade-swatch { width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0; }
+    .fc-grade-bar-track { height: 8px; border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--surface); overflow: hidden; }
+    .fc-grade-bar-fill { height: 100%; border-radius: var(--r-pill); transition: width 0.25s var(--ease-out); }
+    .fc-grade-val { text-align: right; font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .fc-range-scale { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 5px; font-size: 10.5px; color: var(--text-muted); }
+    .fc-scheduler-facts { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; font-size: 12px; line-height: 1.45; color: var(--text-secondary); }
+    .fc-scheduler-facts div { display: flex; gap: 8px; padding-top: 6px; border-top: 1px solid var(--border); }
+    .fc-scheduler-facts span:first-child { flex-shrink: 0; font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; color: var(--accent); }
+    .fc-guide-card { padding: 14px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface-subtle); }
+    .fc-guide-card h3 { margin: 2px 0 0; font-size: 15px; letter-spacing: -0.015em; }
+    .fc-guide-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+    .fc-guide-step { padding: 11px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+    .fc-guide-step h4 { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-size: 12.5px; letter-spacing: -0.01em; }
+    .fc-guide-step p { margin: 0; font-size: 12px; line-height: 1.5; color: var(--text-muted); }
+    .fc-guide-foot { margin: 10px 0 0; padding-top: 10px; border-top: 1px dashed var(--border-strong); font-size: 12px; line-height: 1.5; color: var(--text-muted); }
+    .fc-guide-foot code { padding: 1px 4px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); font-family: var(--font-mono); font-size: 11px; }
+
+    @keyframes fc-card-reveal {
+      from { opacity: 0.82; transform: translateY(5px) rotateX(-4deg); }
+      to { opacity: 1; transform: translateY(0) rotateX(0deg); }
+    }
+
+    @media (max-width: 1080px) {
+      .fc-study-layout, .fc-cards-layout, .fc-io-layout { grid-template-columns: minmax(0, 1fr); }
+      .fc-study-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+    }
+    @media (max-width: 900px) {
+      .fc-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .fc-analytics-grid { grid-template-columns: minmax(0, 1fr); }
+      .fc-guide-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .fc-hero-actions { width: 100%; }
+      .fc-hero-actions > .fd-btn { flex: 1; }
+      .fc-deckbar { padding: 10px 12px; align-items: flex-start; }
+      .fc-deckbar-main { width: 100%; }
+      .fc-deck-name { flex: 1; width: auto; min-width: 0; }
+      .fc-deckbar-samples { width: 100%; }
+      .fc-tabbar { padding: 8px; }
+      .fc-tabbar-meta { display: none; }
+      .fc-panel { padding: 12px; }
+      .fc-study-main { padding: 12px; }
+      .fc-session-head h2 { font-size: 16.5px; }
+      .fc-study-stage { min-height: 270px; }
+      .fc-flashcard { min-height: 258px; padding: 14px 14px 16px; box-shadow: 0 -4px 0 -1px var(--surface-subtle), 0 -5px 0 -1px var(--border), var(--shadow-xs); }
+      .fc-card-content { font-size: 19px; }
+      .fc-card-back .fc-card-content { font-size: 15px; }
+      .fc-grade-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .fc-grade-btn { min-height: 64px; }
+      .fc-study-side { grid-template-columns: minmax(0, 1fr); }
+      .fc-state-card { min-height: 258px; padding: 22px 14px; }
+      .fc-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .fc-editor-panel, .fc-library-panel, .fc-io-panel { padding: 12px; }
+      .fc-filter-bar .fd-select { flex: 1; width: auto; min-width: 130px; }
+      .fc-note-list { max-height: 520px; }
+      .fc-export-card { grid-template-columns: 34px minmax(0, 1fr); }
+      .fc-export-card .fc-export-actions, .fc-export-card > .fd-btn { grid-column: 1 / -1; }
+      .fc-export-actions { justify-content: flex-start; }
+      .fc-export-actions .fd-btn, .fc-export-card > .fd-btn { flex: 1; }
+      .fc-guide-grid { grid-template-columns: minmax(0, 1fr); }
+      .fc-keyhints { gap: 6px 10px; }
+    }
+    @media (max-width: 440px) {
+      .fc-io-grid { grid-template-columns: minmax(0, 1fr); }
+      .fc-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .fc-kpi { padding: 10px; }
+      .fc-kpi-value { font-size: 20px; }
+      .fc-grade-sub { display: none; }
+      .fc-grade-btn { min-height: 50px; }
+      .fc-note-actions .fd-btn { padding: 0 7px; }
+      .fc-note-actions .fd-btn span.fc-edit-label { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .fc-flashcard, .fc-flashcard.is-revealed { animation: none !important; transition: none !important; }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "ForgeDesk Flashcard, Cloze & Spaced-Repetition Study Studio",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Web Browser",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "url": "https://forgedesk-7pd.pages.dev/tools/flashcard-studio/",
+        "description": "Browser-side flashcard workbench with multi-index cloze notes, an SM-2 inspired scheduler, retention analytics, 7-day forecast, and printable A4 PDF export."
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How does the cloze syntax support multiple deletions?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Use {{c1::answer}} or {{c1::answer::hint}}. Each distinct positive index generates its own review card. On a c1 card, c1 is hidden with its hint while other indices show their answers; the back reveals every cloze."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does the SM-2 inspired scheduler decide the next review date?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Again resets the interval to 1 day, adds a lapse, and lowers ease by 0.20. Hard, Good, and Easy adjust ease by -0.15, 0, and +0.15 with a floor of 1.30. The first successful recall schedules 1 day, the second 6 days (3 for Easy), then the interval grows by interval times ease with Hard at 0.8 and Easy at 1.3 modifiers."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What is the difference between notes and review cards?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A note is the content you write. A basic note generates one review card; a cloze note generates one card per distinct cloze index. Editing a note keeps scheduling history for surviving indices and creates fresh cards for new indices."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How are the printable PDF and HTML flashcards arranged?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A4 pages use a 2 by 4 grid of dashed cut-out cards. All front pages print first, followed by matching back pages in the same order and card numbering, with deck titles and page numbers."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What import formats are supported, and how are errors handled?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Paste or drop CSV, TSV, TXT, or JSON. The parser handles quoted fields, escaped quotes, commas or tabs inside quotes, and newlines inside quoted cells. The first row is treated as a header when it maps to front, back, and optional tags columns. Malformed quotes, missing answers, or invalid JSON are reported with line or field details before anything changes."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is my deck private, and how do I back it up?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Everything runs locally in your browser and saves to localStorage. Nothing is uploaded. Download a JSON backup for a complete restore of notes, review cards, schedule state, and review history, or export CSV for notes only."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div id="fd-header-slot"></div>
+
+  <main class="fd-container fd-wb-main">
+    <section class="fd-tool-hero fd-enter">
+      <div class="fd-tool-hero-top">
+        <div>
+          <div class="fd-tool-title-row">
+            <span class="fd-tool-icon-tile" id="heroIcon"></span>
+            <h1>Flashcard, Cloze &amp; Spaced-Repetition Study Studio</h1>
+          </div>
+          <p class="fd-tool-sub">Write two-sided or multi-index cloze notes, review them with a transparent SM-2 inspired scheduler, track retention and a 7-day workload forecast, and export cut-out A4 flashcard PDFs, printable HTML, CSV, or JSON backups — entirely in your browser.</p>
+          <div class="fd-tool-meta-bar">
+            <span class="fd-badge fd-badge-success"><span class="fd-pulse-dot"></span> 100% Local &amp; Private</span>
+            <span class="fd-badge">SM-2 Scheduler</span>
+            <span class="fd-badge fd-badge-accent">Multi-Index Cloze</span>
+            <span class="fd-badge">A4 PDF Export</span>
+          </div>
+        </div>
+        <div class="fc-hero-actions">
+          <button type="button" class="fd-btn fd-btn-primary" id="btnStudyNow"><span id="studyNowIcon"></span> Study Now</button>
+          <button type="button" class="fd-btn fd-btn-accent" id="btnQuickPdf"><span id="quickPdfIcon"></span> Printable PDF</button>
+          <div class="fc-history-group" role="group" aria-label="Deck history">
+            <button type="button" class="fd-btn fd-btn-sm" id="btnUndo" disabled aria-label="Undo last deck change" title="Undo (Ctrl+Z)">Undo</button>
+            <button type="button" class="fd-btn fd-btn-sm" id="btnRedo" disabled aria-label="Redo deck change" title="Redo (Ctrl+Shift+Z)">Redo</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="fc-deckbar no-print fd-enter fd-enter-d1" aria-label="Deck manager">
+      <div class="fc-deckbar-main">
+        <label class="fd-label" for="deckNameInput">Deck name</label>
+        <input id="deckNameInput" class="fd-input fc-deck-name" type="text" maxlength="80" autocomplete="off" spellcheck="false" />
+        <span class="fc-save-state" id="saveStatus" role="status" aria-live="polite">Saved locally</span>
+      </div>
+      <div class="fc-deckbar-samples">
+        <span class="fc-micro-label">Sample decks</span>
+        <div class="fc-sample-pills" id="samplePills"></div>
+        <button type="button" class="fd-btn fd-btn-sm" id="btnResetSample" title="Reload the current sample deck with fresh progress">Reset sample</button>
+        <button type="button" class="fd-btn fd-btn-sm fd-btn-ghost" id="btnNewDeck">New empty deck</button>
+      </div>
+    </section>
+
+    <section class="fd-panel fc-workbench fd-enter fd-enter-d2" aria-label="Flashcard workbench">
+      <div class="fc-tabbar">
+        <div class="fd-tabs" role="tablist" aria-label="Study studio sections" id="fcTabs">
+          <button type="button" class="fd-tab is-active" role="tab" id="tab-study" data-tab="study" aria-selected="true" aria-controls="panel-study" tabindex="0">Study <span class="fc-tab-count" id="tabStudyCount">0</span></button>
+          <button type="button" class="fd-tab" role="tab" id="tab-cards" data-tab="cards" aria-selected="false" aria-controls="panel-cards" tabindex="-1">Cards &amp; Notes <span class="fc-tab-count" id="tabCardsCount">0</span></button>
+          <button type="button" class="fd-tab" role="tab" id="tab-io" data-tab="io" aria-selected="false" aria-controls="panel-io" tabindex="-1">Import / Export</button>
+          <button type="button" class="fd-tab" role="tab" id="tab-progress" data-tab="progress" aria-selected="false" aria-controls="panel-progress" tabindex="-1">Progress</button>
+        </div>
+        <div class="fc-tabbar-meta">
+          <span class="fc-pill tabular" id="tabbarMeta">0 queued</span>
+        </div>
+      </div>
+
+      <!-- Study panel -->
+      <div id="panel-study" class="fc-panel" role="tabpanel" aria-labelledby="tab-study" tabindex="0">
+        <div class="fc-study-layout">
+          <section class="fc-study-main" aria-label="Study session">
+            <div class="fc-session-head">
+              <div>
+                <span class="fc-micro-label">Active recall</span>
+                <h2 id="studyHeading">Study session</h2>
+              </div>
+              <div class="fc-session-pills">
+                <span class="fc-pill" id="studyDeckPill">Cell Biology</span>
+                <span class="fc-pill" id="studyShufflePill">Overdue first, then new</span>
+              </div>
+            </div>
+            <div class="fc-progress-row">
+              <div class="fc-progress-track" role="progressbar" aria-label="Session progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="sessionProgressBar">
+                <div class="fc-progress-fill" id="sessionProgressFill"></div>
+              </div>
+              <span class="fc-progress-label" id="sessionProgressLabel">0 / 0</span>
+            </div>
+            <div id="studyStage" class="fc-study-stage"></div>
+            <div id="studyControls" class="fc-study-controls"></div>
+            <div class="fc-keyhints" aria-label="Keyboard shortcuts">
+              <span><kbd class="fd-kbd">Space</kbd> / <kbd class="fd-kbd">Enter</kbd> reveal</span>
+              <span><kbd class="fd-kbd">1</kbd>–<kbd class="fd-kbd">4</kbd> grade after reveal</span>
+              <span><kbd class="fd-kbd">Ctrl</kbd>+<kbd class="fd-kbd">Z</kbd> undo</span>
+            </div>
+          </section>
+
+          <aside class="fc-study-side" aria-label="Session controls and deck pulse">
+            <section class="fc-side-card" aria-label="Session controls">
+              <div class="fc-side-head">
+                <span class="fc-micro-label">This session</span>
+                <button class="fd-btn fd-btn-sm fd-btn-ghost" id="btnPauseResume" type="button">Pause</button>
+              </div>
+              <div class="fc-session-stats">
+                <div><span class="fc-stat-k">Reviewed</span><strong id="sessReviewed">0</strong></div>
+                <div><span class="fc-stat-k">Again</span><strong id="sessAgain">0</strong></div>
+                <div><span class="fc-stat-k">Accuracy</span><strong id="sessAccuracy">—</strong></div>
+                <div><span class="fc-stat-k">Left</span><strong id="sessLeft">0</strong></div>
+              </div>
+              <div class="fc-side-row">
+                <label class="fd-check"><input type="checkbox" id="shuffleToggle" /> Shuffle within due / new groups</label>
+              </div>
+              <div class="fc-side-row fc-limit-row">
+                <label class="fd-label" for="dailyNewLimitInput" style="margin:0">Daily new-card limit</label>
+                <input id="dailyNewLimitInput" class="fd-input fd-input-sm mono tabular" type="number" min="0" max="200" step="1" />
+              </div>
+              <div class="fc-side-actions">
+                <button class="fd-btn fd-btn-sm" id="btnRestartSession" type="button">Restart session</button>
+                <button class="fd-btn fd-btn-sm fd-btn-danger" id="btnEndSession" type="button">End session</button>
+              </div>
+            </section>
+
+            <section class="fc-side-card" aria-label="Deck pulse">
+              <div class="fc-side-head">
+                <span class="fc-micro-label">Deck pulse</span>
+                <button class="fc-link-btn" id="btnOpenProgress" type="button">Full progress →</button>
+              </div>
+              <div class="fc-mini-stats" id="studyMiniStats"></div>
+              <div class="fc-mini-chart-wrap">
+                <div class="fc-side-head">
+                  <span class="fc-micro-label">7-day forecast</span>
+                  <span class="fc-micro-label tabular" id="studyForecastPeak"></span>
+                </div>
+                <div id="studyForecastMini" class="fc-mini-chart" aria-hidden="true"></div>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </div>
+
+      <!-- Cards & Notes panel -->
+      <div id="panel-cards" class="fc-panel" role="tabpanel" aria-labelledby="tab-cards" tabindex="0" hidden>
+        <div class="fc-cards-layout">
+          <section class="fc-editor-panel" aria-label="Note editor">
+            <div class="fc-panel-head">
+              <div>
+                <span class="fc-micro-label">Note editor</span>
+                <h2 id="editorHeading">Add a note</h2>
+              </div>
+              <span class="fc-pill fc-pill-accent" id="editorModePill">New note</span>
+            </div>
+            <form id="noteForm" novalidate>
+              <label class="fd-label" for="noteFront">Front · question, term, or cloze text</label>
+              <textarea id="noteFront" class="fd-textarea fc-mono-area" rows="4" placeholder="Example: The {{c1::mitochondrion::organelle}} produces most of the cell's {{c2::ATP}}." aria-describedby="clozeHelp"></textarea>
+              <div class="fc-format-bar" role="toolbar" aria-label="Cloze formatting tools">
+                <button type="button" class="fd-btn fd-btn-sm" id="btnInsertCloze">+ Cloze</button>
+                <button type="button" class="fd-btn fd-btn-sm" id="btnInsertHint">+ Hint</button>
+                <span class="fc-small-note" id="clozeHelp">Syntax: <code>{{c1::answer}}</code> or <code>{{c1::answer::hint}}</code></span>
+              </div>
+              <label class="fd-label" for="noteBack" style="margin-top:12px">Back · explanation or answer (optional when front uses cloze)</label>
+              <textarea id="noteBack" class="fd-textarea" rows="3" placeholder="Add context, a mnemonic, or the full explanation shown after reveal."></textarea>
+              <label class="fd-label" for="noteTags" style="margin-top:12px">Tags · comma-separated</label>
+              <input id="noteTags" class="fd-input" type="text" placeholder="cell-biology, organelles, exam-1" autocomplete="off" />
+              <div id="editorStatus" class="fd-status fd-mt-12" role="status" aria-live="polite"></div>
+              <div class="fc-editor-actions">
+                <button type="submit" class="fd-btn fd-btn-primary" id="btnSaveNote">Add note</button>
+                <button type="button" class="fd-btn" id="btnCancelEdit" hidden>Cancel edit</button>
+                <button type="button" class="fd-btn fd-btn-ghost" id="btnClearEditor">Clear</button>
+              </div>
+            </form>
+            <div class="fc-live-preview" aria-label="Live card preview">
+              <div class="fc-side-head">
+                <span class="fc-micro-label">Live card preview</span>
+                <span class="fc-pill" id="previewCountPill">0 review cards</span>
+              </div>
+              <div id="editorPreview" class="fc-editor-preview"></div>
+            </div>
+          </section>
+
+          <section class="fc-library-panel" aria-label="Note library">
+            <div class="fc-panel-head">
+              <div>
+                <span class="fc-micro-label">Library</span>
+                <h2>Notes &amp; generated review cards</h2>
+              </div>
+              <span class="fc-pill tabular" id="libraryCountPill">0 notes</span>
+            </div>
+            <div class="fc-filter-bar">
+              <div class="fc-search-wrap">
+                <label class="fd-sr-only" for="librarySearch">Search notes</label>
+                <input id="librarySearch" class="fd-input" type="search" placeholder="Search front, back, or tags…" autocomplete="off" />
+              </div>
+              <label class="fd-sr-only" for="libraryStateFilter">Filter by card state</label>
+              <select id="libraryStateFilter" class="fd-select">
+                <option value="all">All states</option>
+                <option value="due">Due now</option>
+                <option value="new">New</option>
+                <option value="learning">Learning</option>
+                <option value="review">Review</option>
+                <option value="relearning">Relearning</option>
+              </select>
+              <button type="button" class="fd-btn fd-btn-sm fd-btn-ghost" id="btnClearFilters">Clear</button>
+            </div>
+            <div class="fc-tag-filter" id="tagFilter" aria-label="Filter by tag"></div>
+            <div class="fc-note-list" id="noteList"></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Import / Export panel -->
+      <div id="panel-io" class="fc-panel" role="tabpanel" aria-labelledby="tab-io" tabindex="0" hidden>
+        <div class="fc-io-layout">
+          <section class="fc-io-panel" aria-label="Import cards">
+            <div class="fc-panel-head">
+              <div>
+                <span class="fc-micro-label">Import</span>
+                <h2>Paste, drop, or choose a file</h2>
+              </div>
+              <span class="fc-pill">CSV · TSV · JSON</span>
+            </div>
+            <div class="fc-io-grid">
+              <div>
+                <label class="fd-label" for="importFormat">Format</label>
+                <select id="importFormat" class="fd-select">
+                  <option value="auto">Auto-detect</option>
+                  <option value="csv">CSV (comma-separated)</option>
+                  <option value="tsv">TSV (tab-separated)</option>
+                  <option value="json">JSON backup or notes array</option>
+                </select>
+              </div>
+              <div>
+                <label class="fd-label" for="importMode">When importing</label>
+                <select id="importMode" class="fd-select">
+                  <option value="append">Append to current deck</option>
+                  <option value="replace">Replace current deck</option>
+                </select>
+              </div>
+            </div>
+            <label class="fd-label" for="importText" style="margin-top:12px">Paste card data</label>
+            <textarea id="importText" class="fd-textarea fc-mono-area" rows="8" spellcheck="false" placeholder="Front,Back,Tags&#10;&quot;What is the powerhouse of the cell?&quot;,&quot;The mitochondrion&quot;,cell-biology&#10;&quot;The {{c1::nucleus}} stores DNA&quot;,,organelles"></textarea>
+            <div class="fc-dropzone fd-dropzone" id="importDropzone">
+              <input type="file" id="importFile" accept=".csv,.tsv,.txt,.json,text/csv,text/tab-separated-values,application/json,text/plain" class="fd-sr-only" aria-label="Choose a CSV, TSV, or JSON file to import" />
+              <span class="fc-drop-icon" id="dropIcon"></span>
+              <strong>Drop a CSV, TSV, TXT, or JSON file here</strong>
+              <span class="fd-small">or click to browse · 2 MB maximum · parsed locally</span>
+            </div>
+            <div class="fc-editor-actions">
+              <button type="button" class="fd-btn fd-btn-primary" id="btnParseImport">Preview import</button>
+              <button type="button" class="fd-btn fd-btn-accent" id="btnCommitImport" disabled>Import cards</button>
+              <button type="button" class="fd-btn fd-btn-ghost" id="btnClearImport">Clear</button>
+            </div>
+            <div id="importResult" class="fc-import-result" aria-live="polite"></div>
+          </section>
+
+          <section class="fc-io-panel" aria-label="Export deck">
+            <div class="fc-panel-head">
+              <div>
+                <span class="fc-micro-label">Export</span>
+                <h2>Print, share, or back up</h2>
+              </div>
+              <span class="fc-pill fc-pill-accent tabular" id="exportCardCountPill">0 cards</span>
+            </div>
+            <div class="fc-export-cards">
+              <article class="fc-export-card">
+                <span class="fc-export-icon" id="exportIconPdf"></span>
+                <div>
+                  <h3>Printable PDF · A4 cut-out grid</h3>
+                  <p>2 × 4 dashed cards per page. Fronts print first, then matching backs in the same order. Real binary PDF built locally.</p>
+                  <span class="fc-export-meta" id="pdfPageEstimate">1 page</span>
+                </div>
+                <button class="fd-btn fd-btn-primary" id="btnExportPdf" type="button">Download PDF</button>
+              </article>
+              <article class="fc-export-card">
+                <span class="fc-export-icon" id="exportIconHtml"></span>
+                <div>
+                  <h3>Printable HTML · A4 sheets</h3>
+                  <p>Self-contained page with a Print / Save as PDF button, dashed cut lines, and the same fronts-then-backs order.</p>
+                  <span class="fc-export-meta" id="htmlSheetEstimate">1 sheet</span>
+                </div>
+                <div class="fc-export-actions">
+                  <button class="fd-btn fd-btn-sm" id="btnOpenPrintView" type="button">Open print view</button>
+                  <button class="fd-btn fd-btn-sm" id="btnExportHtml" type="button">Download HTML</button>
+                </div>
+              </article>
+              <article class="fc-export-card">
+                <span class="fc-export-icon" id="exportIconCsv"></span>
+                <div>
+                  <h3>CSV · notes for spreadsheets</h3>
+                  <p>Front, Back, and Tags columns with RFC-style quoting for commas, quotes, and newlines.</p>
+                  <span class="fc-export-meta" id="csvRowEstimate">0 notes</span>
+                </div>
+                <div class="fc-export-actions">
+                  <button class="fd-btn fd-btn-sm" id="btnCopyCsv" type="button">Copy CSV</button>
+                  <button class="fd-btn fd-btn-sm" id="btnExportCsv" type="button">Download CSV</button>
+                </div>
+              </article>
+              <article class="fc-export-card">
+                <span class="fc-export-icon" id="exportIconJson"></span>
+                <div>
+                  <h3>JSON backup · full deck restore</h3>
+                  <p>Includes notes, generated review cards, due dates, ease, intervals, lapses, and the full review log.</p>
+                  <span class="fc-export-meta" id="jsonBackupEstimate">0 notes · 0 cards</span>
+                </div>
+                <button class="fd-btn fd-btn-primary" id="btnExportJson" type="button">Download JSON backup</button>
+              </article>
+            </div>
+            <div class="fc-io-note" id="exportSummaryNote"></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Progress panel -->
+      <div id="panel-progress" class="fc-panel" role="tabpanel" aria-labelledby="tab-progress" tabindex="0" hidden>
+        <div class="fc-progress-wrap">
+          <div class="fc-panel-head" style="margin-bottom:0">
+            <div>
+              <span class="fc-micro-label">Dashboard</span>
+              <h2>Retention, workload &amp; scheduler health</h2>
+            </div>
+            <span class="fc-pill" id="progressDeckPill">0 notes</span>
+          </div>
+          <div class="fc-kpi-grid" id="kpiGrid"></div>
+          <div class="fc-analytics-grid">
+            <section class="fc-chart-card is-wide" aria-labelledby="forecastHeading">
+              <div class="fc-side-head">
+                <div>
+                  <span class="fc-micro-label">Workload</span>
+                  <h3 id="forecastHeading">7-day review forecast</h3>
+                </div>
+                <span class="fc-pill tabular" id="forecastTotalPill">0 due</span>
+              </div>
+              <div id="forecastChart" class="fc-chart-svg"></div>
+              <p class="fc-chart-note" id="forecastNote"></p>
+            </section>
+            <section class="fc-chart-card" aria-labelledby="gradeMixHeading">
+              <div class="fc-side-head">
+                <div>
+                  <span class="fc-micro-label">Recall quality</span>
+                  <h3 id="gradeMixHeading">Grade mix &amp; retention</h3>
+                </div>
+                <span class="fc-pill tabular" id="retentionPill">—</span>
+              </div>
+              <div id="gradeMix" class="fc-grade-mix"></div>
+              <p class="fc-chart-note">Retention estimate = (Good + Easy) ÷ all graded reviews. It reflects how often you recalled a card, not a formal psychometric score.</p>
+            </section>
+            <section class="fc-chart-card" aria-labelledby="limitHeading">
+              <div class="fc-side-head">
+                <div>
+                  <span class="fc-micro-label">Scheduler</span>
+                  <h3 id="limitHeading">Daily new-card limit</h3>
+                </div>
+                <span class="fc-pill tabular" id="limitValuePill">20 / day</span>
+              </div>
+              <label class="fd-sr-only" for="dailyNewLimitRange">Daily new-card limit</label>
+              <input id="dailyNewLimitRange" class="fd-range" type="range" min="0" max="200" step="1" value="20" />
+              <div class="fc-range-scale"><span>0 · reviews only</span><span>20 · default</span><span>100</span><span>200</span></div>
+              <p class="fc-chart-note" id="limitExplain"></p>
+              <div class="fc-scheduler-facts" id="schedulerFacts"></div>
+            </section>
+          </div>
+          <section class="fc-guide-card" aria-labelledby="guideHeading">
+            <div class="fc-side-head" style="margin-bottom:0">
+              <div>
+                <span class="fc-micro-label">Transparent by design</span>
+                <h3 id="guideHeading">How the scheduler moves a card</h3>
+              </div>
+              <span class="fc-pill">Ease floor 1.30</span>
+            </div>
+            <div class="fc-guide-grid">
+              <div class="fc-guide-step">
+                <h4><span class="fc-dot" style="background:var(--accent)"></span> New</h4>
+                <p>Unseen card. Admitted after due reviews, up to the remaining daily new-card limit (default 20).</p>
+              </div>
+              <div class="fc-guide-step">
+                <h4><span class="fc-dot" style="background:var(--warning)"></span> Learning</h4>
+                <p>Again or first success → 1 day. Second success → 6 days, or 3 days for Easy, then graduates to Review.</p>
+              </div>
+              <div class="fc-guide-step">
+                <h4><span class="fc-dot" style="background:var(--success)"></span> Review</h4>
+                <p>Interval × ease, with Hard ×0.8, Good ×1.0, and Easy ×1.3. Mature once the interval reaches 21 days.</p>
+              </div>
+              <div class="fc-guide-step">
+                <h4><span class="fc-dot" style="background:var(--danger)"></span> Relearning</h4>
+                <p>Again on a Review card → 1 day, lapses +1, ease −0.20. Rebuild through 1 day, then 6 days, back to Review.</p>
+              </div>
+            </div>
+            <p class="fc-guide-foot"><strong>One note, many review cards:</strong> each distinct cloze index in <code>{{c1::...}}</code> becomes its own review card. On a c1 card, c1 is hidden (showing its hint if present) while c2, c3, and so on remain visible as answers; the back reveals every cloze plus any extra back text. Editing a note preserves the schedule of surviving indices.</p>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section class="fd-pro-banner fd-mt-24 no-print" aria-label="Planned Study and Focus Planner Pack">
+      <div>
+        <h3>Study &amp; Focus Planner Pack ($9) <span class="fd-badge fd-badge-warning">Planned · not on sale yet</span></h3>
+        <p>We are planning a one-time bundle that pairs this studio with printable planner templates, review trackers, and exam countdown sheets. Checkout is not open yet — see the pricing page for current kit status.</p>
+      </div>
+      <a class="fd-btn fd-btn-primary" href="/pricing/">Pricing &amp; availability</a>
+    </section>
+
+    <section class="fd-faq fd-mt-24 no-print" aria-labelledby="faqHeading">
+      <h2 id="faqHeading" style="font-size:18px;letter-spacing:-0.02em;margin:0 0 4px">Frequently Asked Questions</h2>
+      <details>
+        <summary><span>How does the cloze syntax support multiple deletions?</span><span data-chevron></span></summary>
+        <div>Write <code>{{c1::answer}}</code> or <code>{{c1::answer::hint}}</code> in the front field. Each distinct positive index generates its own review card. On a c1 card, c1 is hidden (showing its hint when present) while other indices such as c2 stay visible as answers; the back reveals every cloze plus any extra back text.</div>
+      </details>
+      <details>
+        <summary><span>How does the SM-2 inspired scheduler decide the next review date?</span><span data-chevron></span></summary>
+        <div><strong>Again</strong> resets the interval to 1 day, adds a lapse, and lowers ease by 0.20. <strong>Hard</strong>, <strong>Good</strong>, and <strong>Easy</strong> adjust ease by −0.15, 0, and +0.15 with a floor of 1.30. The first successful recall schedules 1 day, the second 6 days (3 for Easy), then the interval grows by <code>interval × ease</code> with Hard ×0.8 and Easy ×1.3 modifiers. Due dates land at 00:00 UTC of the target day, so results are deterministic for a given timestamp.</div>
+      </details>
+      <details>
+        <summary><span>What is the difference between notes and review cards?</span><span data-chevron></span></summary>
+        <div>A note is the content you write. A basic note generates one review card; a cloze note generates one card per distinct cloze index. Editing a note keeps the scheduling history of surviving indices and creates fresh cards for newly added indices.</div>
+      </details>
+      <details>
+        <summary><span>How are the printable PDF and HTML flashcards arranged?</span><span data-chevron></span></summary>
+        <div>A4 pages use a 2 × 4 grid of dashed cut-out cards. All front pages print first, followed by matching back pages in the same order and card numbering, with deck titles and page numbers. Cut along the dashed lines, or print duplex along the short edge.</div>
+      </details>
+      <details>
+        <summary><span>What import formats are supported, and how are errors handled?</span><span data-chevron></span></summary>
+        <div>Paste or drop CSV, TSV, TXT, or JSON. The parser handles quoted fields, escaped quotes, commas or tabs inside quotes, and newlines inside quoted cells. The first row is treated as a header when it maps to front, back, and optional tags columns. Malformed quotes, missing answers, or invalid JSON are reported with line or field details before anything in your deck changes.</div>
+      </details>
+      <details>
+        <summary><span>Is my deck private, and how do I back it up?</span><span data-chevron></span></summary>
+        <div>Everything runs locally in your browser and saves to <code>localStorage</code>. Nothing is uploaded. Download a JSON backup for a complete restore of notes, review cards, schedule state, and review history, or export CSV for notes only.</div>
+      </details>
+    </section>
+  </main>
+
+  <section class="fd-container" style="padding-top:32px"><div id="fd-related-slot"></div></section>
+
+  <div id="fd-footer-slot"></div>
+
+  <script type="module">
+    import { initShell } from "/assets/shell.js";
+    import { icon } from "/assets/icons.js";
+    import { initFlashcardStudio } from "./app.js";
+
+    const shell = initShell({ toolSlug: "flashcard-studio" });
+    document.getElementById("heroIcon").innerHTML = icon("cards", "fd-icon-lg");
+    document.querySelectorAll("[data-chevron]").forEach((el) => {
+      el.innerHTML = icon("chevronDown", "fd-icon-chevron fd-icon-sm");
+    });
+    initFlashcardStudio({ shell });
+  </script>
+</body>
+</html>

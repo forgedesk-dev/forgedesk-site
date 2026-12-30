@@ -1,22 +1,39 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://forgedesk-7pd.pages.dev/</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://forgedesk-7pd.pages.dev/pricing/</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://forgedesk-7pd.pages.dev/about/</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://forgedesk-7pd.pages.dev/privacy/</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://forgedesk-7pd.pages.dev/terms/</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://forgedesk-7pd.pages.dev/refunds/</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://forgedesk-7pd.pages.dev/contact/</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://forgedesk-7pd.pages.dev/tools/invoice-calculator/</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://forgedesk-7pd.pages.dev/tools/freelance-rate-calculator/</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://forgedesk-7pd.pages.dev/tools/markdown-studio/</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://forgedesk-7pd.pages.dev/tools/study-timetable/</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://forgedesk-7pd.pages.dev/tools/json-formatter/</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://forgedesk-7pd.pages.dev/tools/csv-converter/</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://forgedesk-7pd.pages.dev/tools/regex-tester/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://forgedesk-7pd.pages.dev/pricing/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://forgedesk-7pd.pages.dev/privacy/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://forgedesk-7pd.pages.dev/refunds/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://forgedesk-7pd.pages.dev/terms/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://forgedesk-7pd.pages.dev/guides/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://forgedesk-7pd.pages.dev/guides/compress-images-for-web/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://forgedesk-7pd.pages.dev/guides/cron-expressions-explained/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://forgedesk-7pd.pages.dev/guides/freelance-proposal-to-paid-checklist/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://forgedesk-7pd.pages.dev/guides/gst-vat-inclusive-exclusive/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://forgedesk-7pd.pages.dev/guides/loan-prepayment-save-interest/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://forgedesk-7pd.pages.dev/guides/study-spaced-repetition-schedule/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://forgedesk-7pd.pages.dev/tools/cron-builder/</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://forgedesk-7pd.pages.dev/tools/crypto-jwt-lab/</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://forgedesk-7pd.pages.dev/tools/svg-optimizer/</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://forgedesk-7pd.pages.dev/tools/wcag-contrast/</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://forgedesk-7pd.pages.dev/tools/css-clamp-dpi/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://forgedesk-7pd.pages.dev/tools/css-motion-studio/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://forgedesk-7pd.pages.dev/tools/csv-converter/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://forgedesk-7pd.pages.dev/tools/diff-studio/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://forgedesk-7pd.pages.dev/tools/favicon-studio/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://forgedesk-7pd.pages.dev/tools/flashcard-studio/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://forgedesk-7pd.pages.dev/tools/freelance-rate-calculator/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://forgedesk-7pd.pages.dev/tools/image-compressor/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://forgedesk-7pd.pages.dev/tools/invoice-calculator/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://forgedesk-7pd.pages.dev/tools/json-formatter/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://forgedesk-7pd.pages.dev/tools/loan-emi-studio/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://forgedesk-7pd.pages.dev/tools/markdown-studio/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://forgedesk-7pd.pages.dev/tools/proposal-contract-studio/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://forgedesk-7pd.pages.dev/tools/qr-studio/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://forgedesk-7pd.pages.dev/tools/regex-tester/</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://forgedesk-7pd.pages.dev/tools/safe-zone-preview/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://forgedesk-7pd.pages.dev/tools/study-timetable/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://forgedesk-7pd.pages.dev/tools/svg-optimizer/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://forgedesk-7pd.pages.dev/tools/tax-reverse-studio/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://forgedesk-7pd.pages.dev/tools/wcag-contrast/</loc><lastmod>2026-12-30</lastmod></url>
 </urlset>

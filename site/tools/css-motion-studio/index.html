@@ -1,0 +1,2759 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CSS Motion &amp; Easing Studio — Cubic-Bezier, Spring &amp; Keyframes | ForgeDesk</title>
+  <meta name="description" content="Design CSS easing curves on an interactive cubic-bezier graph, simulate real spring physics and export linear() easing, build multi-keyframe animations on a draggable timeline, and copy production-ready CSS, Tailwind v4 tokens, or Web Animations API code." />
+  <link rel="canonical" href="https://forgedesk-7pd.pages.dev/tools/css-motion-studio/" />
+  <meta property="og:title" content="CSS Motion &amp; Easing Studio — Cubic-Bezier, Spring &amp; Keyframes | ForgeDesk" />
+  <meta property="og:description" content="Interactive cubic-bezier graph, RK4 spring physics compiled to CSS linear() easing with a cubic-bezier fallback, draggable keyframe timeline, and CSS / Tailwind v4 / WAAPI exports." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://forgedesk-7pd.pages.dev/tools/css-motion-studio/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "ForgeDesk CSS Motion & Easing Studio",
+        "applicationCategory": "DesignApplication",
+        "operatingSystem": "Web Browser",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "url": "https://forgedesk-7pd.pages.dev/tools/css-motion-studio/"
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How does the cubic-bezier graph evaluate progress at a given time?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Each axis is a cubic Bézier with fixed endpoints P0 (0,0) and P3 (1,1). To find progress at a time fraction x, the solver finds t such that x(t) equals x using Newton-Raphson iteration, then falls back to bisection when the curve slope nears zero. Progress y(t) is read from the same t, which is why overshoot and anticipation curves render accurately."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can CSS animate true spring physics?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "CSS has no native spring timing function, but linear() accepts a list of sampled progress stops. This studio integrates the mass-spring-damper equation with RK4 numerical integration at 2 kHz, samples 24 to 48 normalized progress points, and emits linear(0, …, 1 100%). A fitted cubic-bezier() is emitted first as a fallback."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which browsers support linear() easing and what happens in older browsers?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "linear() easing is Baseline 2023: Chrome and Edge 113+, Firefox 112+, and Safari 17.2+. The generated CSS places a cubic-bezier() fallback declaration before the linear() declaration, so engines that do not understand linear() ignore that line and keep the approximation."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I make keyframe motion accessible?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Keep motion subtle, avoid flashing more than three times per second, never rely on motion alone to communicate state, and respect prefers-reduced-motion. The studio's reduced-motion snippet disables the animation and jumps straight to the 100% keyframe so content stays visible."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+  <style>
+    [hidden] { display: none !important; }
+
+    .ms-workgrid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 980px) {
+      .ms-workgrid { grid-template-columns: minmax(0, 1fr); }
+    }
+    .ms-stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+    .ms-sticky { position: sticky; top: 72px; }
+    @media (max-width: 980px) { .ms-sticky { position: static; } }
+    .ms-hint { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; line-height: 1.45; overflow-wrap: anywhere; }
+    .ms-hint.is-warn { color: var(--warning); font-weight: 500; }
+    .ms-error {
+      display: flex; align-items: flex-start; gap: 6px;
+      font-size: 12.5px; font-weight: 500; color: var(--danger);
+      background: var(--danger-soft); border: 1px solid var(--danger-border);
+      border-radius: var(--r-sm); padding: 8px 10px; margin-top: 10px;
+    }
+    #activeEasingBadge { white-space: normal; overflow-wrap: anywhere; max-width: 100%; text-align: left; }
+
+    /* Charts */
+    .ms-chart-wrap {
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      background: var(--surface-code);
+      padding: 10px;
+      user-select: none;
+      overflow: hidden;
+    }
+    .ms-chart-svg { display: block; width: 100%; height: auto; touch-action: none; }
+    .ms-chart-svg text { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .ms-handle-g { cursor: grab; outline: none; }
+    .ms-handle-g:active { cursor: grabbing; }
+    .ms-handle-g:focus-visible .ms-handle-ring { opacity: 1; }
+    .ms-chart-svg.is-dragging { cursor: grabbing; }
+    .ms-chart-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+
+    .ms-readout { display: flex; flex-direction: column; gap: 8px; }
+    .ms-css-chip {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding: 9px 12px;
+      border: 1px solid var(--accent-border);
+      border-radius: var(--r-sm);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+    .ms-css-chip code { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+    .ms-samples { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-family: var(--font-mono); font-size: 11.5px; color: var(--text-muted); }
+    .ms-samples strong { color: var(--text); font-weight: 600; }
+
+    /* Presets */
+    .ms-preset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 6px; }
+    .ms-preset {
+      display: flex; align-items: center; gap: 7px;
+      padding: 6px 9px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text-secondary);
+      font: inherit; font-size: 12.5px; font-weight: 500;
+      cursor: pointer; text-align: left; min-width: 0;
+      transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease, transform 0.1s var(--ease-out);
+    }
+    .ms-preset:hover { border-color: var(--border-strong); background: var(--surface-subtle); color: var(--text); }
+    .ms-preset:active { transform: scale(0.98); }
+    .ms-preset.is-active { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+    .ms-preset svg { flex-shrink: 0; }
+    .ms-preset span { min-width: 0; white-space: normal; line-height: 1.22; overflow-wrap: break-word; }
+    .ms-preset-detail {
+      margin-top: 12px; padding: 12px 14px;
+      border: 1px solid var(--border); border-radius: var(--r-sm);
+      background: var(--surface-subtle);
+    }
+    .ms-preset-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+    .ms-preset-detail-name { font-weight: 600; font-size: 13.5px; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .ms-preset-detail p { margin: 0 0 8px; font-size: 12.5px; color: var(--text-secondary); line-height: 1.55; }
+    .ms-preset-detail code { font-family: var(--font-mono); font-size: 12px; color: var(--accent); overflow-wrap: anywhere; }
+
+    /* Preview stage */
+    .ms-stage {
+      position: relative;
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      background-color: var(--surface-subtle);
+      background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+      background-size: 16px 16px;
+      padding: 16px;
+      overflow: hidden;
+    }
+    .ms-rail + .ms-rail { margin-top: 12px; }
+    .ms-rail-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; color: var(--text-muted); }
+    .ms-rail-label { font-weight: 600; text-transform: uppercase; letter-spacing: 0.045em; font-size: 10.5px; }
+    .ms-rail-value { font-size: 11.5px; font-weight: 600; color: var(--text-secondary); }
+    .ms-rail-track {
+      position: relative; height: 48px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      overflow: visible;
+    }
+    .ms-rail-track::before {
+      content: ""; position: absolute; left: 10px; right: 10px; top: 50%; height: 2px; margin-top: -1px;
+      background: repeating-linear-gradient(90deg, var(--border-strong) 0 6px, transparent 6px 12px);
+      opacity: 0.75; border-radius: 2px;
+    }
+    .ms-token {
+      position: absolute; left: 4px; top: 4px;
+      width: 40px; height: 40px;
+      border-radius: 9px;
+      background: var(--accent-solid);
+      color: var(--accent-on-solid);
+      display: grid; place-items: center;
+      box-shadow: var(--shadow-sm);
+      will-change: transform;
+      z-index: 1;
+    }
+    .ms-token-ghost { background: var(--surface-subtle); border: 1.5px dashed var(--border-strong); color: var(--text-muted); box-shadow: none; }
+    .ms-token-dot { width: 10px; height: 10px; border-radius: 3px; background: currentColor; opacity: 0.92; }
+    .ms-stage-meta { margin-top: 12px; font-size: 11px; color: var(--text-muted); overflow-wrap: anywhere; line-height: 1.5; }
+    .ms-compare { margin-top: 12px; }
+
+    .ms-stage-card { min-height: 248px; display: flex; flex-direction: column; }
+    .ms-card-wrap { flex: 1; display: grid; place-items: center; padding: 20px 8px 12px; min-height: 186px; }
+    .ms-demo-card {
+      width: min(232px, 100%);
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-md);
+      transform-origin: center center;
+      will-change: transform, opacity, filter, background-color;
+    }
+    .ms-demo-card-top { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .ms-demo-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+    .ms-demo-title { font-size: 13px; font-weight: 700; letter-spacing: -0.01em; color: var(--text); }
+    .ms-demo-line { height: 7px; border-radius: 999px; background: var(--border-strong); margin-top: 7px; opacity: 0.72; }
+    .ms-demo-line-short { width: 62%; }
+
+    /* Preview controls */
+    .ms-controls { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .ms-playbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .ms-playbar .fd-btn-accent { min-width: 82px; }
+    .ms-loop-btn.is-on { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+    .ms-speed {
+      display: inline-flex; padding: 2px; gap: 2px; margin-left: auto;
+      border: 1px solid var(--border); border-radius: 8px;
+      background: var(--surface-subtle);
+    }
+    .ms-speed-btn {
+      border: 0; background: transparent; color: var(--text-muted);
+      font: inherit; font-size: 11.5px; font-weight: 600;
+      padding: 4px 8px; border-radius: 6px; cursor: pointer;
+      font-variant-numeric: tabular-nums;
+    }
+    .ms-speed-btn:hover { color: var(--text); }
+    .ms-speed-btn[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow-xs); }
+    @media (max-width: 430px) { .ms-speed { margin-left: 0; } }
+    .ms-controls-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
+    @media (max-width: 380px) { .ms-controls-grid { grid-template-columns: minmax(0, 1fr); } }
+    .ms-controls .fd-label { font-size: 11.5px; margin-bottom: 3px; }
+    .ms-controls .fd-input, .ms-controls .fd-select { height: 32px; font-size: 12.5px; padding: 4px 8px; }
+    .ms-controls .fd-input:disabled { opacity: 0.65; cursor: not-allowed; background: var(--surface-subtle); }
+
+    /* Spring sliders */
+    .ms-slider-list { display: flex; flex-direction: column; gap: 12px; }
+    .ms-slider-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+    .ms-slider-head .fd-label { margin: 0; }
+    .ms-slider-unit { font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); }
+    .ms-slider-pair { display: grid; grid-template-columns: minmax(0, 1fr) 86px; gap: 10px; align-items: center; }
+    .ms-slider-pair .fd-input { height: 32px; font-size: 12.5px; padding: 4px 8px; }
+    .ms-stats-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    @media (max-width: 520px) { .ms-stats-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    /* Code boxes */
+    .ms-linear-box { border: 1px solid var(--accent-border); border-radius: var(--r-sm); background: var(--accent-soft); padding: 10px 12px; }
+    .ms-linear-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+    .ms-linear-head > span { font-size: 11px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.045em; }
+    .ms-linear-code { margin: 0; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.55; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; max-height: 132px; overflow: auto; }
+    .ms-fallback-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .ms-fallback-row code { flex: 1 1 190px; min-width: 0; font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); overflow-wrap: anywhere; padding: 7px 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-subtle); }
+    .ms-note { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-subtle); font-size: 12px; line-height: 1.55; color: var(--text-secondary); }
+    .ms-note .fd-icon { margin-top: 2px; color: var(--text-muted); }
+    .ms-note strong { color: var(--text); }
+    .ms-note code { font-size: 11.5px; }
+    .ms-note.is-warn { border-color: var(--warning-border); background: var(--warning-soft); }
+    .ms-note.is-warn .fd-icon { color: var(--warning); }
+
+    /* Keyframe timeline */
+    .ms-timeline { padding: 10px 22px 6px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-subtle); user-select: none; }
+    .ms-timeline-track { position: relative; height: 44px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); overflow: hidden; }
+    .ms-timeline-bands { position: absolute; inset: 0; pointer-events: none; }
+    .ms-timeline-band { position: absolute; top: 0; bottom: 0; background: var(--accent-soft); border-right: 1px dashed var(--accent-border); }
+    .ms-timeline-band:last-child { border-right: 0; }
+    .ms-timeline-markers { position: absolute; inset: 0; }
+    .ms-kf-marker {
+      position: absolute; top: 50%; transform: translate(-50%, -50%);
+      height: 28px; padding: 0 9px;
+      border-radius: 999px; border: 1.5px solid var(--accent);
+      background: var(--surface); color: var(--accent);
+      font: inherit; font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums;
+      display: inline-flex; align-items: center; justify-content: center;
+      white-space: nowrap; z-index: 1; touch-action: none;
+      box-shadow: var(--shadow-xs);
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+    button.ms-kf-marker { cursor: grab; }
+    button.ms-kf-marker:hover { background: var(--accent-soft); }
+    .ms-kf-marker.is-dragging { cursor: grabbing; background: var(--accent-solid); color: var(--accent-on-solid); border-color: var(--accent-solid); z-index: 2; }
+    .ms-kf-marker.is-fixed { border-style: dashed; border-color: var(--border-strong); color: var(--text-muted); cursor: default; background: var(--surface); }
+    .ms-kf-marker.is-edge-start { transform: translate(0, -50%); }
+    .ms-kf-marker.is-edge-end { transform: translate(-100%, -50%); }
+    .ms-timeline-ticks { display: flex; justify-content: space-between; margin-top: 6px; font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .ms-timeline-hint { margin-top: 6px; font-size: 11.5px; color: var(--text-muted); }
+
+    /* Keyframe cards */
+    .ms-kf-list { display: flex; flex-direction: column; gap: 10px; }
+    .ms-kf-card { border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-subtle); padding: 10px 12px; min-width: 0; }
+    .ms-kf-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .ms-kf-swatch { width: 16px; height: 16px; border-radius: 5px; border: 1px solid var(--border-strong); background: var(--surface); display: inline-block; flex-shrink: 0; }
+    .ms-inline-label { font-size: 11.5px; font-weight: 600; color: var(--text-muted); }
+    .ms-offset-input { width: 76px; height: 28px; padding: 2px 6px; font-size: 12px; text-align: right; }
+    .ms-kf-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 560px) { .ms-kf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .ms-kf-field { min-width: 0; }
+    .ms-kf-field.is-color { grid-column: span 2; }
+    .ms-kf-field .fd-label { font-size: 11px; margin-bottom: 3px; }
+    .ms-kf-field .fd-input { height: 32px; font-size: 12.5px; padding: 4px 8px; }
+    .ms-kf-field .fd-input:disabled { opacity: 0.65; cursor: not-allowed; background: var(--surface); }
+    .ms-kf-color-row { display: flex; align-items: center; gap: 8px; height: 32px; }
+    .ms-kf-color-row input[type="color"].fd-color { width: 34px; height: 32px; flex-shrink: 0; }
+    .ms-kf-color-row input[type="color"].fd-color:disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(1); }
+    .ms-kf-color-row .fd-check { font-size: 11.5px; gap: 5px; }
+    .ms-input-invalid { border-color: var(--danger) !important; box-shadow: 0 0 0 3px var(--danger-soft) !important; }
+    .ms-kf-err { margin-top: 6px; font-size: 12px; color: var(--danger); font-weight: 500; line-height: 1.45; }
+
+    /* Export */
+    .ms-export-pre { max-height: 440px; min-height: 210px; white-space: pre; max-width: 100%; }
+    .ms-export-meta { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-muted); overflow-wrap: anywhere; }
+    .ms-export-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .ms-export-source { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .ms-export-source .fd-select { width: auto; min-width: 190px; }
+    .ms-export-sub { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .ms-export-sub h3 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: -0.01em; }
+    .ms-a11y-list { margin: 6px 0 0; padding-left: 18px; }
+    .ms-a11y-list li { margin: 3px 0; }
+
+    @media (max-width: 480px) {
+      .ms-timeline { padding: 8px 18px 6px; }
+      .ms-stage { padding: 12px; }
+      .ms-playbar .fd-btn { padding: 0 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="fd-header-slot"></div>
+
+  <main class="fd-container fd-wb-main">
+    <section class="fd-tool-hero fd-enter">
+      <div class="fd-tool-hero-top">
+        <div>
+          <div class="fd-tool-title-row">
+            <span class="fd-tool-icon-tile" id="heroIcon"></span>
+            <h1>CSS Easing, Spring &amp; Keyframe Motion Studio</h1>
+          </div>
+          <p class="fd-tool-sub">Sculpt CSS motion with an interactive cubic-bezier graph, RK4 spring physics compiled to <code>linear()</code> easing, and a draggable keyframe timeline. Copy production CSS, Tailwind v4 tokens, or Web Animations API code — everything runs 100% locally in your browser.</p>
+        </div>
+        <div class="fd-row">
+          <button type="button" class="fd-btn fd-btn-sm" id="undoBtn" disabled title="Undo (Ctrl+Z)"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="redoBtn" disabled title="Redo (Ctrl+Shift+Z)"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="resetBtn">Reset all</button>
+        </div>
+      </div>
+      <div class="fd-tool-meta-bar">
+        <span class="fd-badge fd-badge-success"><span class="fd-pulse-dot"></span> 100% Local · Offline Math</span>
+        <span class="fd-badge">Cubic-Bezier + linear() Spring</span>
+        <span class="fd-badge">CSS / Tailwind v4 / WAAPI</span>
+        <span class="fd-small fd-muted"><kbd class="fd-kbd">Ctrl+Z</kbd> Undo</span>
+        <span class="fd-small fd-muted"><kbd class="fd-kbd">Ctrl+Shift+Z</kbd> Redo</span>
+        <span class="fd-small fd-muted"><kbd class="fd-kbd">⌘K</kbd> Tools</span>
+      </div>
+    </section>
+
+    <div class="fd-row-between fd-mb-12 fd-enter fd-enter-d1">
+      <div class="fd-tabs" id="mainTabs" role="tablist" aria-label="Motion studio workspace">
+        <button type="button" class="fd-tab is-active" data-tab="bezier" role="tab" aria-selected="true">Cubic-Bezier</button>
+        <button type="button" class="fd-tab" data-tab="spring" role="tab" aria-selected="false">Spring Model</button>
+        <button type="button" class="fd-tab" data-tab="keyframes" role="tab" aria-selected="false">Keyframes &amp; Timeline</button>
+        <button type="button" class="fd-tab" data-tab="export" role="tab" aria-selected="false">Code &amp; Export</button>
+      </div>
+      <span class="fd-badge mono tabular" id="activeEasingBadge">cubic-bezier(0.22, 1, 0.36, 1)</span>
+    </div>
+
+    <!-- ============================== TAB 1: CUBIC-BEZIER ============================== -->
+    <section id="panel-bezier" class="fd-panel-swap" aria-label="Cubic-bezier curve editor and live preview">
+      <div class="ms-workgrid">
+        <div class="ms-stack">
+          <div class="fd-panel">
+            <div class="fd-panel-header">
+              <span class="fd-panel-title">Cubic-Bezier Curve Editor</span>
+              <div class="fd-row" style="gap:6px">
+                <span class="fd-small fd-muted">Graph range: x 0–1 · y −0.5–1.5</span>
+                <button type="button" class="fd-btn fd-btn-sm" id="copyBezierBtn"></button>
+              </div>
+            </div>
+            <div class="fd-panel-pad fd-stack">
+              <div class="ms-chart-wrap">
+                <svg id="bezierSvg" class="ms-chart-svg" viewBox="0 0 440 360" role="group" aria-label="Interactive cubic-bezier graph. Drag the P1 and P2 handles, or focus a handle and use the arrow keys to adjust x and y."></svg>
+              </div>
+
+              <div class="ms-readout">
+                <div class="ms-css-chip"><code id="bezierCssReadout">cubic-bezier(0.22, 1, 0.36, 1)</code></div>
+                <div class="ms-samples">
+                  <span id="bezierReadoutSamples"></span>
+                  <span class="fd-badge mono tabular" id="bezierReadoutPeak">no overshoot</span>
+                </div>
+              </div>
+
+              <div class="fd-form-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+                <div>
+                  <label class="fd-label" for="bzX1">P1 X <span class="fd-muted" style="font-weight:500">(0–1)</span></label>
+                  <input id="bzX1" class="fd-input tabular" type="number" inputmode="decimal" min="0" max="1" step="0.01" value="0.22" aria-describedby="bezierError" />
+                </div>
+                <div>
+                  <label class="fd-label" for="bzY1">P1 Y <span class="fd-muted" style="font-weight:500">(−2–3)</span></label>
+                  <input id="bzY1" class="fd-input tabular" type="number" inputmode="decimal" min="-2" max="3" step="0.01" value="1" aria-describedby="bezierError" />
+                </div>
+                <div>
+                  <label class="fd-label" for="bzX2">P2 X <span class="fd-muted" style="font-weight:500">(0–1)</span></label>
+                  <input id="bzX2" class="fd-input tabular" type="number" inputmode="decimal" min="0" max="1" step="0.01" value="0.36" aria-describedby="bezierError" />
+                </div>
+                <div>
+                  <label class="fd-label" for="bzY2">P2 Y <span class="fd-muted" style="font-weight:500">(−2–3)</span></label>
+                  <input id="bzY2" class="fd-input tabular" type="number" inputmode="decimal" min="-2" max="3" step="0.01" value="1" aria-describedby="bezierError" />
+                </div>
+              </div>
+              <div class="ms-error" id="bezierError" role="alert" hidden></div>
+              <p class="ms-hint" style="margin-top:0">Drag the blue P1 / P2 handles on the graph, or focus a handle and nudge it with the arrow keys (<kbd class="fd-kbd">Shift</kbd> = 5× step). The dashed ghost curve preserves the curve you started from. Handles clamp to the visible graph; numeric fields accept the full −2 to 3 y range.</p>
+            </div>
+          </div>
+
+          <div class="fd-panel">
+            <div class="fd-panel-header">
+              <span class="fd-panel-title">Curated Easing Presets</span>
+              <span class="fd-badge">14 proven curves</span>
+            </div>
+            <div class="fd-panel-pad">
+              <div class="ms-preset-grid" id="bezierPresets" role="group" aria-label="Cubic-bezier presets"></div>
+              <div class="ms-preset-detail" id="presetDetail"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ms-stack ms-sticky">
+          <div class="fd-panel">
+            <div class="fd-panel-header">
+              <span class="fd-panel-title">Live Preview — Cubic-Bezier</span>
+              <span class="fd-badge" id="bzPreviewState">Idle</span>
+            </div>
+            <div class="fd-panel-pad">
+              <div class="ms-stage" id="bzStage" role="img" aria-label="Animation preview: a token travels across a rail using the selected cubic-bezier easing, with an optional linear reference rail beneath it.">
+                <div class="ms-rail">
+                  <div class="ms-rail-head"><span class="ms-rail-label">Your curve</span><span class="ms-rail-value mono tabular" id="bzRailValue">0%</span></div>
+                  <div class="ms-rail-track" id="bzTrack"><div class="ms-token" id="bzToken" aria-hidden="true"><span class="ms-token-dot"></span></div></div>
+                </div>
+                <div class="ms-rail" id="bzGhostRail">
+                  <div class="ms-rail-head"><span class="ms-rail-label">Linear reference</span><span class="ms-rail-value mono tabular" id="bzGhostValue">0%</span></div>
+                  <div class="ms-rail-track" id="bzGhostTrack"><div class="ms-token ms-token-ghost" id="bzGhostToken" aria-hidden="true"><span class="ms-token-dot"></span></div></div>
+                </div>
+                <div class="ms-stage-meta mono tabular" id="bzStageMeta"></div>
+              </div>
+              <label class="fd-check ms-compare"><input type="checkbox" id="bzCompareChk" checked /><span>Show linear reference rail</span></label>
+              <div class="ms-controls" id="bzControls"></div>
+            </div>
+          </div>
+          <div class="ms-note">
+            <span aria-hidden="true" data-note-icon="info"></span>
+            <div><strong>Exact preview:</strong> playback uses the Web Animations API with your literal <code>cubic-bezier(…)</code> timing function, so what you see is what the browser renders. Overshoot and anticipation extend past the rail edges on purpose.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== TAB 2: SPRING MODEL ============================== -->
+    <section id="panel-spring" class="fd-panel-swap" hidden aria-label="Spring physics model and linear() easing generator">
+      <div class="ms-workgrid">
+        <div class="ms-stack">
+          <div class="fd-panel">
+            <div class="fd-panel-header">
+              <span class="fd-panel-title">Spring Physics Model</span>
+              <span class="fd-badge mono">RK4 · 2 kHz</span>
+            </div>
+            <div class="fd-panel-pad fd-stack">
+              <div>
+                <div class="ms-preset-grid" id="springPresets" role="group" aria-label="Spring presets"></div>
+              </div>
+              <div class="ms-slider-list">
+                <div>
+                  <div class="ms-slider-head"><label class="fd-label" for="spStiffnessNum">Stiffness (k)</label><span class="ms-slider-unit">higher = snappier</span></div>
+                  <div class="ms-slider-pair">
+                    <input type="range" id="spStiffness" class="fd-range" min="10" max="600" step="1" value="180" aria-label="Stiffness slider" />
+                    <input type="number" id="spStiffnessNum" class="fd-input tabular" inputmode="decimal" min="1" max="2000" step="1" value="180" aria-describedby="springError" />
+                  </div>
+                </div>
+                <div>
+                  <div class="ms-slider-head"><label class="fd-label" for="spDampingNum">Damping (c)</label><span class="ms-slider-unit">higher = less bounce</span></div>
+                  <div class="ms-slider-pair">
+                    <input type="range" id="spDamping" class="fd-range" min="0" max="80" step="0.5" value="20" aria-label="Damping slider" />
+                    <input type="number" id="spDampingNum" class="fd-input tabular" inputmode="decimal" min="0" max="200" step="0.5" value="20" aria-describedby="springError" />
+                  </div>
+                </div>
+                <div>
+                  <div class="ms-slider-head"><label class="fd-label" for="spMassNum">Mass (m)</label><span class="ms-slider-unit">higher = heavier</span></div>
+                  <div class="ms-slider-pair">
+                    <input type="range" id="spMass" class="fd-range" min="0.1" max="5" step="0.1" value="1" aria-label="Mass slider" />
+                    <input type="number" id="spMassNum" class="fd-input tabular" inputmode="decimal" min="0.1" max="20" step="0.1" value="1" aria-describedby="springError" />
+                  </div>
+                </div>
+                <div>
+                  <div class="ms-slider-head"><label class="fd-label" for="spVelocityNum">Initial velocity (v₀)</label><span class="ms-slider-unit">units / second</span></div>
+                  <div class="ms-slider-pair">
+                    <input type="range" id="spVelocity" class="fd-range" min="-10" max="10" step="0.1" value="0" aria-label="Initial velocity slider" />
+                    <input type="number" id="spVelocityNum" class="fd-input tabular" inputmode="decimal" min="-20" max="20" step="0.1" value="0" aria-describedby="springError" />
+                  </div>
+                </div>
+              </div>
+              <div class="ms-error" id="springError" role="alert" hidden></div>
+              <p class="ms-hint" style="margin-top:0">The spring animates from 0 to 1 as a unit step: <code>m·u″ + c·u′ + k·u = 0</code> with <code>u = progress − 1</code>. Sliders cover everyday ranges; numeric fields accept stiffness 1–2000, damping 0–200, mass 0.1–20, and velocity ±20. Damping 0 never settles.</p>
+            </div>
+          </div>
+
+          <div class="fd-panel">
+            <div class="fd-panel-header">
+              <span class="fd-panel-title">Spring Response Curve</span>
+              <span class="fd-badge" id="springRegimeBadge">Underdamped</span>
+            </div>
+            <div class="fd-panel-pad fd-stack">
+              <div class="ms-chart-wrap">
+                <svg id="springSvg" class="ms-chart-svg" viewBox="0 0 440 250" role="img" aria-label="Spring progress over time, showing overshoot and the settling tolerance band around the target value of 1."></svg>
+              </div>
+              <div class="ms-samples">
+                <span><span style="color:var(--accent)">━</span> progress p(t)</span>
+                <span><span style="color:var(--success)">▬</span> settle band ±0.1%</span>
+                <span><span style="color:var(--warning)">●</span> peak overshoot</span>
+              </div>
+              <div class="fd-stats ms-stats-6">
+                <div class="fd-stat"><div class="fd-stat-label">Damping ratio ζ</div><div class="fd-stat-value" id="spStatZeta">0.745</div></div>
+                <div class="fd-stat"><div class="fd-stat-label">Regime</div><div class="fd-stat-value" id="spStatRegime" style="font-size:15px">Underdamped</div></div>
+                <div class="fd-stat"><div class="fd-stat-label">Overshoot</div><div class="fd-stat-value" id="spStatOvershoot">2.98%</div></div>
+                <div class="fd-stat"><div class="fd-stat-label">Settling time</div><div class="fd-stat-value" id="spStatSettle">593 ms</div></div>
+                <div class="fd-stat"><div class="fd-stat-label">Natural freq ωₙ</div><div class="fd-stat-value" id="spStatFreq" style="font-size:15px">13.42 rad/s</div></div>
+                <div class="fd-stat"><div class="fd-stat-label">Peak progress</div><div class="fd-stat-value" id="spStatPeak">1.030×</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ms-stack">
+          <div class="fd-panel ms-sticky" style="top:72px">
+            <div class="fd-panel-header">
+              <span class="fd-panel-title">Live Preview — Spring <code>linear()</code></span>
+              <span class="fd-badge" id="spPreviewState">Idle</span>
+            </div>
+            <div class="fd-panel-pad">
+              <div class="ms-stage" id="spStage" role="img" aria-label="Animation preview: a token travels across a rail using the sampled spring linear() easing.">
+                <div class="ms-rail">
+                  <div class="ms-rail-head"><span class="ms-rail-label">Spring easing</span><span class="ms-rail-value mono tabular" id="spRailValue">0%</span></div>
+                  <div class="ms-rail-track" id="spTrack"><div class="ms-token" id="spToken" aria-hidden="true"><span class="ms-token-dot"></span></div></div>
+                </div>
+                <div class="ms-stage-meta mono tabular" id="spStageMeta"></div>
+              </div>
+              <div class="ms-controls" id="spControls"></div>
+            </div>
+          </div>
+
+          <div class="fd-panel">
+            <div class="fd-panel-header">
+              <span class="fd-panel-title">Generated Easing &amp; CSS</span>
+              <span class="fd-badge" id="springFitBadge">Good fit</span>
+            </div>
+            <div class="fd-panel-pad fd-stack">
+              <div>
+                <label class="fd-label" for="springPoints">
+                  <span>Sample points (24–48)</span>
+                  <strong class="mono tabular" id="springPointsOut">32 points</strong>
+                </label>
+                <input id="springPoints" class="fd-range" type="range" min="24" max="48" step="1" value="32" />
+              </div>
+
+              <div class="ms-linear-box">
+                <div class="ms-linear-head">
+                  <span>linear() easing</span>
+                  <button type="button" class="fd-btn fd-btn-sm" id="copyLinearBtn"></button>
+                </div>
+                <pre class="ms-linear-code" id="springLinearOut"></pre>
+              </div>
+
+              <div>
+                <div class="ms-samples" style="margin-bottom:6px"><span>Fallback cubic-bezier approximation</span></div>
+                <div class="ms-fallback-row">
+                  <code id="springFallbackOut"></code>
+                  <button type="button" class="fd-btn fd-btn-sm" id="copyFallbackBtn"></button>
+                </div>
+              </div>
+
+              <div>
+                <div class="ms-export-sub">
+                  <h3>Copy-ready CSS</h3>
+                  <div class="fd-row" style="gap:6px">
+                    <button type="button" class="fd-btn fd-btn-sm" id="copySpringCssBtn"></button>
+                    <button type="button" class="fd-btn fd-btn-sm" id="dlSpringCssBtn"></button>
+                  </div>
+                </div>
+                <pre class="fd-pre" id="springCssOut" style="max-height:230px"></pre>
+              </div>
+
+              <div class="ms-note" id="springCompatNote"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== TAB 3: KEYFRAMES ============================== -->
+    <section id="panel-keyframes" class="fd-panel-swap" hidden aria-label="Keyframe and timeline builder">
+      <div class="ms-workgrid">
+        <div class="ms-stack">
+          <div class="fd-panel">
+            <div class="fd-panel-header">
+              <span class="fd-panel-title">Keyframe Timeline &amp; Frames</span>
+              <div class="fd-row" style="gap:6px">
+                <span class="fd-badge mono tabular" id="kfCountBadge">3 / 4 frames</span>
+                <button type="button" class="fd-btn fd-btn-sm" id="addKfBtn"></button>
+              </div>
+            </div>
+            <div class="fd-panel-pad fd-stack">
+              <div class="fd-form-grid">
+                <div>
+                  <label class="fd-label" for="selectorInput">Target class name</label>
+                  <input id="selectorInput" class="fd-input mono" type="text" maxlength="60" value="motion-card" spellcheck="false" autocomplete="off" />
+                  <div class="ms-hint" id="selectorHint">Output class: .motion-card</div>
+                </div>
+                <div>
+                  <label class="fd-label" for="kfEasingSource">Keyframe easing source</label>
+                  <select id="kfEasingSource" class="fd-select">
+                    <option value="bezier">Cubic-Bezier curve</option>
+                    <option value="spring">Spring linear()</option>
+                  </select>
+                  <div class="ms-hint mono" id="kfEasingHint">cubic-bezier(0.22, 1, 0.36, 1)</div>
+                </div>
+              </div>
+
+              <div>
+                <div class="ms-timeline" id="kfTimeline">
+                  <div class="ms-timeline-track" id="kfTimelineTrack">
+                    <div class="ms-timeline-bands" id="kfTimelineBands" aria-hidden="true"></div>
+                    <div class="ms-timeline-markers" id="kfTimelineMarkers"></div>
+                  </div>
+                  <div class="ms-timeline-ticks" aria-hidden="true"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+                </div>
+                <p class="ms-timeline-hint">Drag interior markers along the timeline (or focus one and use <kbd class="fd-kbd">←</kbd> <kbd class="fd-kbd">→</kbd>, <kbd class="fd-kbd">Shift</kbd> = 5%) to retime a frame. The 0% and 100% frames are permanent.</p>
+              </div>
+
+              <div class="ms-kf-list" id="kfList"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ms-stack ms-sticky">
+          <div class="fd-panel">
+            <div class="fd-panel-header">
+              <span class="fd-panel-title">Live Preview — Keyframes</span>
+              <span class="fd-badge" id="kfPreviewState">Idle</span>
+            </div>
+            <div class="fd-panel-pad">
+              <div class="ms-stage ms-stage-card" id="kfStage" role="img" aria-label="Animation preview: a demo card animates through the keyframes on the timeline using the selected easing.">
+                <div class="ms-card-wrap">
+                  <div class="ms-demo-card" id="kfCard" aria-hidden="true">
+                    <div class="ms-demo-card-top"><span class="ms-demo-dot"></span><span class="ms-demo-title">ForgeDesk Motion</span></div>
+                    <div class="ms-demo-line"></div>
+                    <div class="ms-demo-line ms-demo-line-short"></div>
+                  </div>
+                </div>
+                <div class="ms-stage-meta mono tabular" id="kfStageMeta"></div>
+              </div>
+              <div class="ms-controls" id="kfControls"></div>
+            </div>
+          </div>
+          <div class="ms-note">
+            <span aria-hidden="true" data-note-icon="info"></span>
+            <div><strong>How keyframes interpolate:</strong> every frame emits the same transform function order (<code>translateX → translateY → scale → rotate</code>) so the browser interpolates each component directly instead of falling back to matrix decomposition. <code>opacity</code> and <code>filter: blur()</code> animate alongside.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== TAB 4: CODE & EXPORT ============================== -->
+    <section id="panel-export" class="fd-panel-swap" hidden aria-label="Generated code exports">
+      <div class="fd-panel">
+        <div class="fd-panel-header">
+          <span class="fd-panel-title">Motion Code Export</span>
+          <div class="fd-row" style="gap:6px">
+            <button type="button" class="fd-btn fd-btn-sm" id="copyExportBtn"></button>
+            <button type="button" class="fd-btn fd-btn-sm fd-btn-primary" id="dlExportBtn"></button>
+          </div>
+        </div>
+        <div class="fd-panel-pad fd-stack">
+          <div class="ms-export-top">
+            <div class="fd-tabs" id="exportTabs" role="tablist" aria-label="Export format">
+              <button type="button" class="fd-tab is-active" data-tab="timing" role="tab" aria-selected="true">CSS Timing</button>
+              <button type="button" class="fd-tab" data-tab="keyframes" role="tab" aria-selected="false">Full Keyframes CSS</button>
+              <button type="button" class="fd-tab" data-tab="tailwind" role="tab" aria-selected="false">Tailwind v4</button>
+              <button type="button" class="fd-tab" data-tab="waapi" role="tab" aria-selected="false">WAAPI</button>
+            </div>
+            <div class="ms-export-source">
+              <label class="ms-inline-label" for="exportEasingSource">Easing source</label>
+              <select id="exportEasingSource" class="fd-select fd-select-sm">
+                <option value="bezier">Cubic-Bezier curve</option>
+                <option value="spring">Spring linear() + fallback</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="ms-export-sub">
+            <span class="ms-export-meta" id="exportMeta"></span>
+            <span class="fd-small fd-muted">Updates live as you edit curves, springs, keyframes, selector, or timing.</span>
+          </div>
+
+          <pre class="fd-pre ms-export-pre" id="exportOut" tabindex="0" aria-label="Generated code for the selected export format"></pre>
+
+          <div>
+            <div class="ms-export-sub">
+              <h3><code>prefers-reduced-motion</code> snippet</h3>
+              <button type="button" class="fd-btn fd-btn-sm" id="copyReducedBtn"></button>
+            </div>
+            <pre class="fd-pre" id="reducedMotionOut" style="max-height:210px"></pre>
+          </div>
+
+          <div class="ms-note">
+            <span aria-hidden="true" data-note-icon="shield"></span>
+            <div>
+              <strong>Accessibility note.</strong> Motion should clarify cause and effect, never gate access to content.
+              <ul class="ms-a11y-list">
+                <li>Always ship the <code>prefers-reduced-motion</code> block: it disables the animation and jumps straight to the 100% keyframe so entrance content stays visible.</li>
+                <li>Avoid content that flashes more than three times per second, and keep looping or infinite motion subtle (or provide a pause control).</li>
+                <li>Do not rely on motion alone to communicate state; pair it with text, color, or ARIA live regions.</li>
+                <li>Prefer transform and opacity for 60 fps compositing; animate filter blur sparingly on large surfaces.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="fd-mt-24" aria-label="Frequently asked questions">
+      <h2 style="font-size:17px;letter-spacing:-0.02em;margin:0 0 12px">Frequently Asked Questions</h2>
+      <div class="fd-faq">
+        <details>
+          <summary><span>How does the cubic-bezier graph evaluate progress at a given time?</span><span class="fd-faq-chev"></span></summary>
+          <div>Each axis is a cubic Bézier with fixed endpoints P0 (0,0) and P3 (1,1). To find progress at a time fraction <code>x</code>, the solver finds <code>t</code> such that <code>x(t) = x</code> using Newton-Raphson iteration, then falls back to bisection when the curve slope nears zero. Progress <code>y(t)</code> is read from the same <code>t</code>, which is why overshoot and anticipation curves render accurately.</div>
+        </details>
+        <details>
+          <summary><span>Can CSS animate true spring physics?</span><span class="fd-faq-chev"></span></summary>
+          <div>CSS has no native <code>spring()</code> timing function, but <code>linear()</code> accepts a list of sampled progress stops. This studio integrates the mass-spring-damper equation with RK4 numerical integration at 2 kHz, samples 24–48 normalized progress points (keeping overshoot and collapsing duplicates), and emits <code>linear(0, …, 1 100%)</code>. A fitted <code>cubic-bezier()</code> is emitted first as a fallback.</div>
+        </details>
+        <details>
+          <summary><span>Which browsers support <code>linear()</code> easing and what happens in older ones?</span><span class="fd-faq-chev"></span></summary>
+          <div><code>linear()</code> easing is Baseline 2023: Chrome/Edge 113+, Firefox 112+, and Safari 17.2+. The generated CSS places a <code>cubic-bezier()</code> fallback declaration before the <code>linear()</code> declaration; engines that do not understand <code>linear()</code> ignore that line and keep the approximation. Multi-bounce springs cannot be captured perfectly by a single cubic-bezier, so the fallback fit badge reports the RMS error honestly.</div>
+        </details>
+        <details>
+          <summary><span>How do I make keyframe motion accessible?</span><span class="fd-faq-chev"></span></summary>
+          <div>Keep motion subtle, avoid flashing more than three times per second, never rely on motion alone to communicate state, and respect <code>prefers-reduced-motion</code>. The studio's reduced-motion snippet disables the animation and jumps straight to the 100% keyframe so content stays visible.</div>
+        </details>
+      </div>
+    </section>
+
+    <section class="fd-pro-banner fd-mt-24">
+      <div>
+        <h3>Need a complete motion &amp; design token kit for your projects?</h3>
+        <p>Everything in this studio is free and runs 100% locally in your browser. Explore one-time offline Pro Kits with ready-made design-system starters and developer utilities.</p>
+      </div>
+      <a class="fd-btn fd-btn-primary" href="/pricing/">Explore Pro Kits</a>
+    </section>
+  </main>
+
+  <section class="fd-container" style="padding-top:32px"><div id="fd-related-slot"></div></section>
+
+  <div id="fd-footer-slot"></div>
+
+  <script type="module">
+    import { initShell, createUndoStack, initSlidingTabs, escapeHtml } from "/assets/shell.js";
+    import { icon } from "/assets/icons.js";
+    import {
+      BEZIER_PRESETS,
+      SPRING_PRESETS,
+      BEZIER_LIMITS,
+      SPRING_LIMITS,
+      KEYFRAME_LIMITS,
+      SPRING_POINT_LIMITS,
+      TIMING_LIMITS,
+      MIN_KEYFRAMES,
+      MAX_KEYFRAMES,
+      DEFAULT_STATE,
+      DEFAULT_TIMING,
+      formatNumber,
+      roundTo,
+      clampNumber,
+      clampInt,
+      clampBezier,
+      validateBezier,
+      evaluateBezier,
+      sampleBezierPoints,
+      formatBezierCss,
+      presetToBezier,
+      findMatchingPreset,
+      summarizeBezier,
+      springProgressAt,
+      buildSpringModel,
+      sanitizeSelector,
+      validateKeyframeField,
+      addKeyframe,
+      removeKeyframe,
+      clampKeyframeOffset,
+      normalizeHexColor,
+      generateKeyframesCss,
+      generateTailwindV4,
+      buildWaapiSpec,
+      generateWaapi,
+      generateTimingCss,
+      generateReducedMotionCss,
+      generateSpringCss,
+      normalizeStudioState,
+    } from "./tool.js";
+
+    /* ================================================================ */
+    /* Shell, persistence, undo/redo                                    */
+    /* ================================================================ */
+
+    const shell = initShell({ toolSlug: "css-motion-studio" });
+    const STORAGE_KEY = "fd_css_motion_studio_v1";
+    const $ = (id) => document.getElementById(id);
+    const clone = (v) => JSON.parse(JSON.stringify(v));
+
+    let initialized = false;
+    let springModel = null;
+    let histTimer = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return normalizeStudioState(null, DEFAULT_STATE);
+        return normalizeStudioState(JSON.parse(raw), DEFAULT_STATE);
+      } catch {
+        return normalizeStudioState(null, DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        /* storage unavailable or full — the studio keeps working in memory */
+      }
+    }
+
+    let state = loadState();
+    const undoStack = createUndoStack(state, 60);
+
+    function syncUndoUi() {
+      $("undoBtn").disabled = !undoStack.canUndo();
+      $("redoBtn").disabled = !undoStack.canRedo();
+    }
+
+    function pushHistory(immediate = false) {
+      saveState();
+      clearTimeout(histTimer);
+      if (immediate) {
+        undoStack.push(state);
+        syncUndoUi();
+        return;
+      }
+      histTimer = setTimeout(() => {
+        undoStack.push(state);
+        syncUndoUi();
+      }, 280);
+    }
+
+    /* ================================================================ */
+    /* Static icon chrome                                               */
+    /* ================================================================ */
+
+    $("heroIcon").innerHTML = icon("motion", "fd-icon-lg");
+    $("undoBtn").innerHTML = `${icon("undo", "fd-icon-sm")} Undo`;
+    $("redoBtn").innerHTML = `${icon("redo", "fd-icon-sm")} Redo`;
+    $("copyBezierBtn").innerHTML = `${icon("copy", "fd-icon-sm")} Copy CSS`;
+    $("copyLinearBtn").innerHTML = `${icon("copy", "fd-icon-sm")} Copy linear()`;
+    $("copyFallbackBtn").innerHTML = `${icon("copy", "fd-icon-sm")} Copy fallback`;
+    $("copySpringCssBtn").innerHTML = `${icon("copy", "fd-icon-sm")} Copy CSS`;
+    $("dlSpringCssBtn").innerHTML = `${icon("download", "fd-icon-sm")} .css`;
+    $("addKfBtn").innerHTML = `${icon("plus", "fd-icon-sm")} Add keyframe`;
+    $("copyExportBtn").innerHTML = `${icon("copy", "fd-icon-sm")} Copy`;
+    $("dlExportBtn").innerHTML = `${icon("download", "fd-icon-sm")} Download .css`;
+    $("copyReducedBtn").innerHTML = `${icon("copy", "fd-icon-sm")} Copy snippet`;
+    document.querySelectorAll(".fd-faq-chev").forEach((el) => { el.innerHTML = icon("chevronDown", "fd-icon-sm fd-icon-chevron"); });
+    document.querySelectorAll("[data-note-icon]").forEach((el) => { el.innerHTML = icon(el.dataset.noteIcon, "fd-icon-sm"); });
+
+    /* ================================================================ */
+    /* Shared helpers                                                   */
+    /* ================================================================ */
+
+    function markInvalid(el, message) {
+      el.classList.add("ms-input-invalid");
+      el.setAttribute("aria-invalid", "true");
+      if (message) el.title = message;
+    }
+
+    function clearInvalid(el) {
+      el.classList.remove("ms-input-invalid");
+      el.removeAttribute("aria-invalid");
+      el.removeAttribute("title");
+    }
+
+    function toColorInputValue(hex) {
+      const h = normalizeHexColor(hex);
+      if (/^#[0-9a-f]{6}$/.test(h)) return h;
+      if (/^#[0-9a-f]{3}$/.test(h)) return `#${h[1]}${h[1]}${h[2]}${h[2]}${h[3]}${h[3]}`;
+      if (/^#[0-9a-f]{4}$/.test(h)) return `#${h[1]}${h[1]}${h[2]}${h[2]}${h[3]}${h[3]}`;
+      if (/^#[0-9a-f]{8}$/.test(h)) return h.slice(0, 7);
+      return "#1d4ed8";
+    }
+
+    /* ================================================================ */
+    /* Cubic-bezier tab                                                 */
+    /* ================================================================ */
+
+    const BZ = { w: 440, h: 360, padL: 46, padR: 22, padT: 22, padB: 38, yMin: -0.5, yMax: 1.5 };
+    const BZ_PLOT = { w: BZ.w - BZ.padL - BZ.padR, h: BZ.h - BZ.padT - BZ.padB };
+    const bzX = (x) => BZ.padL + x * BZ_PLOT.w;
+    const bzY = (y) => BZ.padT + BZ_PLOT.h - ((y - BZ.yMin) / (BZ.yMax - BZ.yMin)) * BZ_PLOT.h;
+    const BZ_FIELD_MAP = { bzX1: "x1", bzY1: "y1", bzX2: "x2", bzY2: "y2" };
+
+    function presetSparkline(bezier) {
+      const w = 32;
+      const h = 20;
+      const pad = 3;
+      const sx = (x) => pad + x * (w - pad * 2);
+      const sy = (y) => h - pad - ((clampNumber(y, -0.5, 1.5, 0) + 0.5) / 2) * (h - pad * 2);
+      const pts = [];
+      for (let i = 0; i <= 20; i += 1) {
+        const x = i / 20;
+        pts.push(`${sx(x).toFixed(1)},${sy(evaluateBezier(bezier, x)).toFixed(1)}`);
+      }
+      return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts.join(" ")}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>`;
+    }
+
+    function buildBezierPresets() {
+      const wrap = $("bezierPresets");
+      wrap.innerHTML = BEZIER_PRESETS.map((p) =>
+        `<button type="button" class="ms-preset" data-preset-id="${escapeHtml(p.id)}" aria-pressed="false" title="${escapeHtml(p.label)} — ${escapeHtml(p.description)}">${presetSparkline(presetToBezier(p))}<span>${escapeHtml(p.label)}</span></button>`
+      ).join("");
+      wrap.querySelectorAll("[data-preset-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const preset = BEZIER_PRESETS.find((p) => p.id === btn.dataset.presetId);
+          if (preset) applyBezierPreset(preset);
+        });
+      });
+    }
+
+    function applyBezierPreset(preset) {
+      const next = presetToBezier(preset);
+      if (formatBezierCss(state.bezier) !== formatBezierCss(next)) state.ghostBezier = { ...state.bezier };
+      state.bezier = next;
+      clearBezierError();
+      syncBezierInputs();
+      renderBezier();
+      pushHistory(true);
+      replayActiveNow();
+    }
+
+    function syncBezierInputs() {
+      for (const [id, key] of Object.entries(BZ_FIELD_MAP)) {
+        const el = $(id);
+        const val = formatNumber(state.bezier[key], 3);
+        if (el.value !== val) el.value = val;
+      }
+    }
+
+    function clearBezierError() {
+      const err = $("bezierError");
+      err.hidden = true;
+      err.textContent = "";
+      for (const id of Object.keys(BZ_FIELD_MAP)) clearInvalid($(id));
+    }
+
+    function readBezierInputs() {
+      const candidate = {};
+      for (const [id, key] of Object.entries(BZ_FIELD_MAP)) candidate[key] = $(id).value;
+      return candidate;
+    }
+
+    function handleBezierInput() {
+      const res = validateBezier(readBezierInputs());
+      clearBezierError();
+      if (!res.valid) {
+        const msgs = [];
+        for (const [id, key] of Object.entries(BZ_FIELD_MAP)) {
+          if (res.errors[key]) {
+            markInvalid($(id), res.errors[key]);
+            msgs.push(res.errors[key]);
+          }
+        }
+        $("bezierError").textContent = Array.from(new Set(msgs)).join(" ");
+        $("bezierError").hidden = false;
+        return;
+      }
+      state.bezier = res.value;
+      renderBezier();
+      saveState();
+      pushHistory();
+      replayActiveDebounced();
+    }
+
+    let lastPresetDetailKey = "";
+
+    function renderPresetDetail(match) {
+      const css = match ? formatBezierCss(presetToBezier(match)) : formatBezierCss(state.bezier);
+      const key = match ? `preset:${match.id}` : `custom:${css}`;
+      if (key === lastPresetDetailKey) return;
+      lastPresetDetailKey = key;
+      const box = $("presetDetail");
+      if (match) {
+        box.innerHTML = `<div class="ms-preset-detail-head"><span class="ms-preset-detail-name">${escapeHtml(match.label)} <span class="fd-badge">${escapeHtml(match.group)}</span></span><button type="button" class="fd-btn fd-btn-sm" id="copyPresetBtn">${icon("copy", "fd-icon-sm")} Copy CSS</button></div><p>${escapeHtml(match.description)}</p><code>${escapeHtml(css)}</code>`;
+        $("copyPresetBtn").addEventListener("click", () => shell.copyText(css, `Copied ${match.label} easing`));
+      } else {
+        box.innerHTML = `<div class="ms-preset-detail-head"><span class="ms-preset-detail-name">Custom curve <span class="fd-badge">Edited</span></span></div><p>Hand-tuned control points. Drag P1 or P2 on the graph or type exact values above; pick any preset to snap back to a proven curve.</p><code>${escapeHtml(css)}</code>`;
+      }
+    }
+
+    function renderBezier() {
+      const b = clampBezier(state.bezier);
+      const css = formatBezierCss(b);
+      $("bezierCssReadout").textContent = css;
+
+      const sum = summarizeBezier(b);
+      $("bezierReadoutSamples").innerHTML = `25% → <strong>${formatNumber(evaluateBezier(b, 0.25), 3)}</strong> · 50% → <strong>${formatNumber(evaluateBezier(b, 0.5), 3)}</strong> · 75% → <strong>${formatNumber(evaluateBezier(b, 0.75), 3)}</strong>`;
+      const peakBits = [];
+      if (sum.overshootPct > 0.05) peakBits.push(`overshoot +${formatNumber(sum.overshootPct, 2)}%`);
+      if (sum.undershootPct > 0.05) peakBits.push(`anticipation −${formatNumber(sum.undershootPct, 2)}%`);
+      const peakEl = $("bezierReadoutPeak");
+      peakEl.textContent = peakBits.length ? peakBits.join(" · ") : "no overshoot";
+      peakEl.className = `fd-badge mono tabular${peakBits.length ? " fd-badge-warning" : ""}`;
+
+      renderBezierSvg(b);
+
+      const match = findMatchingPreset(b);
+      document.querySelectorAll("[data-preset-id]").forEach((btn) => {
+        const active = Boolean(match && btn.dataset.presetId === match.id);
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+      renderPresetDetail(match);
+      renderActiveBadge();
+    }
+
+    function renderBezierSvg(b) {
+      const svg = $("bezierSvg");
+      if (!svg) return;
+      const ghost = clampBezier(state.ghostBezier);
+      const showGhost = formatBezierCss(ghost) !== formatBezierCss(b);
+      const X = bzX;
+      const Y = bzY;
+      const top = BZ.padT;
+      const bottom = BZ.padT + BZ_PLOT.h;
+      const left = BZ.padL;
+      const right = BZ.padL + BZ_PLOT.w;
+
+      let grid = "";
+      for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+        const x = X(t);
+        grid += `<line x1="${x.toFixed(1)}" y1="${top}" x2="${x.toFixed(1)}" y2="${bottom}" stroke="var(--border)" stroke-width="1" />`;
+        grid += `<text x="${x.toFixed(1)}" y="${(BZ.h - 14).toFixed(1)}" text-anchor="middle" font-size="11" fill="var(--text-muted)">${t === 0 || t === 1 ? String(t) : t.toFixed(2)}</text>`;
+      }
+      for (const t of [-0.5, 0, 0.5, 1, 1.5]) {
+        const y = Y(t);
+        const strong = t === 0 || t === 1;
+        grid += `<line x1="${left}" y1="${y.toFixed(1)}" x2="${right}" y2="${y.toFixed(1)}" stroke="${strong ? "var(--border-strong)" : "var(--border)"}" stroke-width="1"${strong ? "" : ' stroke-dasharray="3 4"'} />`;
+        grid += `<text x="${left - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--text-muted)">${t === 0 || t === 1 ? String(t) : t.toFixed(1)}</text>`;
+      }
+      const unitBox = `<rect x="${X(0).toFixed(1)}" y="${Y(1).toFixed(1)}" width="${BZ_PLOT.w.toFixed(1)}" height="${(Y(0) - Y(1)).toFixed(1)}" fill="none" stroke="var(--border-strong)" stroke-width="1" stroke-dasharray="4 4" />`;
+
+      const ptsOf = (curve) => sampleBezierPoints(curve, 72).map((p) => `${X(p.x).toFixed(2)},${Y(p.y).toFixed(2)}`).join(" ");
+      const ghostPath = showGhost
+        ? `<polyline points="${ptsOf(ghost)}" fill="none" stroke="var(--text-muted)" stroke-width="1.75" stroke-dasharray="6 5" stroke-linecap="round" opacity="0.65" />`
+        : "";
+      const mainPath = `<polyline points="${ptsOf(b)}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />`;
+
+      const p1 = { x: clampNumber(b.x1, 0, 1, 0), y: clampNumber(b.y1, BZ.yMin, BZ.yMax, 0) };
+      const p2 = { x: clampNumber(b.x2, 0, 1, 1), y: clampNumber(b.y2, BZ.yMin, BZ.yMax, 1) };
+      const arms = `
+        <line x1="${X(0).toFixed(1)}" y1="${Y(0).toFixed(1)}" x2="${X(p1.x).toFixed(1)}" y2="${Y(p1.y).toFixed(1)}" stroke="var(--accent)" stroke-width="1.5" stroke-opacity="0.55" />
+        <line x1="${X(1).toFixed(1)}" y1="${Y(1).toFixed(1)}" x2="${X(p2.x).toFixed(1)}" y2="${Y(p2.y).toFixed(1)}" stroke="var(--accent)" stroke-width="1.5" stroke-opacity="0.55" />`;
+      const endpoints = `
+        <circle cx="${X(0).toFixed(1)}" cy="${Y(0).toFixed(1)}" r="5" fill="var(--surface)" stroke="var(--text)" stroke-width="2" />
+        <circle cx="${X(1).toFixed(1)}" cy="${Y(1).toFixed(1)}" r="5" fill="var(--surface)" stroke="var(--text)" stroke-width="2" />`;
+
+      const hx1 = X(p1.x);
+      const hy1 = Y(p1.y);
+      const hx2 = X(p2.x);
+      const hy2 = Y(p2.y);
+      // Labels sit outward from each handle (P1 to the left, P2 to the right) so
+      // neighbouring control points never overlap their readouts.
+      const closeLabels = Math.abs(hx1 - hx2) < 132 && Math.abs(hy1 - hy2) < 26;
+      const labelPos = (idx) => {
+        const hx = idx === 0 ? hx1 : hx2;
+        const hy = idx === 0 ? hy1 : hy2;
+        const y = hy < top + 36 ? hy + 27 : hy - 16;
+        if (idx === 0) {
+          const anchorX = closeLabels ? Math.min(hx1, hx2) : hx;
+          return { x: clampNumber(anchorX - 12, left + 82, right - 4, hx), y, anchor: "end" };
+        }
+        const anchorX = closeLabels ? Math.max(hx1, hx2) : hx;
+        return { x: clampNumber(anchorX + 12, left + 4, right - 82, hx), y, anchor: "start" };
+      };
+
+      const handleMarkup = (idx, px, py, realX, realY) => {
+        const hx = X(px);
+        const hy = Y(py);
+        const lp = labelPos(idx);
+        const label = `P${idx + 1} ${formatNumber(realX, 2)}, ${formatNumber(realY, 2)}`;
+        return `<g class="ms-handle-g" data-handle="${idx}" tabindex="0" role="slider" aria-label="Control point P${idx + 1}. Use arrow keys to adjust; hold Shift for larger steps." aria-valuemin="0" aria-valuemax="1" aria-valuenow="${formatNumber(realX, 3)}" aria-valuetext="P${idx + 1} x ${formatNumber(realX, 3)}, y ${formatNumber(realY, 3)}">
+          <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="22" fill="transparent" />
+          <circle class="ms-handle-ring" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="13" fill="none" stroke="var(--border-focus)" stroke-width="2" opacity="0" />
+          <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="8" fill="var(--accent-solid)" stroke="var(--surface)" stroke-width="2.5" />
+          <text x="${lp.x.toFixed(1)}" y="${lp.y.toFixed(1)}" text-anchor="${lp.anchor}" font-size="11" font-weight="600" fill="var(--accent)" paint-order="stroke" stroke="var(--surface)" stroke-width="4" stroke-linejoin="round">${label}</text>
+        </g>`;
+      };
+
+      let playheadMarkup;
+      if (playheads.bz) {
+        const hx = X(playheads.bz.x);
+        const hy = Y(clampNumber(playheads.bz.y, BZ.yMin, BZ.yMax, 0));
+        playheadMarkup = `<line id="bzPlayheadGuide" x1="${hx.toFixed(1)}" y1="${top}" x2="${hx.toFixed(1)}" y2="${bottom}" stroke="var(--text)" stroke-width="1" stroke-dasharray="3 3" opacity="0.55" />
+          <circle id="bzPlayhead" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="6.5" fill="var(--text)" stroke="var(--surface)" stroke-width="2.5" />`;
+      } else {
+        playheadMarkup = `<line id="bzPlayheadGuide" x1="0" y1="${top}" x2="0" y2="${bottom}" stroke="var(--text)" stroke-width="1" stroke-dasharray="3 3" opacity="0" />
+          <circle id="bzPlayhead" cx="-20" cy="-20" r="6.5" fill="var(--text)" stroke="var(--surface)" stroke-width="2.5" opacity="0" />`;
+      }
+
+      svg.innerHTML = `
+        <defs><clipPath id="msBzClip"><rect x="${left}" y="${top}" width="${BZ_PLOT.w}" height="${BZ_PLOT.h}" rx="4" /></clipPath></defs>
+        <rect x="${left}" y="${top}" width="${BZ_PLOT.w}" height="${BZ_PLOT.h}" rx="4" fill="var(--surface)" stroke="var(--border)" />
+        ${grid}
+        ${unitBox}
+        <g clip-path="url(#msBzClip)">${ghostPath}${mainPath}</g>
+        ${arms}
+        ${endpoints}
+        ${playheadMarkup}
+        ${handleMarkup(0, p1.x, p1.y, b.x1, b.y1)}
+        ${handleMarkup(1, p2.x, p2.y, b.x2, b.y2)}
+      `;
+    }
+
+    let bzDrag = null;
+
+    function svgPointFromEvent(evt) {
+      const svg = $("bezierSvg");
+      const rect = svg.getBoundingClientRect();
+      return {
+        vx: ((evt.clientX - rect.left) / Math.max(1, rect.width)) * BZ.w,
+        vy: ((evt.clientY - rect.top) / Math.max(1, rect.height)) * BZ.h,
+      };
+    }
+
+    function handleScreenPos(idx) {
+      const b = state.bezier;
+      const px = idx === 0 ? b.x1 : b.x2;
+      const py = clampNumber(idx === 0 ? b.y1 : b.y2, BZ.yMin, BZ.yMax, 0);
+      return { x: bzX(clampNumber(px, 0, 1, 0)), y: bzY(py) };
+    }
+
+    function applyBezierDrag(evt) {
+      if (!bzDrag) return;
+      const { vx, vy } = svgPointFromEvent(evt);
+      const x = roundTo(clampNumber((vx - BZ.padL) / BZ_PLOT.w, 0, 1, 0), 3);
+      const y = roundTo(clampNumber(BZ.yMin + ((BZ.padT + BZ_PLOT.h - vy) / BZ_PLOT.h) * (BZ.yMax - BZ.yMin), BZ.yMin, BZ.yMax, 0), 3);
+      if (bzDrag.idx === 0) {
+        state.bezier.x1 = x;
+        state.bezier.y1 = y;
+      } else {
+        state.bezier.x2 = x;
+        state.bezier.y2 = y;
+      }
+      clearBezierError();
+      syncBezierInputs();
+      renderBezier();
+    }
+
+    function bindBezierEditor() {
+      const svg = $("bezierSvg");
+      svg.addEventListener("pointerdown", (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        const { vx, vy } = svgPointFromEvent(e);
+        const s0 = handleScreenPos(0);
+        const s1 = handleScreenPos(1);
+        const d0 = Math.hypot(vx - s0.x, vy - s0.y);
+        const d1 = Math.hypot(vx - s1.x, vy - s1.y);
+        const idx = d0 <= d1 ? 0 : 1;
+        if (Math.min(d0, d1) > 30) return;
+        bzDrag = { idx, pointerId: e.pointerId };
+        state.ghostBezier = { ...state.bezier };
+        try { svg.setPointerCapture(e.pointerId); } catch { /* capture unavailable */ }
+        svg.classList.add("is-dragging");
+        applyBezierDrag(e);
+        e.preventDefault();
+      });
+      svg.addEventListener("pointermove", (e) => {
+        if (!bzDrag || e.pointerId !== bzDrag.pointerId) return;
+        applyBezierDrag(e);
+      });
+      const endDrag = (e) => {
+        if (!bzDrag || e.pointerId !== bzDrag.pointerId) return;
+        bzDrag = null;
+        svg.classList.remove("is-dragging");
+        try { svg.releasePointerCapture(e.pointerId); } catch { /* already released */ }
+        pushHistory(true);
+        replayActiveNow();
+      };
+      svg.addEventListener("pointerup", endDrag);
+      svg.addEventListener("pointercancel", endDrag);
+
+      svg.addEventListener("keydown", (e) => {
+        const g = e.target && e.target.closest ? e.target.closest("[data-handle]") : null;
+        if (!g) return;
+        if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+        e.preventDefault();
+        const idx = Number(g.dataset.handle);
+        const step = e.shiftKey ? 0.05 : 0.01;
+        const keyX = idx === 0 ? "x1" : "x2";
+        const keyY = idx === 0 ? "y1" : "y2";
+        state.ghostBezier = { ...state.bezier };
+        if (e.key === "ArrowLeft") state.bezier[keyX] = roundTo(clampNumber(state.bezier[keyX] - step, BEZIER_LIMITS.x.min, BEZIER_LIMITS.x.max, 0), 3);
+        else if (e.key === "ArrowRight") state.bezier[keyX] = roundTo(clampNumber(state.bezier[keyX] + step, BEZIER_LIMITS.x.min, BEZIER_LIMITS.x.max, 0), 3);
+        else if (e.key === "ArrowUp") state.bezier[keyY] = roundTo(clampNumber(state.bezier[keyY] + step, BEZIER_LIMITS.y.min, BEZIER_LIMITS.y.max, 0), 3);
+        else state.bezier[keyY] = roundTo(clampNumber(state.bezier[keyY] - step, BEZIER_LIMITS.y.min, BEZIER_LIMITS.y.max, 0), 3);
+        clearBezierError();
+        syncBezierInputs();
+        renderBezier();
+        saveState();
+        pushHistory();
+        replayActiveDebounced();
+        const nextHandle = $("bezierSvg").querySelector(`[data-handle="${idx}"]`);
+        if (nextHandle) nextHandle.focus({ preventScroll: true });
+      });
+
+      for (const id of Object.keys(BZ_FIELD_MAP)) {
+        $(id).addEventListener("input", handleBezierInput);
+        $(id).addEventListener("blur", () => {
+          const res = validateBezier(readBezierInputs());
+          if (!res.valid) {
+            clearBezierError();
+            syncBezierInputs();
+            renderBezier();
+          }
+        });
+      }
+
+      $("copyBezierBtn").addEventListener("click", () => {
+        shell.copyText(`transition-timing-function: ${formatBezierCss(state.bezier)};`, "Copied CSS timing function");
+      });
+
+      $("bzCompareChk").addEventListener("change", () => {
+        state.compareLinear = $("bzCompareChk").checked;
+        $("bzGhostRail").hidden = !state.compareLinear;
+        if (!state.compareLinear && ghostAnims.bz) {
+          try { ghostAnims.bz.cancel(); } catch { /* already cancelled */ }
+          ghostAnims.bz = null;
+        }
+        saveState();
+        pushHistory(true);
+        if (activePreviewKey() === "bz") replayActiveNow();
+      });
+    }
+
+    /* ================================================================ */
+    /* Spring tab                                                       */
+    /* ================================================================ */
+
+    const SPRING_FIELDS = [
+      { key: "stiffness", slider: "spStiffness", num: "spStiffnessNum", rMin: 10, rMax: 600, label: "Stiffness" },
+      { key: "damping", slider: "spDamping", num: "spDampingNum", rMin: 0, rMax: 80, label: "Damping" },
+      { key: "mass", slider: "spMass", num: "spMassNum", rMin: 0.1, rMax: 5, label: "Mass" },
+      { key: "initialVelocity", slider: "spVelocity", num: "spVelocityNum", rMin: -10, rMax: 10, label: "Initial velocity" },
+    ];
+    const SP = { w: 440, h: 250, padL: 46, padR: 18, padT: 20, padB: 36 };
+
+    function springGeometry(model) {
+      const totalMs = Math.max(1, model.sim.settleMs);
+      const yMin = Math.min(0, model.sim.minProgress) - 0.08;
+      const yMax = Math.max(1, model.sim.maxProgress) + 0.08;
+      const plotW = SP.w - SP.padL - SP.padR;
+      const plotH = SP.h - SP.padT - SP.padB;
+      return {
+        totalMs,
+        yMin,
+        yMax,
+        plotW,
+        plotH,
+        xOf: (ms) => SP.padL + (clampNumber(ms, 0, totalMs, 0) / totalMs) * plotW,
+        yOf: (p) => SP.padT + plotH - ((clampNumber(p, yMin, yMax, 0) - yMin) / (yMax - yMin)) * plotH,
+      };
+    }
+
+    function buildSpringPresets() {
+      const wrap = $("springPresets");
+      wrap.innerHTML = SPRING_PRESETS.map((p) =>
+        `<button type="button" class="ms-preset" data-spring-id="${escapeHtml(p.id)}" aria-pressed="false" title="k ${p.stiffness} · c ${p.damping} · m ${p.mass} · v₀ ${p.initialVelocity}"><span>${escapeHtml(p.label)}</span></button>`
+      ).join("");
+      wrap.querySelectorAll("[data-spring-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const preset = SPRING_PRESETS.find((p) => p.id === btn.dataset.springId);
+          if (!preset) return;
+          state.spring = {
+            stiffness: preset.stiffness,
+            damping: preset.damping,
+            mass: preset.mass,
+            initialVelocity: preset.initialVelocity,
+          };
+          clearSpringError();
+          syncSpringInputs();
+          renderSpring();
+          renderKeyframeDerived();
+          pushHistory(true);
+          replayActiveNow();
+        });
+      });
+    }
+
+    function clearSpringError() {
+      const el = $("springError");
+      el.hidden = true;
+      el.textContent = "";
+      for (const cfg of SPRING_FIELDS) clearInvalid($(cfg.num));
+    }
+
+    function setSpringError(messages) {
+      const el = $("springError");
+      if (messages && messages.length) {
+        el.textContent = messages.join(" ");
+        el.hidden = false;
+      } else {
+        el.textContent = "";
+        el.hidden = true;
+      }
+    }
+
+    function syncSpringInputs() {
+      for (const cfg of SPRING_FIELDS) {
+        const val = state.spring[cfg.key];
+        const slider = $(cfg.slider);
+        const num = $(cfg.num);
+        slider.value = String(clampNumber(val, cfg.rMin, cfg.rMax, cfg.rMin));
+        if (document.activeElement !== num) num.value = String(val);
+        clearInvalid(num);
+      }
+      $("springPoints").value = String(state.springPoints);
+    }
+
+    function validateSpringField(cfg, raw) {
+      const lim = SPRING_LIMITS[cfg.key];
+      const text = String(raw ?? "").trim();
+      if (text === "") return { valid: false, value: null, message: `${cfg.label} needs a number.` };
+      const n = Number(text);
+      if (!Number.isFinite(n)) return { valid: false, value: null, message: `${cfg.label} must be a number.` };
+      if (n < lim.min || n > lim.max) {
+        return { valid: false, value: null, message: `${cfg.label} must stay between ${lim.min} and ${lim.max}.` };
+      }
+      return { valid: true, value: n, message: "" };
+    }
+
+    function updateSpringCssOut() {
+      if (!springModel) return;
+      $("springCssOut").textContent = generateSpringCss(state.spring, {
+        selector: state.selector,
+        delayMs: state.timing.delayMs,
+        model: springModel,
+      });
+    }
+
+    function renderSpringSvg() {
+      const svg = $("springSvg");
+      if (!svg || !springModel) return;
+      const { sim } = springModel;
+      const g = springGeometry(springModel);
+      const { totalMs, xOf, yOf, plotW, plotH } = g;
+      const top = SP.padT;
+      const bottom = SP.padT + plotH;
+      const left = SP.padL;
+      const right = SP.padL + plotW;
+
+      const bandTop = yOf(1 + sim.settleThreshold);
+      const bandBottom = yOf(1 - sim.settleThreshold);
+      const bandH = Math.max(2, bandBottom - bandTop);
+
+      let grid = "";
+      for (let i = 0; i <= 4; i += 1) {
+        const x = xOf((totalMs * i) / 4);
+        const dash = i === 0 || i === 4 ? "" : ' stroke-dasharray="3 4"';
+        grid += `<line x1="${x.toFixed(1)}" y1="${top}" x2="${x.toFixed(1)}" y2="${bottom}" stroke="var(--border)" stroke-width="1"${dash} />`;
+        const label = i === 0 ? "0" : i === 4 ? `${Math.round(totalMs)}ms` : `${Math.round((totalMs * i) / 4)}`;
+        const anchor = i === 0 ? "start" : i === 4 ? "end" : "middle";
+        grid += `<text x="${x.toFixed(1)}" y="${(SP.h - 13).toFixed(1)}" text-anchor="${anchor}" font-size="11" fill="var(--text-muted)">${label}</text>`;
+      }
+      grid += `<line x1="${left}" y1="${yOf(0).toFixed(1)}" x2="${right}" y2="${yOf(0).toFixed(1)}" stroke="var(--border-strong)" stroke-width="1" />`;
+      grid += `<text x="${left - 8}" y="${(yOf(0) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--text-muted)">0</text>`;
+      grid += `<line x1="${left}" y1="${yOf(1).toFixed(1)}" x2="${right}" y2="${yOf(1).toFixed(1)}" stroke="var(--accent)" stroke-opacity="0.5" stroke-width="1.25" stroke-dasharray="5 4" />`;
+      grid += `<text x="${left - 8}" y="${(yOf(1) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--text-muted)">1</text>`;
+
+      const pts = sim.samples.map((s) => `${xOf(s.tMs).toFixed(2)},${yOf(s.progress).toFixed(2)}`).join(" ");
+      let peak = "";
+      if (sim.overshootPct > 0.05) {
+        const px = xOf(sim.peakTimeMs);
+        const py = yOf(sim.maxProgress);
+        const lx = clampNumber(px, left + 36, right - 36, px);
+        const ly = Math.max(top + 12, py - 10);
+        peak = `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4" fill="var(--warning)" stroke="var(--surface)" stroke-width="2" />
+          <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--warning)" paint-order="stroke" stroke="var(--surface)" stroke-width="4" stroke-linejoin="round">+${formatNumber(sim.overshootPct, 1)}%</text>`;
+      }
+
+      let guide = `<line id="spPlayheadGuide" x1="0" y1="${top}" x2="0" y2="${bottom}" stroke="var(--text)" stroke-width="1" stroke-dasharray="3 3" opacity="0" />`;
+      let playhead = `<circle id="spPlayhead" cx="-20" cy="-20" r="6.5" fill="var(--text)" stroke="var(--surface)" stroke-width="2.5" opacity="0" />`;
+      if (playheads.sp) {
+        const hx = xOf(playheads.sp.frac * totalMs);
+        const hy = yOf(playheads.sp.progress);
+        guide = `<line id="spPlayheadGuide" x1="${hx.toFixed(1)}" y1="${top}" x2="${hx.toFixed(1)}" y2="${bottom}" stroke="var(--text)" stroke-width="1" stroke-dasharray="3 3" opacity="0.5" />`;
+        playhead = `<circle id="spPlayhead" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="6.5" fill="var(--text)" stroke="var(--surface)" stroke-width="2.5" />`;
+      }
+
+      svg.innerHTML = `
+        <defs><clipPath id="msSpClip"><rect x="${left}" y="${top}" width="${plotW}" height="${plotH}" rx="4" /></clipPath></defs>
+        <rect x="${left}" y="${top}" width="${plotW}" height="${plotH}" rx="4" fill="var(--surface)" stroke="var(--border)" />
+        <rect x="${left}" y="${bandTop.toFixed(1)}" width="${plotW}" height="${bandH.toFixed(1)}" fill="var(--success-soft)" />
+        ${grid}
+        <g clip-path="url(#msSpClip)"><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" /></g>
+        ${peak}
+        ${guide}
+        ${playhead}
+      `;
+    }
+
+    function renderSpring() {
+      springModel = buildSpringModel(state.spring, { points: state.springPoints });
+      const { sim, linear, approx } = springModel;
+
+      $("spStatZeta").textContent = formatNumber(sim.dampingRatio, 3);
+      $("spStatRegime").textContent = sim.regimeLabel;
+      $("spStatOvershoot").textContent = `${formatNumber(sim.overshootPct, 2)}%`;
+      $("spStatSettle").textContent = sim.capped ? `> ${formatNumber(sim.settleMs, 0)} ms` : `${formatNumber(sim.settleMs, 0)} ms`;
+      $("spStatFreq").textContent = `${formatNumber(sim.naturalFrequency, 2)} rad/s`;
+      $("spStatPeak").textContent = `${formatNumber(sim.peakProgress, 3)}×`;
+
+      const regimeEl = $("springRegimeBadge");
+      regimeEl.textContent = sim.capped ? "Not settled in 12 s" : sim.regimeLabel;
+      regimeEl.className = `fd-badge${sim.capped || sim.regime === "undamped" ? " fd-badge-warning" : sim.regime === "underdamped" ? " fd-badge-accent" : " fd-badge-success"}`;
+
+      $("springPointsOut").textContent = `${linear.requestedPoints} points`;
+
+      $("springLinearOut").textContent = linear.css;
+      $("springFallbackOut").textContent = approx.css;
+
+      const qualityLabel = approx.quality === "good" ? "Good fit" : approx.quality === "approximate" ? "Approximate fit" : "Rough fit (multi-bounce)";
+      const fitEl = $("springFitBadge");
+      fitEl.textContent = `${qualityLabel} · RMS ${formatNumber(approx.rmsErrorPct, 2)}%`;
+      fitEl.className = `fd-badge${approx.quality === "good" ? " fd-badge-success" : approx.quality === "approximate" ? " fd-badge-warning" : " fd-badge-danger"}`;
+
+      updateSpringCssOut();
+
+      const compat = $("springCompatNote");
+      if (sim.capped) {
+        compat.className = "ms-note is-warn";
+        compat.innerHTML = `${icon("alert", "fd-icon-sm")}<div><strong>This spring does not settle within 12 seconds.</strong> Damping is too low to decay (or the mass is too heavy for the stiffness). Add damping or raise stiffness so the generated <code>linear()</code> easing ends cleanly at 100%.</div>`;
+      } else {
+        compat.className = "ms-note";
+        compat.innerHTML = `${icon("info", "fd-icon-sm")}<div><strong>Compatibility:</strong> CSS <code>linear()</code> easing is Baseline 2023 — Chrome/Edge 113+, Firefox 112+, and Safari 17.2+. The generated CSS emits the fitted <code>cubic-bezier()</code> declaration first, so older engines keep a close approximation and ignore the unsupported <code>linear()</code> line.</div>`;
+      }
+
+      document.querySelectorAll("[data-spring-id]").forEach((btn) => {
+        const p = SPRING_PRESETS.find((x) => x.id === btn.dataset.springId);
+        const active = Boolean(
+          p &&
+          Math.abs(p.stiffness - state.spring.stiffness) < 1e-6 &&
+          Math.abs(p.damping - state.spring.damping) < 1e-6 &&
+          Math.abs(p.mass - state.spring.mass) < 1e-6 &&
+          Math.abs(p.initialVelocity - state.spring.initialVelocity) < 1e-6
+        );
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+
+      renderSpringSvg();
+      syncControls();
+      renderActiveBadge();
+    }
+
+    function onSpringEdited() {
+      clearSpringError();
+      renderSpring();
+      renderKeyframeDerived();
+      saveState();
+      pushHistory();
+      replayActiveDebounced();
+    }
+
+    function bindSpringEditor() {
+      for (const cfg of SPRING_FIELDS) {
+        $(cfg.slider).addEventListener("input", () => {
+          const val = Number($(cfg.slider).value);
+          state.spring[cfg.key] = val;
+          $(cfg.num).value = String(val);
+          onSpringEdited();
+        });
+        $(cfg.num).addEventListener("input", () => {
+          const el = $(cfg.num);
+          const res = validateSpringField(cfg, el.value);
+          if (!res.valid) {
+            markInvalid(el, res.message);
+            setSpringError([res.message]);
+            return;
+          }
+          clearInvalid(el);
+          setSpringError([]);
+          state.spring[cfg.key] = res.value;
+          $(cfg.slider).value = String(clampNumber(res.value, cfg.rMin, cfg.rMax, cfg.rMin));
+          renderSpring();
+          renderKeyframeDerived();
+          saveState();
+          pushHistory();
+          replayActiveDebounced();
+        });
+        $(cfg.num).addEventListener("blur", () => {
+          const el = $(cfg.num);
+          if (!el.classList.contains("ms-input-invalid")) return;
+          clearSpringError();
+          el.value = String(state.spring[cfg.key]);
+          $(cfg.slider).value = String(clampNumber(state.spring[cfg.key], cfg.rMin, cfg.rMax, cfg.rMin));
+        });
+      }
+
+      $("springPoints").addEventListener("input", () => {
+        state.springPoints = clampInt($("springPoints").value, SPRING_POINT_LIMITS.min, SPRING_POINT_LIMITS.max, 32);
+        renderSpring();
+        renderKeyframeDerived();
+        saveState();
+        pushHistory();
+        replayActiveDebounced();
+      });
+
+      $("copyLinearBtn").addEventListener("click", () => {
+        if (!springModel) return;
+        shell.copyText(springModel.linear.css, "Copied linear() easing");
+      });
+      $("copyFallbackBtn").addEventListener("click", () => {
+        if (!springModel) return;
+        shell.copyText(springModel.approx.css, "Copied cubic-bezier fallback");
+      });
+      $("copySpringCssBtn").addEventListener("click", () => {
+        shell.copyText($("springCssOut").textContent, "Copied spring CSS");
+      });
+      $("dlSpringCssBtn").addEventListener("click", () => {
+        const name = sanitizeSelector(state.selector);
+        shell.downloadFile(`${name}.spring.css`, $("springCssOut").textContent, "text/css;charset=utf-8");
+      });
+    }
+
+    /* ================================================================ */
+    /* Keyframes tab                                                    */
+    /* ================================================================ */
+
+    const KF_FIELD_DEFS = [
+      { field: "translateX", label: "X (px)", step: 1 },
+      { field: "translateY", label: "Y (px)", step: 1 },
+      { field: "scale", label: "Scale", step: 0.01 },
+      { field: "rotate", label: "Rotate (°)", step: 1 },
+      { field: "opacity", label: "Opacity", step: 0.01 },
+      { field: "blur", label: "Blur (px)", step: 0.5 },
+    ];
+
+    function updateSelectorHint() {
+      const clean = sanitizeSelector(state.selector);
+      const trimmed = String(state.selector).trim().replace(/^[.#]+/, "");
+      const changed = clean !== trimmed;
+      const hint = $("selectorHint");
+      hint.textContent = `Output class: .${clean}${changed ? " (sanitized for safe CSS)" : ""}`;
+      hint.className = `ms-hint${changed ? " is-warn" : ""}`;
+    }
+
+    function renderKeyframeList() {
+      const kfs = state.keyframes;
+      $("kfCountBadge").textContent = `${kfs.length} / ${MAX_KEYFRAMES} frames`;
+      $("addKfBtn").disabled = kfs.length >= MAX_KEYFRAMES;
+
+      $("kfList").innerHTML = kfs.map((kf, i) => {
+        const isFirst = i === 0;
+        const isLast = i === kfs.length - 1;
+        const fixed = isFirst || isLast;
+
+        const fieldsHtml = KF_FIELD_DEFS.map((def) => {
+          const lim = KEYFRAME_LIMITS[def.field];
+          const id = `kf${i}_${def.field}`;
+          return `<div class="ms-kf-field">
+            <label class="fd-label" for="${id}">${escapeHtml(def.label)}</label>
+            <input id="${id}" class="fd-input tabular" type="number" inputmode="decimal" min="${lim.min}" max="${lim.max}" step="${def.step}" value="${escapeHtml(String(kf[def.field]))}" data-kf-idx="${i}" data-kf-field="${def.field}" />
+          </div>`;
+        }).join("");
+
+        const bgOn = Boolean(kf.bgColor);
+        const colorId = `kf${i}_bgColor`;
+        const colorVal = toColorInputValue(bgOn ? kf.bgColor : "");
+        const swatchStyle = bgOn ? `background:${escapeHtml(kf.bgColor)}` : "background:var(--surface)";
+        const bgHtml = `<div class="ms-kf-field is-color">
+          <label class="fd-label" for="${colorId}">Background color</label>
+          <div class="ms-kf-color-row">
+            <input id="${colorId}" class="fd-color" type="color" value="${escapeHtml(colorVal)}" data-kf-bg="${i}" ${bgOn ? "" : "disabled"} aria-label="Frame ${i + 1} background color" />
+            <label class="fd-check"><input type="checkbox" data-kf-bg-on="${i}" ${bgOn ? "checked" : ""} aria-label="Animate background color on frame ${i + 1}" /><span>Animate</span></label>
+            <span class="ms-kf-swatch" data-kf-swatch="${i}" style="${swatchStyle}" aria-hidden="true"></span>
+          </div>
+        </div>`;
+
+        const removeDisabled = fixed || kfs.length <= MIN_KEYFRAMES;
+        const removeTitle = fixed ? "The 0% and 100% keyframes are required" : kfs.length <= MIN_KEYFRAMES ? "At least 2 keyframes are required" : "Remove this keyframe";
+        return `<div class="ms-kf-card" data-kf-card="${i}">
+          <div class="ms-kf-card-head">
+            <div class="fd-row" style="gap:6px">
+              <span class="fd-badge fd-badge-accent mono">Frame ${i + 1}</span>
+              ${fixed ? `<span class="fd-badge">${isFirst ? "Start · fixed" : "End · fixed"}</span>` : `<span class="fd-badge">${formatNumber(kf.offset, 1)}%</span>`}
+            </div>
+            <div class="fd-row" style="gap:6px">
+              <label class="ms-inline-label" for="kf${i}_offset">Offset %</label>
+              <input id="kf${i}_offset" class="fd-input tabular ms-offset-input" type="number" inputmode="decimal" min="0" max="100" step="0.1" value="${escapeHtml(formatNumber(kf.offset, 2))}" data-kf-idx="${i}" data-kf-field="offset" ${fixed ? "disabled" : ""} aria-label="Frame ${i + 1} offset percent" />
+              <button type="button" class="fd-btn fd-btn-sm fd-btn-danger" data-kf-remove="${i}" ${removeDisabled ? "disabled" : ""} title="${escapeHtml(removeTitle)}">${icon("trash", "fd-icon-sm")} Remove</button>
+            </div>
+          </div>
+          <div class="ms-kf-grid">${fieldsHtml}${bgHtml}</div>
+          <div class="ms-kf-err" data-kf-err="${i}" role="alert" hidden></div>
+        </div>`;
+      }).join("");
+
+      renderTimeline();
+    }
+
+    function renderTimeline() {
+      const kfs = state.keyframes;
+      const bands = [];
+      for (let i = 0; i < kfs.length - 1; i += 1) {
+        const a = kfs[i].offset;
+        const b = kfs[i + 1].offset;
+        bands.push(`<div class="ms-timeline-band" style="left:${a}%;width:${Math.max(0, b - a)}%"></div>`);
+      }
+      $("kfTimelineBands").innerHTML = bands.join("");
+
+      $("kfTimelineMarkers").innerHTML = kfs.map((kf, i) => {
+        const isFirst = i === 0;
+        const isLast = i === kfs.length - 1;
+        const label = `${formatNumber(kf.offset, 1)}%`;
+        const cls = `ms-kf-marker${isFirst || isLast ? " is-fixed" : ""}${isFirst ? " is-edge-start" : ""}${isLast ? " is-edge-end" : ""}`;
+        if (isFirst || isLast) {
+          return `<span class="${cls}" data-kf-idx="${i}" style="left:${kf.offset}%">${label}</span>`;
+        }
+        return `<button type="button" class="${cls}" data-kf-idx="${i}" data-draggable="true" role="slider" aria-label="Frame ${i + 1} offset. Drag or use arrow keys to retime." aria-valuemin="0" aria-valuemax="100" aria-valuenow="${kf.offset}" aria-valuetext="${formatNumber(kf.offset, 1)} percent" style="left:${kf.offset}%">${label}</button>`;
+      }).join("");
+
+      bindTimelineDrag();
+    }
+
+    function syncOffsetInput(idx) {
+      const input = $("kfList").querySelector(`[data-kf-field="offset"][data-kf-idx="${idx}"]`);
+      if (input && document.activeElement !== input) input.value = formatNumber(state.keyframes[idx].offset, 2);
+    }
+
+    function updateTimelineInPlace(dragIdx = null) {
+      const kfs = state.keyframes;
+      const bands = $("kfTimelineBands").children;
+      for (let i = 0; i < bands.length; i += 1) {
+        const a = kfs[i].offset;
+        const b = kfs[i + 1].offset;
+        bands[i].style.left = `${a}%`;
+        bands[i].style.width = `${Math.max(0, b - a)}%`;
+      }
+      $("kfTimelineMarkers").querySelectorAll("[data-kf-idx]").forEach((m) => {
+        const i = Number(m.dataset.kfIdx);
+        m.style.left = `${kfs[i].offset}%`;
+        m.textContent = `${formatNumber(kfs[i].offset, 1)}%`;
+        if (m.dataset.draggable) {
+          m.setAttribute("aria-valuenow", String(kfs[i].offset));
+          m.setAttribute("aria-valuetext", `${formatNumber(kfs[i].offset, 1)} percent`);
+        }
+      });
+      if (dragIdx !== null) syncOffsetInput(dragIdx);
+    }
+
+    let tlDrag = null;
+
+    function bindTimelineDrag() {
+      $("kfTimelineMarkers").querySelectorAll("[data-draggable]").forEach((marker) => {
+        marker.addEventListener("pointerdown", (e) => {
+          if (e.button !== undefined && e.button !== 0) return;
+          const idx = Number(marker.dataset.kfIdx);
+          tlDrag = { idx, pointerId: e.pointerId, moved: false };
+          try { marker.setPointerCapture(e.pointerId); } catch { /* capture unavailable */ }
+          marker.classList.add("is-dragging");
+          e.preventDefault();
+        });
+        marker.addEventListener("pointermove", (e) => {
+          if (!tlDrag || tlDrag.pointerId !== e.pointerId || tlDrag.idx !== Number(marker.dataset.kfIdx)) return;
+          const rect = $("kfTimelineTrack").getBoundingClientRect();
+          const rawPct = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 100;
+          const desired = Math.round(rawPct * 2) / 2;
+          const clamped = clampKeyframeOffset(state.keyframes, tlDrag.idx, desired, 1);
+          if (clamped !== state.keyframes[tlDrag.idx].offset) {
+            state.keyframes[tlDrag.idx].offset = clamped;
+            tlDrag.moved = true;
+            updateTimelineInPlace(tlDrag.idx);
+            renderKeyframeDerived();
+            saveState();
+          }
+        });
+        const endDrag = (e) => {
+          if (!tlDrag || tlDrag.pointerId !== e.pointerId) return;
+          marker.classList.remove("is-dragging");
+          try { marker.releasePointerCapture(e.pointerId); } catch { /* already released */ }
+          const moved = tlDrag.moved;
+          tlDrag = null;
+          if (moved) {
+            pushHistory(true);
+            replayActiveNow();
+          }
+        };
+        marker.addEventListener("pointerup", endDrag);
+        marker.addEventListener("pointercancel", endDrag);
+        marker.addEventListener("keydown", (e) => {
+          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+          e.preventDefault();
+          const idx = Number(marker.dataset.kfIdx);
+          const delta = (e.key === "ArrowRight" ? 1 : -1) * (e.shiftKey ? 5 : 1);
+          const desired = state.keyframes[idx].offset + delta;
+          const clamped = clampKeyframeOffset(state.keyframes, idx, desired, 1);
+          if (clamped === state.keyframes[idx].offset) return;
+          state.keyframes[idx].offset = clamped;
+          renderTimeline();
+          syncOffsetInput(idx);
+          renderKeyframeDerived();
+          saveState();
+          pushHistory();
+          replayActiveDebounced();
+          const nextMarker = $("kfTimelineMarkers").querySelector(`[data-kf-idx="${idx}"]`);
+          if (nextMarker) nextMarker.focus({ preventScroll: true });
+        });
+      });
+    }
+
+    function bindKeyframeEditor() {
+      const list = $("kfList");
+
+      $("selectorInput").addEventListener("input", () => {
+        state.selector = $("selectorInput").value.slice(0, 60);
+        updateSelectorHint();
+        updateSpringCssOut();
+        renderKeyframeDerived();
+        saveState();
+        pushHistory();
+      });
+      $("selectorInput").addEventListener("blur", () => {
+        const clean = sanitizeSelector($("selectorInput").value);
+        if ($("selectorInput").value !== clean) {
+          state.selector = clean;
+          $("selectorInput").value = clean;
+          updateSelectorHint();
+          updateSpringCssOut();
+          renderKeyframeDerived();
+          saveState();
+          pushHistory(true);
+        }
+      });
+
+      $("kfEasingSource").addEventListener("change", () => setEasingSource($("kfEasingSource").value));
+      $("exportEasingSource").addEventListener("change", () => setEasingSource($("exportEasingSource").value));
+
+      $("addKfBtn").addEventListener("click", () => {
+        if (state.keyframes.length >= MAX_KEYFRAMES) return;
+        const next = addKeyframe(state.keyframes);
+        if (next.length === state.keyframes.length) return;
+        state.keyframes = next;
+        renderKeyframeList();
+        renderKeyframeDerived();
+        saveState();
+        pushHistory(true);
+        replayActiveNow();
+        shell.showToast("Added keyframe at the widest gap midpoint", "ok");
+      });
+
+      list.addEventListener("input", (e) => {
+        const t = e.target;
+        if (!(t instanceof HTMLElement)) return;
+        if (t.matches("[data-kf-bg]")) {
+          const idx = Number(t.dataset.kfBg);
+          const color = normalizeHexColor(t.value) || "#1d4ed8";
+          state.keyframes[idx].bgColor = color;
+          const sw = list.querySelector(`[data-kf-swatch="${idx}"]`);
+          if (sw) sw.style.background = color;
+          renderKeyframeDerived();
+          saveState();
+          pushHistory();
+          replayActiveDebounced();
+          return;
+        }
+        if (!t.matches("[data-kf-field]")) return;
+        const idx = Number(t.dataset.kfIdx);
+        const field = t.dataset.kfField;
+        const res = validateKeyframeField(field, t.value, state.keyframes, idx);
+        const errEl = list.querySelector(`[data-kf-err="${idx}"]`);
+        if (!res.valid) {
+          markInvalid(t, res.message);
+          if (errEl) {
+            errEl.textContent = res.message;
+            errEl.hidden = false;
+          }
+          return;
+        }
+        clearInvalid(t);
+        if (errEl) {
+          errEl.hidden = true;
+          errEl.textContent = "";
+        }
+        state.keyframes[idx][field] = res.value;
+        if (field === "offset") {
+          updateTimelineInPlace(idx);
+          const badge = list.querySelector(`[data-kf-card="${idx}"] .ms-kf-card-head .fd-row .fd-badge:not(.fd-badge-accent)`);
+          if (badge) badge.textContent = `${formatNumber(res.value, 1)}%`;
+        } else {
+          updateTimelineInPlace(null);
+        }
+        renderKeyframeDerived();
+        saveState();
+        pushHistory();
+        replayActiveDebounced();
+      });
+
+      list.addEventListener("change", (e) => {
+        const t = e.target;
+        if (!(t instanceof HTMLElement) || !t.matches("[data-kf-bg-on]")) return;
+        const idx = Number(t.dataset.kfBgOn);
+        const colorInput = list.querySelector(`[data-kf-bg="${idx}"]`);
+        const sw = list.querySelector(`[data-kf-swatch="${idx}"]`);
+        if (t.checked) {
+          const last = colorInput ? normalizeHexColor(colorInput.dataset.lastColor || "") : "";
+          const current = colorInput ? normalizeHexColor(colorInput.value) : "";
+          const color = current || last || "#1d4ed8";
+          state.keyframes[idx].bgColor = color;
+          if (colorInput) {
+            colorInput.disabled = false;
+            colorInput.value = toColorInputValue(color);
+            colorInput.dataset.lastColor = color;
+          }
+          if (sw) sw.style.background = color;
+        } else {
+          if (colorInput) {
+            colorInput.dataset.lastColor = normalizeHexColor(colorInput.value) || "#1d4ed8";
+            colorInput.disabled = true;
+          }
+          state.keyframes[idx].bgColor = "";
+          if (sw) sw.style.background = "var(--surface)";
+        }
+        renderKeyframeDerived();
+        saveState();
+        pushHistory(true);
+        replayActiveDebounced();
+      });
+
+      list.addEventListener("focusout", (e) => {
+        const t = e.target;
+        if (!(t instanceof HTMLElement) || !t.matches("[data-kf-field]")) return;
+        if (!t.classList.contains("ms-input-invalid")) return;
+        const idx = Number(t.dataset.kfIdx);
+        const field = t.dataset.kfField;
+        clearInvalid(t);
+        const errEl = list.querySelector(`[data-kf-err="${idx}"]`);
+        if (errEl) {
+          errEl.hidden = true;
+          errEl.textContent = "";
+        }
+        const kf = state.keyframes[idx];
+        t.value = field === "offset" ? formatNumber(kf.offset, 2) : String(kf[field]);
+      });
+
+      list.addEventListener("click", (e) => {
+        const btn = e.target instanceof Element ? e.target.closest("[data-kf-remove]") : null;
+        if (!btn || btn.disabled) return;
+        const idx = Number(btn.dataset.kfRemove);
+        const next = removeKeyframe(state.keyframes, idx);
+        if (next.length === state.keyframes.length) return;
+        state.keyframes = next;
+        renderKeyframeList();
+        renderKeyframeDerived();
+        saveState();
+        pushHistory(true);
+        replayActiveNow();
+        shell.showToast(`Removed frame ${idx + 1}`, "info");
+      });
+    }
+
+    function setEasingSource(value) {
+      if (!["bezier", "spring"].includes(value)) return;
+      state.easingSource = value;
+      $("kfEasingSource").value = value;
+      $("exportEasingSource").value = value;
+      renderKeyframeDerived();
+      saveState();
+      pushHistory(true);
+      replayActiveNow();
+    }
+
+    /* ================================================================ */
+    /* Export tab                                                       */
+    /* ================================================================ */
+
+    function getActiveEasingCss() {
+      if (state.easingSource === "spring" && springModel) return springModel.linear.css;
+      return formatBezierCss(state.bezier);
+    }
+
+    function getPreviewEasingCss() {
+      if (state.easingSource === "spring" && springModel) {
+        return supportsLinearEasing() ? springModel.linear.css : springModel.approx.css;
+      }
+      return formatBezierCss(state.bezier);
+    }
+
+    function buildExportPayload() {
+      const selector = sanitizeSelector(state.selector);
+      const common = {
+        selector,
+        keyframes: state.keyframes,
+        timingFunction: getActiveEasingCss(),
+        durationMs: state.timing.durationMs,
+        delayMs: state.timing.delayMs,
+        iterations: state.timing.iterations,
+        direction: state.timing.direction,
+        fillMode: state.timing.fillMode,
+      };
+      switch (state.exportTab) {
+        case "timing":
+          return {
+            text: generateTimingCss({
+              selector,
+              easingSource: state.easingSource,
+              bezier: state.bezier,
+              spring: state.spring,
+              springPoints: state.springPoints,
+              durationMs: state.timing.durationMs,
+              delayMs: state.timing.delayMs,
+              springModel,
+            }),
+            file: `${selector}.timing.css`,
+            mime: "text/css;charset=utf-8",
+            label: "CSS timing",
+            ext: "css",
+          };
+        case "tailwind":
+          return {
+            text: generateTailwindV4(common),
+            file: `${selector}.tailwind.css`,
+            mime: "text/css;charset=utf-8",
+            label: "Tailwind v4 theme",
+            ext: "css",
+          };
+        case "waapi":
+          return {
+            text: generateWaapi(common),
+            file: `${selector}.waapi.js`,
+            mime: "text/javascript;charset=utf-8",
+            label: "WAAPI script",
+            ext: "js",
+          };
+        case "keyframes":
+        default:
+          return {
+            text: generateKeyframesCss(common),
+            file: `${selector}.css`,
+            mime: "text/css;charset=utf-8",
+            label: "Keyframes CSS",
+            ext: "css",
+          };
+      }
+    }
+
+    function renderExport() {
+      const payload = buildExportPayload();
+      $("exportOut").textContent = payload.text;
+      const lines = payload.text.split("\n").length;
+      $("exportMeta").textContent = `${payload.label} · ${payload.file} · ${lines} lines`;
+      $("dlExportBtn").innerHTML = `${icon("download", "fd-icon-sm")} Download .${payload.ext}`;
+      $("reducedMotionOut").textContent = generateReducedMotionCss({
+        selector: state.selector,
+        keyframes: state.keyframes,
+        mode: "keyframes",
+      });
+      renderActiveBadge();
+    }
+
+    function bindExport() {
+      $("copyExportBtn").addEventListener("click", () => {
+        const payload = buildExportPayload();
+        shell.copyText(payload.text, `Copied ${payload.label}`);
+      });
+      $("dlExportBtn").addEventListener("click", () => {
+        const payload = buildExportPayload();
+        shell.downloadFile(payload.file, payload.text, payload.mime);
+      });
+      $("copyReducedBtn").addEventListener("click", () => {
+        shell.copyText($("reducedMotionOut").textContent, "Copied reduced-motion snippet");
+      });
+    }
+
+    /* ================================================================ */
+    /* Active easing badge & keyframe derived render                    */
+    /* ================================================================ */
+
+    function renderActiveBadge() {
+      const el = $("activeEasingBadge");
+      if (!el) return;
+      if (state.tab === "bezier") {
+        el.textContent = formatBezierCss(state.bezier);
+      } else if (state.tab === "spring") {
+        el.textContent = springModel
+          ? `linear() · ${springModel.linear.pointCount} stops · ${Math.round(springModel.sim.settleMs)}ms · ${springModel.sim.regimeLabel}`
+          : "Spring model";
+      } else if (state.easingSource === "spring" && springModel) {
+        el.textContent = `spring linear() · ${springModel.linear.pointCount} stops · ${Math.round(springModel.sim.settleMs)}ms`;
+      } else {
+        el.textContent = formatBezierCss(state.bezier);
+      }
+    }
+
+    function renderKeyframeDerived() {
+      const easingCss = getActiveEasingCss();
+      $("kfEasingHint").textContent = state.easingSource === "spring" && springModel
+        ? `linear() · ${springModel.linear.pointCount} stops · ${Math.round(springModel.sim.settleMs)}ms`
+        : easingCss;
+      renderStageMeta();
+      renderExport();
+      renderActiveBadge();
+    }
+
+    /* ================================================================ */
+    /* Preview playback engine (Web Animations API)                     */
+    /* ================================================================ */
+
+    const PREVIEW_KEYS = ["bz", "sp", "kf"];
+    const anims = { bz: null, sp: null, kf: null };
+    const ghostAnims = { bz: null };
+    const previewStates = { bz: "idle", sp: "idle", kf: "idle" };
+    const playheads = { bz: null, sp: null };
+    const rafIds = { bz: 0, sp: 0 };
+    const lastPreviewDuration = { bz: 600, sp: 600 };
+    const lastPreviewFallback = { bz: false, sp: false };
+    let supportsLinearCache = null;
+    let replayTimer = null;
+
+    function supportsLinearEasing() {
+      if (supportsLinearCache !== null) return supportsLinearCache;
+      try {
+        supportsLinearCache = typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("transition-timing-function", "linear(0, 0.5 50%, 1)");
+      } catch {
+        supportsLinearCache = false;
+      }
+      return supportsLinearCache;
+    }
+
+    function tabToPreviewKey(tab) {
+      if (tab === "bezier") return "bz";
+      if (tab === "spring") return "sp";
+      if (tab === "keyframes") return "kf";
+      return null;
+    }
+
+    function activePreviewKey() {
+      return tabToPreviewKey(state.tab);
+    }
+
+    function setPreviewState(key, st) {
+      previewStates[key] = st;
+      const badge = $(`${key}PreviewState`);
+      if (badge) {
+        badge.textContent = st === "playing" ? "Playing" : st === "paused" ? "Paused" : st === "finished" ? "Finished" : "Idle";
+        badge.className = `fd-badge${st === "playing" ? " fd-badge-accent" : st === "paused" ? " fd-badge-warning" : st === "finished" ? " fd-badge-success" : ""}`;
+      }
+      const btn = $(`${key}PlayBtn`);
+      if (btn) {
+        if (st === "playing") btn.innerHTML = `${icon("pause", "fd-icon-sm")} Pause`;
+        else if (st === "paused") btn.innerHTML = `${icon("play", "fd-icon-sm")} Resume`;
+        else btn.innerHTML = `${icon("play", "fd-icon-sm")} Play`;
+      }
+    }
+
+    function stopPlayhead(key) {
+      if (rafIds[key]) {
+        cancelAnimationFrame(rafIds[key]);
+        rafIds[key] = 0;
+      }
+      playheads[key] = null;
+      const dot = $(key === "bz" ? "bzPlayhead" : "spPlayhead");
+      if (dot) dot.setAttribute("opacity", "0");
+      const guide = $(key === "bz" ? "bzPlayheadGuide" : "spPlayheadGuide");
+      if (guide) guide.setAttribute("opacity", "0");
+    }
+
+    function resetRailReadouts(key) {
+      if (key === "bz") {
+        if ($("bzRailValue")) $("bzRailValue").textContent = "0%";
+        if ($("bzGhostValue")) $("bzGhostValue").textContent = "0%";
+      } else if (key === "sp") {
+        if ($("spRailValue")) $("spRailValue").textContent = "0%";
+      }
+    }
+
+    function cancelPreview(key) {
+      const anim = anims[key];
+      anims[key] = null;
+      if (anim) {
+        try { anim.cancel(); } catch { /* already cancelled */ }
+      }
+      if (key === "bz" && ghostAnims.bz) {
+        const ga = ghostAnims.bz;
+        ghostAnims.bz = null;
+        try { ga.cancel(); } catch { /* already cancelled */ }
+      }
+      stopPlayhead(key);
+      resetRailReadouts(key);
+      if (key !== "kf") setPreviewState(key, "idle");
+    }
+
+    function effectiveProgress(anim, { duration, delay, direction }) {
+      const ct = Number(anim && anim.currentTime) || 0;
+      if (ct <= delay) return 0;
+      const local = ct - delay;
+      const iter = Math.floor(local / duration);
+      let frac = (local - iter * duration) / duration;
+      if (!Number.isFinite(frac)) frac = 1;
+      if (direction === "reverse") frac = 1 - frac;
+      else if (direction === "alternate" && iter % 2 === 1) frac = 1 - frac;
+      else if (direction === "alternate-reverse" && iter % 2 === 0) frac = 1 - frac;
+      return Math.min(1, Math.max(0, frac));
+    }
+
+    function startPlayhead(key, anim, opts) {
+      stopPlayhead(key);
+      const tick = () => {
+        if (anims[key] !== anim) return;
+        const frac = effectiveProgress(anim, opts);
+        if (key === "bz") {
+          const y = evaluateBezier(state.bezier, frac);
+          playheads.bz = { x: frac, y };
+          const hx = bzX(frac);
+          const hy = bzY(clampNumber(y, BZ.yMin, BZ.yMax, 0));
+          const dot = $("bzPlayhead");
+          if (dot) {
+            dot.setAttribute("cx", hx.toFixed(1));
+            dot.setAttribute("cy", hy.toFixed(1));
+            dot.setAttribute("opacity", "1");
+          }
+          const guide = $("bzPlayheadGuide");
+          if (guide) {
+            guide.setAttribute("x1", hx.toFixed(1));
+            guide.setAttribute("x2", hx.toFixed(1));
+            guide.setAttribute("opacity", "0.55");
+          }
+          const val = $("bzRailValue");
+          if (val) val.textContent = `${Math.round(y * 100)}%`;
+          const gval = $("bzGhostValue");
+          if (gval) gval.textContent = `${Math.round(frac * 100)}%`;
+        } else {
+          const totalMs = Math.max(1, springModel ? springModel.sim.settleMs : opts.duration);
+          const progress = opts.usedFallback && springModel
+            ? evaluateBezier(springModel.approx.bezier, frac)
+            : springProgressAt(state.spring, (frac * totalMs) / 1000);
+          playheads.sp = { frac, progress };
+          if (springModel) {
+            const geo = springGeometry(springModel);
+            const hx = geo.xOf(frac * totalMs);
+            const hy = geo.yOf(progress);
+            const dot = $("spPlayhead");
+            if (dot) {
+              dot.setAttribute("cx", hx.toFixed(1));
+              dot.setAttribute("cy", hy.toFixed(1));
+              dot.setAttribute("opacity", "1");
+            }
+            const guide = $("spPlayheadGuide");
+            if (guide) {
+              guide.setAttribute("x1", hx.toFixed(1));
+              guide.setAttribute("x2", hx.toFixed(1));
+              guide.setAttribute("opacity", "0.5");
+            }
+          }
+          const val = $("spRailValue");
+          if (val) val.textContent = `${Math.round(progress * 100)}%`;
+        }
+        rafIds[key] = requestAnimationFrame(tick);
+      };
+      rafIds[key] = requestAnimationFrame(tick);
+    }
+
+    function startRailPreview(key) {
+      const isSpring = key === "sp";
+      const token = $(isSpring ? "spToken" : "bzToken");
+      const track = $(isSpring ? "spTrack" : "bzTrack");
+      if (!token || !track) return;
+      const travel = Math.max(0, track.clientWidth - token.offsetWidth - 8);
+      const duration = isSpring
+        ? Math.max(1, Math.round(springModel ? springModel.sim.settleMs : 600))
+        : state.timing.durationMs;
+
+      let easing;
+      let usedFallback = false;
+      if (isSpring) {
+        if (supportsLinearEasing() && springModel) {
+          easing = springModel.linear.css;
+        } else {
+          easing = springModel ? springModel.approx.css : "ease";
+          usedFallback = true;
+        }
+      } else {
+        easing = formatBezierCss(state.bezier);
+      }
+
+      const iterations = state.timing.iterations === "infinite" ? Infinity : Number(state.timing.iterations) || 1;
+      const opts = {
+        duration,
+        delay: state.timing.delayMs,
+        iterations,
+        direction: state.timing.direction,
+        fill: state.timing.fillMode,
+        easing,
+      };
+      const frames = [{ transform: "translateX(0px)" }, { transform: `translateX(${travel}px)` }];
+
+      let anim;
+      try {
+        anim = token.animate(frames, opts);
+      } catch {
+        usedFallback = true;
+        const fallbackEasing = isSpring ? (springModel ? springModel.approx.css : "ease") : "ease";
+        try {
+          anim = token.animate(frames, { ...opts, easing: fallbackEasing });
+        } catch {
+          setPreviewState(key, "idle");
+          return;
+        }
+      }
+      try { anim.playbackRate = state.timing.speed; } catch { /* rate unsupported */ }
+      anims[key] = anim;
+      lastPreviewDuration[key] = duration;
+      lastPreviewFallback[key] = usedFallback;
+
+      if (key === "bz" && state.compareLinear) {
+        const ghost = $("bzGhostToken");
+        const ghostTrack = $("bzGhostTrack");
+        if (ghost && ghostTrack) {
+          const gTravel = Math.max(0, ghostTrack.clientWidth - ghost.offsetWidth - 8);
+          try {
+            const ga = ghost.animate(
+              [{ transform: "translateX(0px)" }, { transform: `translateX(${gTravel}px)` }],
+              { ...opts, easing: "linear" }
+            );
+            ga.playbackRate = state.timing.speed;
+            ghostAnims.bz = ga;
+          } catch {
+            ghostAnims.bz = null;
+          }
+        }
+      }
+
+      setPreviewState(key, "playing");
+      renderStageMeta();
+
+      anim.onfinish = () => {
+        if (anims[key] !== anim) return;
+        stopPlayhead(key);
+        if (state.timing.loop && state.timing.iterations !== "infinite") {
+          startRailPreview(key);
+        } else {
+          setPreviewState(key, "finished");
+        }
+      };
+
+      startPlayhead(key, anim, {
+        duration,
+        delay: state.timing.delayMs,
+        direction: state.timing.direction,
+        usedFallback,
+      });
+    }
+
+    function startKeyframePreview() {
+      const card = $("kfCard");
+      if (!card) return;
+      const spec = buildWaapiSpec({
+        selector: state.selector,
+        keyframes: state.keyframes,
+        timingFunction: getPreviewEasingCss(),
+        durationMs: state.timing.durationMs,
+        delayMs: state.timing.delayMs,
+        iterations: state.timing.iterations,
+        direction: state.timing.direction,
+        fillMode: state.timing.fillMode,
+      });
+      let anim;
+      try {
+        anim = card.animate(spec.keyframes, spec.options);
+      } catch {
+        try {
+          anim = card.animate(spec.keyframes, { ...spec.options, easing: "ease" });
+        } catch {
+          setPreviewState("kf", "idle");
+          return;
+        }
+      }
+      try { anim.playbackRate = state.timing.speed; } catch { /* rate unsupported */ }
+      anims.kf = anim;
+      setPreviewState("kf", "playing");
+
+      anim.onfinish = () => {
+        if (anims.kf !== anim) return;
+        if (state.timing.loop && state.timing.iterations !== "infinite") {
+          startKeyframePreview();
+        } else {
+          setPreviewState("kf", "finished");
+        }
+      };
+    }
+
+    function playPreview(key, { toggle = false } = {}) {
+      if (!key) return;
+      if (key === "sp" && !springModel) return;
+      const anim = anims[key];
+      const st = previewStates[key];
+
+      if (toggle && anim && st === "playing") {
+        try { anim.pause(); } catch { /* already paused */ }
+        if (key === "bz" && ghostAnims.bz) {
+          try { ghostAnims.bz.pause(); } catch { /* already paused */ }
+        }
+        if (rafIds[key]) {
+          cancelAnimationFrame(rafIds[key]);
+          rafIds[key] = 0;
+        }
+        setPreviewState(key, "paused");
+        return;
+      }
+      if (toggle && anim && st === "paused") {
+        try { anim.play(); } catch { /* already playing */ }
+        if (key === "bz" && ghostAnims.bz) {
+          try { ghostAnims.bz.play(); } catch { /* already playing */ }
+        }
+        if (key === "bz" || key === "sp") {
+          startPlayhead(key, anim, {
+            duration: lastPreviewDuration[key],
+            delay: state.timing.delayMs,
+            direction: state.timing.direction,
+            usedFallback: lastPreviewFallback[key],
+          });
+        }
+        setPreviewState(key, "playing");
+        return;
+      }
+
+      cancelPreview(key);
+      if (key === "kf") startKeyframePreview();
+      else startRailPreview(key);
+    }
+
+    function replayActiveNow() {
+      clearTimeout(replayTimer);
+      const key = activePreviewKey();
+      if (key) playPreview(key, { toggle: false });
+    }
+
+    function replayActiveDebounced(delay = 240) {
+      clearTimeout(replayTimer);
+      replayTimer = setTimeout(() => {
+        replayActiveNow();
+      }, delay);
+    }
+
+    /* ================================================================ */
+    /* Preview controls (duration, delay, iterations, direction, fill)  */
+    /* ================================================================ */
+
+    function previewControlsHtml(p) {
+      const isSpring = p === "sp";
+      return `<div class="ms-playbar">
+          <button type="button" class="fd-btn fd-btn-sm fd-btn-accent" id="${p}PlayBtn">${icon("play", "fd-icon-sm")} Play</button>
+          <button type="button" class="fd-btn fd-btn-sm" id="${p}ReplayBtn">${icon("refresh", "fd-icon-sm")} Replay</button>
+          <button type="button" class="fd-btn fd-btn-sm ms-loop-btn" id="${p}LoopBtn" aria-pressed="false" title="Replay automatically when the animation finishes">${icon("repeat", "fd-icon-sm")} Loop</button>
+          <button type="button" class="fd-btn fd-btn-sm" id="${p}ResetBtn" title="Reset preview timing controls">Reset</button>
+          <div class="ms-speed" role="group" aria-label="Preview playback speed">
+            <button type="button" class="ms-speed-btn" data-speed="0.25" aria-pressed="false">0.25×</button>
+            <button type="button" class="ms-speed-btn" data-speed="0.5" aria-pressed="false">0.5×</button>
+            <button type="button" class="ms-speed-btn" data-speed="1" aria-pressed="true">1×</button>
+          </div>
+        </div>
+        <div class="fd-form-grid ms-controls-grid">
+          <div>
+            <label class="fd-label" for="${p}Duration">Duration (ms)</label>
+            <input id="${p}Duration" class="fd-input tabular" type="number" inputmode="numeric" min="${TIMING_LIMITS.durationMs.min}" max="${TIMING_LIMITS.durationMs.max}" step="50" value="${DEFAULT_TIMING.durationMs}"${isSpring ? ' disabled title="Spring preview runs for the computed settling duration"' : ""} />
+          </div>
+          <div>
+            <label class="fd-label" for="${p}Delay">Delay (ms)</label>
+            <input id="${p}Delay" class="fd-input tabular" type="number" inputmode="numeric" min="${TIMING_LIMITS.delayMs.min}" max="${TIMING_LIMITS.delayMs.max}" step="25" value="${DEFAULT_TIMING.delayMs}" />
+          </div>
+          <div>
+            <label class="fd-label" for="${p}Iterations">Iterations</label>
+            <select id="${p}Iterations" class="fd-select">
+              <option value="1">1</option>
+              <option value="3">3</option>
+              <option value="infinite">Infinite</option>
+            </select>
+          </div>
+          <div>
+            <label class="fd-label" for="${p}Direction">Direction</label>
+            <select id="${p}Direction" class="fd-select">
+              <option value="normal">normal</option>
+              <option value="reverse">reverse</option>
+              <option value="alternate">alternate</option>
+              <option value="alternate-reverse">alternate-reverse</option>
+            </select>
+          </div>
+          <div>
+            <label class="fd-label" for="${p}Fill">Fill mode</label>
+            <select id="${p}Fill" class="fd-select">
+              <option value="both">both</option>
+              <option value="forwards">forwards</option>
+              <option value="backwards">backwards</option>
+              <option value="none">none</option>
+            </select>
+          </div>
+        </div>`;
+    }
+
+    function renderStageMeta() {
+      const itersRaw = state.timing.iterations === "infinite" ? "∞" : state.timing.iterations;
+      const suffix = `${state.timing.speed}× · ${state.timing.direction} · fill ${state.timing.fillMode}`;
+      const bzMeta = $("bzStageMeta");
+      if (bzMeta) bzMeta.textContent = `${state.timing.durationMs}ms · delay ${state.timing.delayMs}ms · ${itersRaw} iter · ${suffix} · ${formatBezierCss(state.bezier)}`;
+      const spMeta = $("spStageMeta");
+      if (spMeta) {
+        const sdur = springModel ? Math.round(springModel.sim.settleMs) : 0;
+        const fallbackNote = !supportsLinearEasing() ? " · linear() unsupported → cubic-bezier fallback preview" : "";
+        spMeta.textContent = `${sdur}ms (settle) · delay ${state.timing.delayMs}ms · ${itersRaw} iter · ${suffix}${fallbackNote}`;
+      }
+      const kfMeta = $("kfStageMeta");
+      if (kfMeta) {
+        const sourceLabel = state.easingSource === "spring"
+          ? (supportsLinearEasing() ? "spring linear()" : "spring cubic-bezier fallback")
+          : "cubic-bezier";
+        kfMeta.textContent = `${state.timing.durationMs}ms · delay ${state.timing.delayMs}ms · ${itersRaw} iter · ${suffix} · easing: ${sourceLabel}`;
+      }
+    }
+
+    function syncControls(skipEl = null) {
+      PREVIEW_KEYS.forEach((p) => {
+        const setVal = (id, val) => {
+          const el = $(id);
+          if (el && el !== skipEl && el.value !== String(val)) el.value = String(val);
+        };
+        setVal(`${p}Duration`, p === "sp" ? (springModel ? Math.round(springModel.sim.settleMs) : 0) : state.timing.durationMs);
+        setVal(`${p}Delay`, state.timing.delayMs);
+        setVal(`${p}Iterations`, state.timing.iterations);
+        setVal(`${p}Direction`, state.timing.direction);
+        setVal(`${p}Fill`, state.timing.fillMode);
+        const loopBtn = $(`${p}LoopBtn`);
+        if (loopBtn) {
+          loopBtn.setAttribute("aria-pressed", state.timing.loop ? "true" : "false");
+          loopBtn.classList.toggle("is-on", state.timing.loop);
+        }
+        const controls = $(`${p}Controls`);
+        if (controls) {
+          controls.querySelectorAll("[data-speed]").forEach((btn) => {
+            btn.setAttribute("aria-pressed", Number(btn.dataset.speed) === state.timing.speed ? "true" : "false");
+          });
+        }
+      });
+      renderStageMeta();
+    }
+
+    function validateTimingInput(field, raw) {
+      const lim = TIMING_LIMITS[field];
+      const label = field === "durationMs" ? "Duration" : "Delay";
+      const text = String(raw ?? "").trim();
+      if (text === "") return { valid: false, value: null, message: `${label} needs a number.` };
+      const n = Number(text);
+      if (!Number.isFinite(n)) return { valid: false, value: null, message: `${label} must be a number.` };
+      if (n < lim.min || n > lim.max) {
+        return { valid: false, value: null, message: `${label} must stay between ${lim.min} and ${lim.max} ms.` };
+      }
+      return { valid: true, value: Math.round(n), message: "" };
+    }
+
+    function repairTimingInput(field, el) {
+      const res = validateTimingInput(field, el.value);
+      if (res.valid) return;
+      clearInvalid(el);
+      el.value = String(state.timing[field]);
+      shell.showToast(`${field === "durationMs" ? "Duration" : "Delay"} reset to ${state.timing[field]} ms`, "warn");
+    }
+
+    function afterTimingChange(immediate = false, skipEl = null) {
+      syncControls(skipEl);
+      updateSpringCssOut();
+      renderKeyframeDerived();
+      saveState();
+      pushHistory(immediate);
+      if (immediate) replayActiveNow();
+      else replayActiveDebounced();
+    }
+
+    function setSpeed(speed) {
+      if (!TIMING_LIMITS.speeds.includes(speed)) return;
+      state.timing.speed = speed;
+      syncControls();
+      for (const key of PREVIEW_KEYS) {
+        if (anims[key]) {
+          try { anims[key].playbackRate = speed; } catch { /* rate unsupported */ }
+        }
+      }
+      if (ghostAnims.bz) {
+        try { ghostAnims.bz.playbackRate = speed; } catch { /* rate unsupported */ }
+      }
+      renderKeyframeDerived();
+      saveState();
+      pushHistory(true);
+    }
+
+    function resetPreviewTiming(p) {
+      state.timing = { ...DEFAULT_TIMING };
+      PREVIEW_KEYS.forEach((k) => {
+        const controls = $(`${k}Controls`);
+        if (controls) controls.querySelectorAll(".ms-input-invalid").forEach((el) => clearInvalid(el));
+      });
+      syncControls();
+      updateSpringCssOut();
+      renderKeyframeDerived();
+      saveState();
+      pushHistory(true);
+      playPreview(p, { toggle: false });
+      shell.showToast("Preview timing controls reset", "info");
+    }
+
+    function bindPreviewControls() {
+      PREVIEW_KEYS.forEach((p) => {
+        $(`${p}Controls`).innerHTML = previewControlsHtml(p);
+        $(`${p}PlayBtn`).addEventListener("click", () => playPreview(p, { toggle: true }));
+        $(`${p}ReplayBtn`).addEventListener("click", () => playPreview(p, { toggle: false }));
+        $(`${p}LoopBtn`).addEventListener("click", () => {
+          state.timing.loop = !state.timing.loop;
+          syncControls();
+          saveState();
+          pushHistory(true);
+          if (state.timing.loop && p === activePreviewKey()) playPreview(p, { toggle: false });
+        });
+        $(`${p}ResetBtn`).addEventListener("click", () => resetPreviewTiming(p));
+
+        if (p !== "sp") {
+          const durEl = $(`${p}Duration`);
+          durEl.addEventListener("input", () => {
+            const res = validateTimingInput("durationMs", durEl.value);
+            if (!res.valid) {
+              markInvalid(durEl, res.message);
+              return;
+            }
+            clearInvalid(durEl);
+            state.timing.durationMs = res.value;
+            afterTimingChange(false, durEl);
+          });
+          durEl.addEventListener("blur", () => repairTimingInput("durationMs", durEl));
+        }
+
+        const delayEl = $(`${p}Delay`);
+        delayEl.addEventListener("input", () => {
+          const res = validateTimingInput("delayMs", delayEl.value);
+          if (!res.valid) {
+            markInvalid(delayEl, res.message);
+            return;
+          }
+          clearInvalid(delayEl);
+          state.timing.delayMs = res.value;
+          afterTimingChange(false, delayEl);
+        });
+        delayEl.addEventListener("blur", () => repairTimingInput("delayMs", delayEl));
+
+        $(`${p}Iterations`).addEventListener("change", (e) => {
+          state.timing.iterations = e.target.value;
+          afterTimingChange(true);
+        });
+        $(`${p}Direction`).addEventListener("change", (e) => {
+          state.timing.direction = e.target.value;
+          afterTimingChange(true);
+        });
+        $(`${p}Fill`).addEventListener("change", (e) => {
+          state.timing.fillMode = e.target.value;
+          afterTimingChange(true);
+        });
+        $(`${p}Controls`).querySelectorAll("[data-speed]").forEach((btn) => {
+          btn.addEventListener("click", () => setSpeed(Number(btn.dataset.speed)));
+        });
+      });
+    }
+
+    /* ================================================================ */
+    /* Snapshot / state application / reset                             */
+    /* ================================================================ */
+
+    function syncAllInputsFromState() {
+      syncBezierInputs();
+      clearBezierError();
+      syncSpringInputs();
+      clearSpringError();
+      $("selectorInput").value = state.selector;
+      $("kfEasingSource").value = state.easingSource;
+      $("exportEasingSource").value = state.easingSource;
+      $("bzCompareChk").checked = state.compareLinear;
+      $("bzGhostRail").hidden = !state.compareLinear;
+      updateSelectorHint();
+    }
+
+    function renderAll() {
+      renderBezier();
+      renderSpring();
+      renderKeyframeList();
+      renderKeyframeDerived();
+      syncControls();
+      syncUndoUi();
+    }
+
+    function applySnapshot(snap) {
+      if (!snap) return;
+      const wasInit = initialized;
+      initialized = false;
+      PREVIEW_KEYS.forEach((k) => cancelPreview(k));
+      state = normalizeStudioState(snap, DEFAULT_STATE);
+      syncAllInputsFromState();
+      mainTabs.activateById(state.tab);
+      exportTabs.activateById(state.exportTab);
+      renderAll();
+      initialized = wasInit;
+      saveState();
+      replayActiveNow();
+    }
+
+    /* ================================================================ */
+    /* Tabs                                                             */
+    /* ================================================================ */
+
+    const PANEL_IDS = ["bezier", "spring", "keyframes", "export"];
+
+    const mainTabs = initSlidingTabs($("mainTabs"), (tabId) => {
+      if (!PANEL_IDS.includes(tabId)) return;
+      state.tab = tabId;
+      PANEL_IDS.forEach((id) => {
+        const panel = $(`panel-${id}`);
+        if (panel) panel.hidden = id !== tabId;
+      });
+      saveState();
+      renderActiveBadge();
+      if (initialized) {
+        requestAnimationFrame(() => {
+          mainTabs.refresh();
+          replayActiveNow();
+        });
+      }
+    });
+
+    const exportTabs = initSlidingTabs($("exportTabs"), (tabId) => {
+      if (!["timing", "keyframes", "tailwind", "waapi"].includes(tabId)) return;
+      state.exportTab = tabId;
+      renderExport();
+      saveState();
+    });
+
+    /* ================================================================ */
+    /* Global events                                                    */
+    /* ================================================================ */
+
+    $("undoBtn").addEventListener("click", () => applySnapshot(undoStack.undo()));
+    $("redoBtn").addEventListener("click", () => applySnapshot(undoStack.redo()));
+    $("resetBtn").addEventListener("click", () => {
+      const prev = clone(state);
+      PREVIEW_KEYS.forEach((k) => cancelPreview(k));
+      state = normalizeStudioState(null, DEFAULT_STATE);
+      syncAllInputsFromState();
+      mainTabs.activateById(state.tab);
+      exportTabs.activateById(state.exportTab);
+      renderAll();
+      saveState();
+      pushHistory(true);
+      replayActiveNow();
+      shell.showToast("Reset motion studio to defaults", "info", {
+        actionLabel: "Undo",
+        onAction: () => applySnapshot(prev),
+      });
+    });
+
+    document.addEventListener("keydown", (e) => {
+      const tag = e.target && e.target.tagName ? e.target.tagName : "";
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(tag)) return;
+      const key = String(e.key || "").toLowerCase();
+      if ((e.metaKey || e.ctrlKey) && key === "z") {
+        e.preventDefault();
+        if (e.shiftKey) applySnapshot(undoStack.redo());
+        else applySnapshot(undoStack.undo());
+      } else if ((e.metaKey || e.ctrlKey) && key === "y") {
+        e.preventDefault();
+        applySnapshot(undoStack.redo());
+      }
+    });
+
+    let resizeTimer = null;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        mainTabs.refresh();
+        exportTabs.refresh();
+        PREVIEW_KEYS.forEach((key) => {
+          if (previewStates[key] === "idle" || previewStates[key] === "finished") {
+            cancelPreview(key);
+            setPreviewState(key, "idle");
+          }
+        });
+      }, 160);
+    });
+
+    /* ================================================================ */
+    /* Boot                                                             */
+    /* ================================================================ */
+
+    buildBezierPresets();
+    buildSpringPresets();
+    bindPreviewControls();
+    bindBezierEditor();
+    bindSpringEditor();
+    bindKeyframeEditor();
+    bindExport();
+
+    syncAllInputsFromState();
+    PANEL_IDS.forEach((id) => {
+      const panel = $(`panel-${id}`);
+      if (panel) panel.hidden = id !== state.tab;
+    });
+    mainTabs.activateById(state.tab);
+    exportTabs.activateById(state.exportTab);
+    renderAll();
+    initialized = true;
+    syncUndoUi();
+
+    const refreshIndicators = () => {
+      try {
+        mainTabs.refresh();
+        exportTabs.refresh();
+      } catch {
+        /* indicators refresh on next resize */
+      }
+    };
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(refreshIndicators);
+    requestAnimationFrame(() => {
+      refreshIndicators();
+      if (activePreviewKey()) {
+        setTimeout(() => {
+          if (activePreviewKey()) replayActiveNow();
+        }, 360);
+      }
+    });
+  </script>
+</body>
+</html>

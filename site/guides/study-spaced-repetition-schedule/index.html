@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Build a Study System with Spaced Repetition and a Weekly Timetable — ForgeDesk Guides</title>
+  <meta name="description" content="Combine active recall flashcards, a spaced-repetition schedule and a realistic weekly timetable to remember more in less study time." />
+  <link rel="canonical" href="https://forgedesk-7pd.pages.dev/guides/study-spaced-repetition-schedule/" />
+  <meta property="og:title" content="Build a Study System with Spaced Repetition and a Weekly Timetable — ForgeDesk" />
+  <meta property="og:description" content="Combine active recall flashcards, a spaced-repetition schedule and a realistic weekly timetable to remember more in less study time." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://forgedesk-7pd.pages.dev/guides/study-spaced-repetition-schedule/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Build a Study System with Spaced Repetition and a Weekly Timetable", "description": "Combine active recall flashcards, a spaced-repetition schedule and a realistic weekly timetable to remember more in less study time.", "author": {"@type": "Organization", "name": "ForgeDesk"}, "publisher": {"@type": "Organization", "name": "ForgeDesk"}, "mainEntityOfPage": "https://forgedesk-7pd.pages.dev/guides/study-spaced-repetition-schedule/"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How many flashcards should I review per day?", "acceptedAnswer": {"@type": "Answer", "text": "Aim for a consistent 15–40 minutes of reviews rather than a fixed card count. If reviews consistently overrun your block, lower the number of new cards you add per day."}}, {"@type": "Question", "name": "What is a cloze deletion?", "acceptedAnswer": {"@type": "Answer", "text": "A cloze card hides part of a sentence, for example {{c1::the mitochondrion}} in a biology statement. The front shows the sentence with a blank and the back reveals the hidden answer. Multiple cloze numbers on one note generate separate cards."}}, {"@type": "Question", "name": "Are my flashcards uploaded anywhere?", "acceptedAnswer": {"@type": "Answer", "text": "No. Decks, review history and scheduling data stay in your browser's local storage. CSV and JSON backups let you move decks between devices."}}]}]}
+  </script>
+</head>
+<body>
+  <div id="fd-header-slot"></div>
+  <main class="fd-container" style="max-width:860px;padding:32px 20px 64px">
+    <article class="fd-enter">
+      <div class="fd-row fd-small fd-muted" style="margin-bottom:14px"><a href="/">Tools</a><span>/</span><a href="/guides/">Guides</a><span>/</span><span>Build a Study System with Spaced Repetition and a Weekly Timetable</span></div>
+      <span class="fd-badge fd-badge-accent">ForgeDesk Field Guide</span>
+      <h1 style="font-size:clamp(28px,4.2vw,40px);letter-spacing:-0.035em;line-height:1.12;margin:12px 0 12px">Build a Study System with Spaced Repetition and a Weekly Timetable</h1>
+      <p class="fd-muted" style="font-size:16px;line-height:1.65;margin:0 0 24px">Rereading notes feels productive and is one of the weakest ways to remember. Active recall — trying to retrieve an answer before seeing it — plus spacing that retrieval over days is far more efficient. The trick is making both fit into a week you can actually sustain.</p>
+      <div class="fd-panel fd-panel-pad fd-mt-16" style="margin-bottom:24px">
+        <strong style="font-size:14px">In this guide</strong>
+        <ul style="margin:8px 0 0;padding-left:18px;color:var(--text-secondary);line-height:1.9;font-size:13.5px">
+          <li><a href="#s1">Start with questions, not summaries</a></li>
+<li><a href="#s2">Let spacing do the heavy lifting</a></li>
+<li><a href="#s3">Keep daily sessions small and consistent</a></li>
+<li><a href="#s4">Put review blocks on a weekly timetable</a></li>
+<li><a href="#s5">Write, compress, then test</a></li>
+<li><a href="#s6">Review your system every week</a></li>
+        </ul>
+      </div>
+      <div class="fd-prose" style="max-width:none">
+        <h2 id="s1">Start with questions, not summaries</h2>
+<p>Turn each fact or definition into a prompt with one clear answer. Cloze cards — a sentence with a key term hidden, such as 'The powerhouse of the cell is {{c1::the mitochondrion}}' — are fast to write and test recall in context. The <a href='/tools/flashcard-studio/'>Flashcard &amp; Spaced-Repetition Studio</a> supports cloze syntax, multiple cloze indices per note, CSV import and printable PDF cards for offline review.</p>
+<h2 id="s2">Let spacing do the heavy lifting</h2>
+<p>Each time you review a card and recall it, schedule the next review further away. An SM-2-inspired scheduler starts new cards at short intervals and multiplies the interval by an ease factor when you grade a card Good or Easy. Grade Honestly: Again means you see it again today, Hard shortens the next interval, and Easy stretches it. A card you keep failing gets a lower ease factor so it comes back more often.</p>
+<h2 id="s3">Keep daily sessions small and consistent</h2>
+<p>Twenty to forty minutes of focused review beats a four-hour cramming session once a week. Set a daily new-card limit so review debt does not pile up. Clear due reviews first, then add new cards. If reviews take longer than your study block, lower the new-card limit rather than skipping reviews.</p>
+<h2 id="s4">Put review blocks on a weekly timetable</h2>
+<p>A timetable is not just for classes. Block 25–50 minute focus sessions and place flashcard review at the start of each block, when attention is fresh. Use the <a href='/tools/study-timetable/'>Study &amp; Focus Timetable Studio</a> to paint your week, run a Pomodoro timer and export the schedule to your calendar as .ics. Keep one buffer block empty for catch-up; life will use it.</p>
+<h2 id="s5">Write, compress, then test</h2>
+<p>Use the <a href='/tools/markdown-studio/'>Markdown Resume &amp; Document Studio</a> to write concise study notes with tables and headings, then convert key points into cards. Notes are for reference; cards are for retrieval. Do not copy whole paragraphs onto cards — split them into one fact per card.</p>
+<h2 id="s6">Review your system every week</h2>
+<p>Once a week, check your streak, due count, lapse count and forecast for the next seven days. If a deck has many lapses, the cards may be too large or unclear; rewrite them. If your forecast is crowded, lower the new-card limit. Measure the system, not just hours studied.</p>
+      </div>
+      <section class="fd-panel fd-panel-pad fd-mt-24">
+        <h2 style="margin:0 0 10px;font-size:18px;letter-spacing:-0.02em">Quick checklist</h2>
+        <ul style="margin:0;padding-left:18px;color:var(--text-secondary);line-height:1.9;font-size:13.5px">
+          <li>One fact per card, written as a clear question or cloze</li>
+<li>Daily new-card limit set low enough to finish reviews</li>
+<li>Review block placed on the weekly timetable</li>
+<li>Buffer block kept free for catch-up</li>
+<li>Weekly review of due cards, lapses and forecast</li>
+<li>Printable cards or offline export for screen-free review</li>
+        </ul>
+      </section>
+      <section class="fd-mt-24">
+        <h2 style="font-size:20px;letter-spacing:-0.025em;margin:0 0 12px">Frequently asked questions</h2>
+        <div class="fd-faq">
+          <details><summary>How many flashcards should I review per day?</summary><div><p>Aim for a consistent 15–40 minutes of reviews rather than a fixed card count. If reviews consistently overrun your block, lower the number of new cards you add per day.</p></div></details>
+<details><summary>What is a cloze deletion?</summary><div><p>A cloze card hides part of a sentence, for example {{c1::the mitochondrion}} in a biology statement. The front shows the sentence with a blank and the back reveals the hidden answer. Multiple cloze numbers on one note generate separate cards.</p></div></details>
+<details><summary>Are my flashcards uploaded anywhere?</summary><div><p>No. Decks, review history and scheduling data stay in your browser's local storage. CSV and JSON backups let you move decks between devices.</p></div></details>
+        </div>
+      </section>
+      <section class="fd-container fd-reveal" style="padding:32px 0 0">
+        <div class="fd-pro-banner">
+          <div>
+            <span class="fd-badge fd-badge-accent" style="margin-bottom:8px">Free Browser Workbenches</span>
+            <h3>Apply this guide with zero-login ForgeDesk tools.</h3>
+            <p>Every calculator, formatter and export runs locally in your browser. No uploads, no account required.</p>
+          </div>
+          <div class="fd-row">
+            <a class="fd-btn fd-btn-primary" href="/">Explore All Tools</a>
+            <a class="fd-btn" href="/pricing/">Pro Kits</a>
+          </div>
+        </div>
+      </section>
+    </article>
+  </main>
+  <div id="fd-footer-slot"></div>
+  <script type="module">import { initShell } from "/assets/shell.js"; initShell();</script>
+</body>
+</html>

@@ -365,7 +365,7 @@ export function openCommandPalette() {
     <div class="fd-cmd-dialog">
       <div class="fd-cmd-input-row">
         ${icon("search", "fd-muted")}
-        <input type="text" class="fd-cmd-input" id="fdCmdInput" placeholder="Search 12 tools, formats, or actions…" autocomplete="off" />
+        <input type="text" class="fd-cmd-input" id="fdCmdInput" placeholder="Search ${TOOLS.length} tools, formats, or actions…" autocomplete="off" />
         <kbd class="fd-kbd">Esc</kbd>
       </div>
       <div class="fd-cmd-list" id="fdCmdList" role="listbox"></div>
@@ -390,7 +390,7 @@ export function openCommandPalette() {
     const actions = [
       { id: "act-theme", group: "Quick Actions", icon: getResolvedTheme() === "dark" ? "sun" : "moon", title: `Switch to ${getResolvedTheme() === "dark" ? "Light" : "Dark"} Theme`, desc: "Toggle workspace theme immediately", run: () => toggleTheme() },
       { id: "act-copy-url", group: "Quick Actions", icon: "link", title: "Copy Current Page Link", desc: location.href, run: () => copyText(location.href, "Page link copied") },
-      { id: "act-home", group: "Pages", icon: "layers", title: "All Tools Hub", desc: "Browse & filter all 12 browser utilities", run: () => (location.href = "/") },
+      { id: "act-home", group: "Pages", icon: "layers", title: "All Tools Hub", desc: `Browse & filter all ${TOOLS.length} browser utilities`, run: () => (location.href = "/") },
       { id: "act-pricing", group: "Pages", icon: "sparkles", title: "Pricing & Pro Kits", desc: "Free browser suite vs one-time offline bundles", run: () => (location.href = "/pricing/") },
       { id: "act-refunds", group: "Pages", icon: "shield", title: "Refund Policy", desc: "14-day fair refund guarantee for digital kits", run: () => (location.href = "/refunds/") },
       { id: "act-contact", group: "Pages", icon: "mail", title: "Contact & Support", desc: "Report bugs or request a new utility", run: () => (location.href = "/contact/") },
@@ -411,7 +411,7 @@ export function openCommandPalette() {
       if (pinned.length) groups.push({ label: "Favorites", items: pinned });
       const rec = recents.map((s) => toolItems.find((t) => t.slug === s)).filter(Boolean);
       if (rec.length) groups.push({ label: "Recent", items: rec });
-      groups.push({ label: "All Tools (12)", items: toolItems });
+      groups.push({ label: `All Tools (${TOOLS.length})`, items: toolItems });
       groups.push({ label: "Actions & Pages", items: actions });
     } else {
       const scoredTools = toolItems
@@ -526,7 +526,7 @@ function openMobileDrawer(currentSlug) {
         <span class="fd-brand"><span class="fd-brand-mark">${icon("logo", "fd-icon-sm")}</span>ForgeDesk</span>
         <button type="button" class="fd-icon-btn" data-drawer-close aria-label="Close menu">${icon("x")}</button>
       </div>
-      <a class="fd-drawer-link" href="/">${icon("layers")} All 12 Tools</a>
+      <a class="fd-drawer-link" href="/">${icon("layers")} All ${TOOLS.length} Tools</a>
       <a class="fd-drawer-link" href="/pricing/">${icon("sparkles")} Pricing &amp; Pro Kits</a>
       <a class="fd-drawer-link" href="/about/">${icon("info")} About</a>
       <a class="fd-drawer-link" href="/privacy/">${icon("shield")} Privacy Policy</a>
@@ -616,11 +616,12 @@ function buildFooter() {
         </div>
         <div>
           <h4>Developer &amp; Design</h4>
-          <ul>${[...dev.slice(0, 2), ...des.slice(0, 2)].map((t) => `<li><a href="/tools/${t.slug}/">${escapeHtml(t.title)}</a></li>`).join("")}<li><a href="/">Browse all 12 →</a></li></ul>
+          <ul>${[...dev.slice(0, 2), ...des.slice(0, 2)].map((t) => `<li><a href="/tools/${t.slug}/">${escapeHtml(t.title)}</a></li>`).join("")}<li><a href="/">Browse all ${TOOLS.length} tools &rarr;</a></li></ul>
         </div>
         <div>
           <h4>Company &amp; Legal</h4>
           <ul>
+            <li><a href="/guides/">Guides &amp; Playbooks</a></li>
             <li><a href="/pricing/">Pricing &amp; Pro Kits</a></li>
             <li><a href="/about/">About ForgeDesk</a></li>
             <li><a href="/privacy/">Privacy Policy</a></li>

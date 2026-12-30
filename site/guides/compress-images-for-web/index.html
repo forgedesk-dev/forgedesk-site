@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>How to Compress Images for the Web Without Losing Quality — ForgeDesk Guides</title>
+  <meta name="description" content="Learn how resizing, format choice, quality and target file size work together so your photos and thumbnails load fast and still look sharp." />
+  <link rel="canonical" href="https://forgedesk-7pd.pages.dev/guides/compress-images-for-web/" />
+  <meta property="og:title" content="How to Compress Images for the Web Without Losing Quality — ForgeDesk" />
+  <meta property="og:description" content="Learn how resizing, format choice, quality and target file size work together so your photos and thumbnails load fast and still look sharp." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://forgedesk-7pd.pages.dev/guides/compress-images-for-web/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "How to Compress Images for the Web Without Losing Quality", "description": "Learn how resizing, format choice, quality and target file size work together so your photos and thumbnails load fast and still look sharp.", "author": {"@type": "Organization", "name": "ForgeDesk"}, "publisher": {"@type": "Organization", "name": "ForgeDesk"}, "mainEntityOfPage": "https://forgedesk-7pd.pages.dev/guides/compress-images-for-web/"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does compressing an image upload it to a server?", "acceptedAnswer": {"@type": "Answer", "text": "No. The ForgeDesk compressor runs entirely in your browser using Canvas. Your files never leave your device, and exported ZIPs are built locally."}}, {"@type": "Question", "name": "What quality should I use for WebP?", "acceptedAnswer": {"@type": "Answer", "text": "For most web photos, 75–82 is visually indistinguishable from the original at normal viewing sizes. Use 85–90 for detailed product shots and 60–70 only when a strict file-size limit requires it."}}, {"@type": "Question", "name": "Why is my PNG still large after compression?", "acceptedAnswer": {"@type": "Answer", "text": "PNG is lossless, so quality sliders do not shrink it much. Convert photographs to WebP or JPEG, or reduce dimensions. Keep PNG for screenshots, logos and graphics with flat color."}}]}]}
+  </script>
+</head>
+<body>
+  <div id="fd-header-slot"></div>
+  <main class="fd-container" style="max-width:860px;padding:32px 20px 64px">
+    <article class="fd-enter">
+      <div class="fd-row fd-small fd-muted" style="margin-bottom:14px"><a href="/">Tools</a><span>/</span><a href="/guides/">Guides</a><span>/</span><span>How to Compress Images for the Web Without Losing Quality</span></div>
+      <span class="fd-badge fd-badge-accent">ForgeDesk Field Guide</span>
+      <h1 style="font-size:clamp(28px,4.2vw,40px);letter-spacing:-0.035em;line-height:1.12;margin:12px 0 12px">How to Compress Images for the Web Without Losing Quality</h1>
+      <p class="fd-muted" style="font-size:16px;line-height:1.65;margin:0 0 24px">A 4 MB phone photo does not become a better hero image on a 1,200-pixel website. It just makes the page slower. Image compression is really three decisions: the right dimensions, the right format and the right quality setting. Here is how to make them deliberately.</p>
+      <div class="fd-panel fd-panel-pad fd-mt-16" style="margin-bottom:24px">
+        <strong style="font-size:14px">In this guide</strong>
+        <ul style="margin:8px 0 0;padding-left:18px;color:var(--text-secondary);line-height:1.9;font-size:13.5px">
+          <li><a href="#s1">Start with dimensions, not the quality slider</a></li>
+<li><a href="#s2">Choose the format for the job</a></li>
+<li><a href="#s3">Use target-size mode instead of guessing quality</a></li>
+<li><a href="#s4">Strip metadata unless you need it</a></li>
+<li><a href="#s5">Check the safe zone before you export</a></li>
+<li><a href="#s6">Batch, name and archive</a></li>
+        </ul>
+      </div>
+      <div class="fd-prose" style="max-width:none">
+        <h2 id="s1">Start with dimensions, not the quality slider</h2>
+<p>The biggest file-size win is usually resizing. A 4032 × 3024 camera photo is more than ten times wider than most content columns need. Decide the largest size the image will actually render at, then export at 1× for standard screens and 2× only for logos, UI or images that need retina sharpness. The <a href='/tools/image-compressor/'>Image Compressor &amp; Converter Studio</a> keeps the aspect ratio locked while resizing by width or height.</p>
+<h2 id="s2">Choose the format for the job</h2>
+<p>WebP is the best default for most web photos: it compresses well and supports transparency. JPEG remains useful where compatibility is paramount. PNG is the right choice for flat graphics, screenshots and images with sharp text, but it is a poor fit for photographs because it is lossless. Converting a photo from PNG to WebP or JPEG often cuts 70–90% of the bytes with no visible difference.</p>
+<h2 id="s3">Use target-size mode instead of guessing quality</h2>
+<p>Quality 80 on one image can produce 90 KB or 900 KB depending on detail and dimensions. If a platform enforces a limit (for example, a 200 KB upload cap or a 100 KB email header), work backwards from the cap. Target-size compression searches quality levels for the best result under your limit. If the limit still cannot be met, reduce dimensions slightly before dropping quality below roughly 60.</p>
+<h2 id="s4">Strip metadata unless you need it</h2>
+<p>Camera photos often carry EXIF metadata including GPS coordinates, camera model and orientation. Canvas-based browser compression re-encodes pixels, which naturally drops most metadata. Keep the original file if you need EXIF for photography archives; use the compressed copy for the web. The tool respects EXIF orientation before resizing so portrait photos do not come out sideways.</p>
+<h2 id="s5">Check the safe zone before you export</h2>
+<p>For YouTube thumbnails, Shorts, Reels, TikTok and social cards, the right file size is worthless if the headline is covered by a duration badge or cropped on mobile. Preview the composition across platforms in the <a href='/tools/safe-zone-preview/'>Safe-Zone &amp; Crop Studio</a> first, then export the exact crop. Use the compressor for final delivery and batch packaging.</p>
+<h2 id="s6">Batch, name and archive</h2>
+<p>Name files descriptively with the dimensions and format when useful, such as team-retreat-1600.webp. Process a batch at once and download a single ZIP instead of saving files one by one. Keep originals in an archive folder and publish only the compressed derivatives.</p>
+      </div>
+      <section class="fd-panel fd-panel-pad fd-mt-24">
+        <h2 style="margin:0 0 10px;font-size:18px;letter-spacing:-0.02em">Quick checklist</h2>
+        <ul style="margin:0;padding-left:18px;color:var(--text-secondary);line-height:1.9;font-size:13.5px">
+          <li>Image resized to the largest rendered width (plus 2× only where needed)</li>
+<li>WebP for photos, JPEG for broad compatibility, PNG for flat graphics</li>
+<li>Quality tested visually at 100% zoom</li>
+<li>Target file size met without crushing detail</li>
+<li>EXIF orientation checked on portrait photos</li>
+<li>Safe zones verified for social or video platforms</li>
+        </ul>
+      </section>
+      <section class="fd-mt-24">
+        <h2 style="font-size:20px;letter-spacing:-0.025em;margin:0 0 12px">Frequently asked questions</h2>
+        <div class="fd-faq">
+          <details><summary>Does compressing an image upload it to a server?</summary><div><p>No. The ForgeDesk compressor runs entirely in your browser using Canvas. Your files never leave your device, and exported ZIPs are built locally.</p></div></details>
+<details><summary>What quality should I use for WebP?</summary><div><p>For most web photos, 75–82 is visually indistinguishable from the original at normal viewing sizes. Use 85–90 for detailed product shots and 60–70 only when a strict file-size limit requires it.</p></div></details>
+<details><summary>Why is my PNG still large after compression?</summary><div><p>PNG is lossless, so quality sliders do not shrink it much. Convert photographs to WebP or JPEG, or reduce dimensions. Keep PNG for screenshots, logos and graphics with flat color.</p></div></details>
+        </div>
+      </section>
+      <section class="fd-container fd-reveal" style="padding:32px 0 0">
+        <div class="fd-pro-banner">
+          <div>
+            <span class="fd-badge fd-badge-accent" style="margin-bottom:8px">Free Browser Workbenches</span>
+            <h3>Apply this guide with zero-login ForgeDesk tools.</h3>
+            <p>Every calculator, formatter and export runs locally in your browser. No uploads, no account required.</p>
+          </div>
+          <div class="fd-row">
+            <a class="fd-btn fd-btn-primary" href="/">Explore All Tools</a>
+            <a class="fd-btn" href="/pricing/">Pro Kits</a>
+          </div>
+        </div>
+      </section>
+    </article>
+  </main>
+  <div id="fd-footer-slot"></div>
+  <script type="module">import { initShell } from "/assets/shell.js"; initShell();</script>
+</body>
+</html>

@@ -1,0 +1,1743 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QR Code Studio — Offline QR Generator, SVG, PNG &amp; PDF | ForgeDesk</title>
+  <meta name="description" content="Generate genuinely scannable QR codes offline for URLs, Wi-Fi, vCard contacts, email, SMS, locations and calendar events. Customize ECC, colors, shapes and logos, then export vector SVG, crisp PNG or print-ready PDF — 100% in your browser." />
+  <link rel="canonical" href="https://forgedesk-7pd.pages.dev/tools/qr-studio/" />
+  <meta property="og:title" content="QR Code Studio — Offline QR Generator, SVG, PNG &amp; PDF | ForgeDesk" />
+  <meta property="og:description" content="ISO/IEC 18004 QR encoder built from scratch: URL, Wi-Fi, vCard, email, SMS, geo and event payloads with live preview, logo knockout, vector SVG, high-res PNG and print-ready PDF." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://forgedesk-7pd.pages.dev/tools/qr-studio/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <style>
+    .qr-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .qr-workbench { align-items: start; }
+    .qr-sticky { position: sticky; top: calc(var(--header-h) + 14px); }
+    @media (max-width: 980px) {
+      .qr-sticky { position: static; }
+      /* Mobile ergonomics: show the live preview and exports first, then content and design. */
+      .qr-workbench { display: flex; flex-direction: column; gap: 16px; }
+      .qr-workbench > .fd-stack:first-child { order: 2; width: 100%; min-width: 0; }
+      .qr-workbench > aside.qr-sticky { order: 1; width: 100%; min-width: 0; }
+    }
+    .qr-panel-head { padding: 10px 12px; gap: 10px; }
+    .qr-panel-head .fd-tabs { min-width: 0; }
+    .qr-help { margin: 6px 0 0; font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+    .qr-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 560px) { .qr-form-grid { grid-template-columns: minmax(0, 1fr); } }
+    .qr-span-2 { grid-column: 1 / -1; }
+    .qr-payload-box { border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-subtle); overflow: hidden; }
+    .qr-payload-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px 8px 12px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+    .qr-payload-pre { margin: 0; padding: 10px 12px; background: var(--surface-code); font-family: var(--font-mono); font-size: 12px; line-height: 1.6; white-space: pre-wrap; word-break: break-all; max-height: 150px; min-height: 44px; overflow: auto; color: var(--text); }
+    .qr-payload-pre.is-empty { color: var(--text-muted); font-family: var(--font-sans); font-size: 12.5px; }
+    .qr-seg { display: inline-flex; padding: 3px; gap: 2px; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 10px; flex-wrap: wrap; max-width: 100%; }
+    .qr-seg-btn { border: 0; background: transparent; color: var(--text-muted); font: inherit; font-size: 12.5px; font-weight: 600; padding: 6px 13px; border-radius: 7px; cursor: pointer; transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease; white-space: nowrap; }
+    .qr-seg-btn:hover { color: var(--text); }
+    .qr-seg-btn[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 1px var(--border), var(--shadow-xs); }
+    .qr-ecc-btn { min-width: 44px; font-family: var(--font-mono); }
+    .qr-divider { height: 1px; background: var(--border); margin: 16px 0; border: 0; }
+    .qr-section-label { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin: 0 0 10px; }
+    .qr-color-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 480px) { .qr-color-row { grid-template-columns: minmax(0, 1fr); } }
+    .qr-color-field { display: flex; align-items: center; gap: 8px; }
+    .qr-color-field .fd-color { flex-shrink: 0; }
+    .qr-color-field .fd-input { min-width: 0; font-family: var(--font-mono); font-size: 12.5px; text-transform: lowercase; }
+    .qr-swatch-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .qr-swatch { width: 24px; height: 24px; border-radius: 7px; border: 1px solid var(--border-strong); cursor: pointer; padding: 0; box-shadow: var(--shadow-xs); transition: transform 0.12s var(--ease-spring); position: relative; overflow: hidden; background: #ffffff; }
+    .qr-swatch:hover { transform: scale(1.1); }
+    .qr-swatch span { position: absolute; inset: 0; }
+    .qr-swatch span:last-child { clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+    .qr-stage-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .qr-stage { position: relative; border: 1px solid var(--border); border-radius: var(--r-md); background-color: var(--surface-subtle); background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px); background-size: 16px 16px; padding: 18px; display: grid; place-items: center; min-height: 280px; }
+    .qr-stage-inner { width: 100%; max-width: 340px; aspect-ratio: 1 / 1; border-radius: 10px; overflow: hidden; box-shadow: var(--shadow-sm); background: #ffffff; }
+    .qr-stage-inner svg { display: block; width: 100%; height: 100%; }
+    .qr-stage-inner.is-transparent {
+      background-color: #ffffff;
+      background-image: linear-gradient(45deg, #e5e7eb 25%, transparent 25%), linear-gradient(-45deg, #e5e7eb 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #e5e7eb 75%), linear-gradient(-45deg, transparent 75%, #e5e7eb 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+    .qr-empty { position: absolute; inset: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 18px; background: var(--surface); border: 1px dashed var(--border-strong); border-radius: 10px; color: var(--text-muted); font-size: 12.5px; line-height: 1.5; }
+    .qr-empty-icon { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--surface-subtle); border: 1px solid var(--border); color: var(--text-muted); margin-bottom: 2px; }
+    .qr-empty strong { color: var(--text); font-size: 13.5px; }
+    .qr-preview-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+    .qr-cap { margin-top: 14px; }
+    .qr-cap-track { height: 6px; border-radius: 999px; background: var(--surface-subtle); border: 1px solid var(--border); overflow: hidden; margin: 6px 0; }
+    .qr-cap-fill { height: 100%; width: 0%; background: var(--success); border-radius: 999px; transition: width 0.24s var(--ease-out), background 0.2s ease; }
+    .qr-cap-fill.is-warn { background: var(--warning); }
+    .qr-cap-fill.is-danger { background: var(--danger); }
+    .qr-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+    .qr-stat { padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-subtle); min-width: 0; }
+    .qr-stat-label { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+    .qr-stat-val { margin-top: 1px; font-family: var(--font-mono); font-size: 13px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .qr-export-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+    .qr-export-grid .fd-btn { width: 100%; min-width: 0; padding: 0 8px; }
+    .qr-export-grid .qr-span-2 { grid-column: 1 / -1; }
+    .qr-logo-drop { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1.5px dashed var(--border-strong); border-radius: var(--r-sm); background: var(--surface-subtle); cursor: pointer; transition: border-color 0.14s ease, background 0.14s ease; text-align: left; width: 100%; color: var(--text); font: inherit; }
+    .qr-logo-drop:hover, .qr-logo-drop.is-dragover { border-color: var(--accent); background: var(--accent-soft); }
+    .qr-logo-drop-icon { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; background: var(--surface); border: 1px solid var(--border); color: var(--accent); flex-shrink: 0; }
+    .qr-logo-meta { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-subtle); }
+    .qr-logo-thumb { width: 38px; height: 38px; border-radius: 8px; object-fit: contain; background: #ffffff; border: 1px solid var(--border); flex-shrink: 0; }
+    .qr-history-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-subtle); }
+    .qr-history-info { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+    .qr-history-payload { color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .qr-slider-row { display: flex; align-items: center; gap: 10px; }
+    .qr-slider-row .fd-range { flex: 1; min-width: 0; }
+    .qr-slider-val { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+    .qr-min-w-88 { min-width: 88px; }
+    @media (max-width: 640px) {
+      .qr-panel-head { padding: 10px; }
+      .qr-stage { padding: 14px; min-height: 240px; }
+      .qr-toolbar { width: 100%; }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "ForgeDesk QR Code Studio",
+        "applicationCategory": "DesignApplication",
+        "operatingSystem": "Web Browser",
+        "description": "Offline QR code generator with a local ISO/IEC 18004 encoder (versions 1-40, ECC L/M/Q/H) for URL, Wi-Fi, vCard, email, SMS, geo and calendar event payloads, with vector SVG, crisp PNG and print-ready PDF export.",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "url": "https://forgedesk-7pd.pages.dev/tools/qr-studio/"
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Are QR codes generated by QR Code Studio really scannable?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Every code is produced by a local ISO/IEC 18004 encoder written from scratch in JavaScript: UTF-8 byte mode, Reed-Solomon error correction at L/M/Q/H, all eight data masks evaluated with the standard penalty rules, and the best mask selected automatically. Nothing is uploaded and no external service is called."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which QR versions and error-correction levels are supported?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Versions 1 through 40 (21x21 up to 177x177 modules) with ECC L, M, Q and H. The smallest version that fits your payload is selected automatically, up to 2,953 bytes at ECC L."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I place a logo in the center of my QR code?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Upload a PNG, JPEG or WebP image up to 512 KB. QR Code Studio draws a white rounded knockout pad behind it and warns if the logo exceeds 20 percent of the code width or if ECC L is selected. ECC Q or H is recommended whenever a logo is present."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is the exported PDF really vector and print-ready?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. The PDF is assembled byte-by-byte in your browser as a single A4 page with the QR modules drawn as vector paths (squares, rounded rectangles or circles), a caption, and an optional embedded logo - no screenshots, no server, and no raster blur."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What happens to my Wi-Fi password or contact data?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Nothing leaves your device. Payloads, history snapshots and images stay in browser memory and localStorage, and Wi-Fi passwords are only placed into the QR payload you choose to export. Review the payload preview before sharing."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div id="fd-header-slot"></div>
+
+  <main class="fd-container fd-wb-main">
+    <section class="fd-tool-hero fd-enter">
+      <div class="fd-tool-hero-top">
+        <div>
+          <div class="fd-tool-title-row">
+            <span class="fd-tool-icon-tile" id="heroIcon"></span>
+            <h1>Offline QR Code Studio — URL, Wi-Fi, vCard &amp; Print</h1>
+          </div>
+          <p class="fd-tool-sub">A real ISO/IEC 18004 encoder built from scratch in your browser. Turn links, Wi-Fi credentials, contacts, email, SMS, coordinates and calendar events into scannable codes — then export vector SVG, pixel-crisp PNG or a print-ready A4 PDF. Nothing leaves this tab.</p>
+          <div class="fd-tool-meta-bar">
+            <span class="fd-badge fd-badge-success"><span class="fd-pulse-dot"></span> 100% Offline · Zero Uploads</span>
+            <span class="fd-badge">ISO/IEC 18004 · Versions 1–40</span>
+            <span class="fd-badge fd-badge-accent">SVG · PNG · Vector PDF</span>
+            <span class="fd-small fd-muted"><kbd class="fd-kbd">⌘</kbd>+<kbd class="fd-kbd">Z</kbd> Undo</span>
+            <span class="fd-small fd-muted"><kbd class="fd-kbd">⌘</kbd>+<kbd class="fd-kbd">S</kbd> SVG</span>
+            <span class="fd-small fd-muted"><kbd class="fd-kbd">⌘</kbd>+<kbd class="fd-kbd">K</kbd> Jump</span>
+          </div>
+        </div>
+        <div class="qr-toolbar">
+          <button type="button" class="fd-btn fd-btn-sm" id="btnUndo" disabled aria-label="Undo change"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="btnRedo" disabled aria-label="Redo change"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="btnReset">Reset</button>
+          <button type="button" class="fd-btn fd-btn-sm" id="btnCopyPayloadTop">Copy Payload</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="fd-split qr-workbench fd-enter fd-enter-d1">
+      <!-- LEFT: CONTENT + DESIGN -->
+      <div class="fd-stack">
+        <section class="fd-panel" aria-labelledby="contentHeading">
+          <div class="fd-panel-header qr-panel-head">
+            <span class="fd-panel-title" id="contentHeading">Content</span>
+            <div class="fd-tabs" role="tablist" aria-label="QR content type" id="contentTabs">
+              <button type="button" class="fd-tab is-active" role="tab" id="tab-url" data-tab="url" aria-selected="true" aria-controls="panel-url" tabindex="0">URL</button>
+              <button type="button" class="fd-tab" role="tab" id="tab-wifi" data-tab="wifi" aria-selected="false" aria-controls="panel-wifi" tabindex="-1">Wi-Fi</button>
+              <button type="button" class="fd-tab" role="tab" id="tab-vcard" data-tab="vcard" aria-selected="false" aria-controls="panel-vcard" tabindex="-1">vCard</button>
+              <button type="button" class="fd-tab" role="tab" id="tab-email" data-tab="email" aria-selected="false" aria-controls="panel-email" tabindex="-1">Email</button>
+              <button type="button" class="fd-tab" role="tab" id="tab-sms" data-tab="sms" aria-selected="false" aria-controls="panel-sms" tabindex="-1">SMS</button>
+              <button type="button" class="fd-tab" role="tab" id="tab-geo" data-tab="geo" aria-selected="false" aria-controls="panel-geo" tabindex="-1">Geo</button>
+              <button type="button" class="fd-tab" role="tab" id="tab-event" data-tab="event" aria-selected="false" aria-controls="panel-event" tabindex="-1">Event</button>
+              <button type="button" class="fd-tab" role="tab" id="tab-text" data-tab="text" aria-selected="false" aria-controls="panel-text" tabindex="-1">Text</button>
+            </div>
+          </div>
+          <div class="fd-panel-pad">
+            <div id="contentPanels">
+              <!-- URL -->
+              <div class="qr-tabpanel" id="panel-url" role="tabpanel" aria-labelledby="tab-url" data-type="url">
+                <div class="fd-stack">
+                  <div>
+                    <label class="fd-label" for="urlValue">Destination URL</label>
+                    <input id="urlValue" data-field="url" type="url" class="fd-input mono" inputmode="url" spellcheck="false" autocomplete="off" placeholder="https://example.com/launch" />
+                    <p class="qr-help">Opens in the phone's browser. International domains are converted to punycode automatically.</p>
+                  </div>
+                  <label class="fd-check" for="urlAutoHttps"><input type="checkbox" id="urlAutoHttps" data-field="autoHttps" checked /> Auto-prepend <code>https://</code> when no scheme is typed</label>
+                </div>
+              </div>
+
+              <!-- Wi-Fi -->
+              <div class="qr-tabpanel" id="panel-wifi" role="tabpanel" aria-labelledby="tab-wifi" data-type="wifi" hidden>
+                <div class="fd-stack">
+                  <div class="qr-form-grid">
+                    <div>
+                      <label class="fd-label" for="wifiSsid">Network name (SSID)</label>
+                      <input id="wifiSsid" data-field="ssid" type="text" class="fd-input" autocomplete="off" spellcheck="false" placeholder="Studio-Guest" />
+                    </div>
+                    <div>
+                      <label class="fd-label" for="wifiSecurity">Security</label>
+                      <select id="wifiSecurity" data-field="security" class="fd-select">
+                        <option value="WPA">WPA / WPA2 / WPA3</option>
+                        <option value="WEP">WEP (legacy)</option>
+                        <option value="nopass">Open — no password</option>
+                      </select>
+                    </div>
+                    <div class="qr-span-2">
+                      <label class="fd-label" for="wifiPassword">Password</label>
+                      <div class="fd-row" style="gap:8px;flex-wrap:nowrap">
+                        <input id="wifiPassword" data-field="password" type="password" class="fd-input mono" autocomplete="new-password" spellcheck="false" placeholder="Network password" style="flex:1;min-width:0" />
+                        <button type="button" class="fd-btn fd-btn-sm" id="btnToggleWifiPwd" aria-pressed="false" aria-label="Show Wi-Fi password">Show</button>
+                      </div>
+                    </div>
+                  </div>
+                  <label class="fd-check" for="wifiHidden"><input type="checkbox" id="wifiHidden" data-field="hidden" /> Hidden network (SSID not broadcast)</label>
+                  <p class="qr-help">Payload format <code>WIFI:T:WPA;S:ssid;P:password;;</code> — backslashes, semicolons, commas, colons and quotes are escaped automatically. Passwords stay on this device.</p>
+                </div>
+              </div>
+
+              <!-- vCard -->
+              <div class="qr-tabpanel" id="panel-vcard" role="tabpanel" aria-labelledby="tab-vcard" data-type="vcard" hidden>
+                <div class="fd-stack">
+                  <div class="qr-form-grid">
+                    <div>
+                      <label class="fd-label" for="vcFirst">First name</label>
+                      <input id="vcFirst" data-field="firstName" type="text" class="fd-input" autocomplete="off" placeholder="Asha" />
+                    </div>
+                    <div>
+                      <label class="fd-label" for="vcLast">Last name</label>
+                      <input id="vcLast" data-field="lastName" type="text" class="fd-input" autocomplete="off" placeholder="Rao" />
+                    </div>
+                    <div>
+                      <label class="fd-label" for="vcOrg">Organization</label>
+                      <input id="vcOrg" data-field="org" type="text" class="fd-input" autocomplete="off" placeholder="Studio name" />
+                    </div>
+                    <div>
+                      <label class="fd-label" for="vcTitle">Job title</label>
+                      <input id="vcTitle" data-field="title" type="text" class="fd-input" autocomplete="off" placeholder="Product Designer" />
+                    </div>
+                    <div>
+                      <label class="fd-label" for="vcPhone">Phone</label>
+                      <input id="vcPhone" data-field="phone" type="tel" class="fd-input mono" autocomplete="off" placeholder="+91 98765 43210" />
+                    </div>
+                    <div>
+                      <label class="fd-label" for="vcEmail">Email</label>
+                      <input id="vcEmail" data-field="email" type="email" class="fd-input mono" autocomplete="off" placeholder="name@example.com" />
+                    </div>
+                    <div class="qr-span-2">
+                      <label class="fd-label" for="vcWebsite">Website</label>
+                      <input id="vcWebsite" data-field="website" type="text" class="fd-input mono" autocomplete="off" spellcheck="false" placeholder="https://example.com" />
+                    </div>
+                    <div class="qr-span-2">
+                      <label class="fd-label" for="vcAddress">Street address</label>
+                      <input id="vcAddress" data-field="address" type="text" class="fd-input" autocomplete="off" placeholder="12 MG Road" />
+                    </div>
+                    <div>
+                      <label class="fd-label" for="vcCity">City</label>
+                      <input id="vcCity" data-field="city" type="text" class="fd-input" autocomplete="off" placeholder="Bengaluru" />
+                    </div>
+                    <div>
+                      <label class="fd-label" for="vcState">State / Region</label>
+                      <input id="vcState" data-field="state" type="text" class="fd-input" autocomplete="off" placeholder="Karnataka" />
+                    </div>
+                    <div>
+                      <label class="fd-label" for="vcZip">Postal code</label>
+                      <input id="vcZip" data-field="zip" type="text" class="fd-input mono" autocomplete="off" placeholder="560001" />
+                    </div>
+                    <div>
+                      <label class="fd-label" for="vcCountry">Country</label>
+                      <input id="vcCountry" data-field="country" type="text" class="fd-input" autocomplete="off" placeholder="India" />
+                    </div>
+                    <div class="qr-span-2">
+                      <label class="fd-label" for="vcNote">Note</label>
+                      <textarea id="vcNote" data-field="note" class="fd-textarea" rows="2" placeholder="Short note saved with the contact"></textarea>
+                    </div>
+                  </div>
+                  <p class="qr-help">Outputs vCard 3.0 with CRLF line endings and 75-octet line folding. Semicolons, commas, backslashes and newlines are escaped.</p>
+                </div>
+              </div>
+
+              <!-- Email -->
+              <div class="qr-tabpanel" id="panel-email" role="tabpanel" aria-labelledby="tab-email" data-type="email" hidden>
+                <div class="fd-stack">
+                  <div>
+                    <label class="fd-label" for="emailTo">Recipient email</label>
+                    <input id="emailTo" data-field="to" type="email" class="fd-input mono" autocomplete="off" placeholder="hello@example.com" />
+                  </div>
+                  <div>
+                    <label class="fd-label" for="emailSubject">Subject <span class="fd-muted" style="font-weight:400">(optional)</span></label>
+                    <input id="emailSubject" data-field="subject" type="text" class="fd-input" autocomplete="off" placeholder="Project inquiry" />
+                  </div>
+                  <div>
+                    <label class="fd-label" for="emailBody">Body <span class="fd-muted" style="font-weight:400">(optional)</span></label>
+                    <textarea id="emailBody" data-field="body" class="fd-textarea" rows="3" placeholder="Pre-filled message body"></textarea>
+                  </div>
+                  <p class="qr-help">Builds a <code>mailto:</code> link with URL-encoded subject and body. Scanning opens the default mail app with every field pre-filled.</p>
+                </div>
+              </div>
+
+              <!-- SMS -->
+              <div class="qr-tabpanel" id="panel-sms" role="tabpanel" aria-labelledby="tab-sms" data-type="sms" hidden>
+                <div class="fd-stack">
+                  <div>
+                    <label class="fd-label" for="smsPhone">Phone number</label>
+                    <input id="smsPhone" data-field="phone" type="tel" class="fd-input mono" autocomplete="off" placeholder="+91 98765 43210" />
+                    <p class="qr-help">Spaces, dashes, dots and parentheses are stripped; a leading <code>+</code> and 3–15 digits are kept.</p>
+                  </div>
+                  <div>
+                    <label class="fd-label" for="smsMessage">Pre-filled message <span class="fd-muted" style="font-weight:400">(optional)</span></label>
+                    <textarea id="smsMessage" data-field="message" class="fd-textarea" rows="3" placeholder="Hi! Please send me the quote."></textarea>
+                  </div>
+                  <p class="qr-help">Outputs <code>SMSTO:number:message</code>, supported by iOS Camera, Android scanners and most QR apps. Line breaks are flattened to spaces.</p>
+                </div>
+              </div>
+
+              <!-- Geo -->
+              <div class="qr-tabpanel" id="panel-geo" role="tabpanel" aria-labelledby="tab-geo" data-type="geo" hidden>
+                <div class="fd-stack">
+                  <div class="qr-form-grid">
+                    <div>
+                      <label class="fd-label" for="geoLat">Latitude</label>
+                      <input id="geoLat" data-field="lat" type="text" inputmode="decimal" class="fd-input mono" autocomplete="off" placeholder="28.6139" />
+                    </div>
+                    <div>
+                      <label class="fd-label" for="geoLng">Longitude</label>
+                      <input id="geoLng" data-field="lng" type="text" inputmode="decimal" class="fd-input mono" autocomplete="off" placeholder="77.2090" />
+                    </div>
+                    <div class="qr-span-2">
+                      <label class="fd-label" for="geoLabel">Place label <span class="fd-muted" style="font-weight:400">(optional)</span></label>
+                      <input id="geoLabel" data-field="label" type="text" class="fd-input" autocomplete="off" placeholder="Connaught Place, New Delhi" />
+                    </div>
+                  </div>
+                  <p class="qr-help">Outputs a <code>geo:</code> URI that opens the default maps app. Latitude range −90…90, longitude range −180…180. Parentheses are removed from the label.</p>
+                </div>
+              </div>
+
+              <!-- Event -->
+              <div class="qr-tabpanel" id="panel-event" role="tabpanel" aria-labelledby="tab-event" data-type="event" hidden>
+                <div class="fd-stack">
+                  <div class="qr-form-grid">
+                    <div class="qr-span-2">
+                      <label class="fd-label" for="eventTitle">Event title</label>
+                      <input id="eventTitle" data-field="title" type="text" class="fd-input" autocomplete="off" placeholder="Design Review" />
+                    </div>
+                    <div class="qr-span-2">
+                      <label class="fd-label" for="eventLocation">Location <span class="fd-muted" style="font-weight:400">(optional)</span></label>
+                      <input id="eventLocation" data-field="location" type="text" class="fd-input" autocomplete="off" placeholder="Studio A, Bengaluru" />
+                    </div>
+                    <div>
+                      <label class="fd-label" for="eventStart">Starts (local time)</label>
+                      <input id="eventStart" data-field="start" type="datetime-local" class="fd-input mono" />
+                    </div>
+                    <div>
+                      <label class="fd-label" for="eventEnd">Ends (local time)</label>
+                      <input id="eventEnd" data-field="end" type="datetime-local" class="fd-input mono" />
+                    </div>
+                    <div class="qr-span-2">
+                      <label class="fd-label" for="eventDesc">Description <span class="fd-muted" style="font-weight:400">(optional)</span></label>
+                      <textarea id="eventDesc" data-field="description" class="fd-textarea" rows="2" placeholder="Agenda or dial-in details"></textarea>
+                    </div>
+                  </div>
+                  <p class="qr-help">Builds a <code>VEVENT</code> block with UTC <code>DTSTART</code> and <code>DTEND</code> (…Z). Your device timezone is converted automatically; the end must be later than the start.</p>
+                </div>
+              </div>
+
+              <!-- Text -->
+              <div class="qr-tabpanel" id="panel-text" role="tabpanel" aria-labelledby="tab-text" data-type="text" hidden>
+                <div class="fd-stack">
+                  <div>
+                    <label class="fd-label" for="textValue">Plain text</label>
+                    <textarea id="textValue" data-field="text" class="fd-textarea mono" rows="5" placeholder="Any text, coupon code, serial number or note…"></textarea>
+                    <p class="qr-help">Encoded verbatim as UTF-8 bytes — line breaks, emoji and non-Latin scripts are preserved.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="qr-payload-box fd-mt-16">
+              <div class="qr-payload-head">
+                <span class="fd-panel-title" style="font-size:12.5px">Encoded Payload</span>
+                <div class="fd-row" style="gap:6px">
+                  <span class="fd-badge tabular" id="payloadCount">0 chars · 0 bytes</span>
+                  <button type="button" class="fd-btn fd-btn-sm" id="btnCopyPayload">Copy</button>
+                </div>
+              </div>
+              <pre id="payloadPreview" class="qr-payload-pre is-empty" aria-label="Encoded QR payload preview">Payload preview appears here…</pre>
+            </div>
+            <div id="payloadStatus" class="fd-status fd-mt-8" role="status" aria-live="polite"></div>
+          </div>
+        </section>
+
+        <section class="fd-panel" aria-labelledby="designHeading">
+          <div class="fd-panel-header">
+            <span class="fd-panel-title" id="designHeading">Design</span>
+            <span class="fd-badge">Quiet zone · Colors · Shape · Logo</span>
+          </div>
+          <div class="fd-panel-pad">
+            <div class="fd-row-between" style="align-items:flex-end;margin-bottom:8px">
+              <div>
+                <span class="qr-section-label" style="display:block;margin-bottom:2px">Error correction</span>
+                <div class="qr-seg" role="group" aria-label="Error correction level" id="eccGroup">
+                  <button type="button" class="qr-seg-btn qr-ecc-btn" data-ecc="L" aria-pressed="false" title="Low — about 7% recovery">L</button>
+                  <button type="button" class="qr-seg-btn qr-ecc-btn" data-ecc="M" aria-pressed="true" title="Medium — about 15% recovery">M</button>
+                  <button type="button" class="qr-seg-btn qr-ecc-btn" data-ecc="Q" aria-pressed="false" title="Quartile — about 25% recovery">Q</button>
+                  <button type="button" class="qr-seg-btn qr-ecc-btn" data-ecc="H" aria-pressed="false" title="High — about 30% recovery">H</button>
+                </div>
+              </div>
+              <span class="fd-small fd-muted" id="eccHint" style="text-align:right;max-width:300px">~15% recovery — balanced default for screens and print.</span>
+            </div>
+            <div id="eccWarn" class="fd-status warn fd-mt-8" role="status" hidden></div>
+
+            <hr class="qr-divider" />
+
+            <div class="qr-form-grid">
+              <div>
+                <label class="fd-label" for="quietRange">Quiet zone <span class="fd-small fd-muted tabular" id="quietVal">4 modules</span></label>
+                <input type="range" id="quietRange" class="fd-range" min="2" max="8" step="1" value="4" />
+                <p class="qr-help">White border around the code. 4 modules is the ISO recommendation.</p>
+              </div>
+              <div>
+                <span class="fd-label">Module shape</span>
+                <div class="qr-seg" role="group" aria-label="Module shape" id="shapeGroup">
+                  <button type="button" class="qr-seg-btn" data-shape="square" aria-pressed="true">Square</button>
+                  <button type="button" class="qr-seg-btn" data-shape="rounded" aria-pressed="false">Rounded</button>
+                  <button type="button" class="qr-seg-btn" data-shape="dots" aria-pressed="false">Dots</button>
+                </div>
+                <p class="qr-help">Square scans most reliably at small print sizes.</p>
+              </div>
+            </div>
+
+            <hr class="qr-divider" />
+
+            <span class="qr-section-label" style="display:block">Colors</span>
+            <div class="qr-color-row">
+              <div>
+                <label class="fd-label" for="fgColor">Foreground</label>
+                <div class="qr-color-field">
+                  <input type="color" id="fgColor" class="fd-color" value="#000000" aria-label="Foreground color picker" />
+                  <input type="text" id="fgHex" class="fd-input" value="#000000" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Foreground hex color" />
+                </div>
+              </div>
+              <div>
+                <label class="fd-label" for="bgColor">Background</label>
+                <div class="qr-color-field">
+                  <input type="color" id="bgColor" class="fd-color" value="#ffffff" aria-label="Background color picker" />
+                  <input type="text" id="bgHex" class="fd-input" value="#ffffff" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Background hex color" />
+                </div>
+              </div>
+            </div>
+            <div class="fd-row-between fd-mt-12" style="gap:10px">
+              <div class="qr-swatch-row" role="group" aria-label="Color presets" id="paletteRow">
+                <button type="button" class="qr-swatch" data-fg="#000000" data-bg="#ffffff" title="Classic black on white" aria-label="Classic black on white palette"><span style="background:#000000"></span><span style="background:#ffffff"></span></button>
+                <button type="button" class="qr-swatch" data-fg="#0f172a" data-bg="#ffffff" title="Ink slate on white" aria-label="Ink slate on white palette"><span style="background:#0f172a"></span><span style="background:#ffffff"></span></button>
+                <button type="button" class="qr-swatch" data-fg="#1d4ed8" data-bg="#ffffff" title="Cobalt on white" aria-label="Cobalt on white palette"><span style="background:#1d4ed8"></span><span style="background:#ffffff"></span></button>
+                <button type="button" class="qr-swatch" data-fg="#14532d" data-bg="#ffffff" title="Forest on white" aria-label="Forest on white palette"><span style="background:#14532d"></span><span style="background:#ffffff"></span></button>
+                <button type="button" class="qr-swatch" data-fg="#3b2416" data-bg="#fdf6ec" title="Espresso on cream" aria-label="Espresso on cream palette"><span style="background:#3b2416"></span><span style="background:#fdf6ec"></span></button>
+                <button type="button" class="qr-swatch" data-fg="#ffffff" data-bg="#0b1220" title="Inverted white on midnight (test before sharing)" aria-label="Inverted white on midnight palette"><span style="background:#ffffff"></span><span style="background:#0b1220"></span></button>
+              </div>
+              <div class="fd-row" style="gap:8px">
+                <button type="button" class="fd-btn fd-btn-sm" id="btnSwapColors">Swap colors</button>
+              </div>
+            </div>
+            <div class="fd-row fd-mt-12" style="justify-content:space-between">
+              <label class="fd-check" for="chkTransparent"><input type="checkbox" id="chkTransparent" /> Transparent background</label>
+              <span class="fd-badge tabular" id="contrastBadge">Contrast 21.00:1</span>
+            </div>
+            <p class="qr-help" id="contrastNote">Strong contrast — dark modules on a light background scan best.</p>
+
+            <hr class="qr-divider" />
+
+            <span class="qr-section-label" style="display:block">Center logo <span class="fd-muted" style="font-weight:500;text-transform:none;letter-spacing:0">(optional)</span></span>
+            <div id="logoDrop" class="qr-logo-drop" role="button" tabindex="0" aria-label="Upload center logo image, PNG, JPEG or WebP, up to 512 KB">
+              <span class="qr-logo-drop-icon" id="logoDropIcon"></span>
+              <span style="min-width:0">
+                <span style="display:block;font-size:13px;font-weight:600;color:var(--text)">Upload a center logo</span>
+                <span style="display:block;font-size:12px;color:var(--text-muted)">Drop a PNG, JPEG or WebP here, or click to browse · max 512 KB</span>
+              </span>
+              <input type="file" id="logoFile" class="fd-sr-only" accept="image/png,image/jpeg,image/webp" aria-label="Center logo image file" />
+            </div>
+            <div id="logoMeta" class="qr-logo-meta" hidden>
+              <img id="logoThumb" class="qr-logo-thumb" alt="" width="38" height="38" />
+              <div style="min-width:0;flex:1">
+                <div id="logoName" style="font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+                <div id="logoDims" class="fd-small fd-muted mono"></div>
+              </div>
+              <button type="button" class="fd-btn fd-btn-sm fd-btn-ghost" id="btnRemoveLogo">Remove</button>
+            </div>
+            <div class="qr-slider-row fd-mt-12">
+              <label class="fd-label" for="logoScaleRange" style="margin:0;flex-shrink:0">Logo size</label>
+              <input type="range" id="logoScaleRange" class="fd-range" min="10" max="25" step="1" value="18" />
+              <span class="qr-slider-val" id="logoScaleVal">18% of code width</span>
+            </div>
+            <div id="logoWarn" class="fd-status fd-mt-8" role="status" hidden></div>
+
+            <hr class="qr-divider" />
+
+            <div>
+              <label class="fd-label" for="pdfCaption">Print caption <span class="fd-small fd-muted" style="font-weight:400">used in the PDF header</span></label>
+              <input id="pdfCaption" type="text" class="fd-input" maxlength="60" value="Scan me" autocomplete="off" placeholder="Scan me" />
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT: LIVE PREVIEW + EXPORTS + HISTORY -->
+      <aside class="fd-stack qr-sticky" aria-label="Live preview, export and history">
+        <section class="fd-panel" aria-labelledby="previewHeading">
+          <div class="fd-panel-header">
+            <span class="fd-panel-title" id="previewHeading">Live Preview</span>
+            <span class="fd-badge">ISO/IEC 18004</span>
+          </div>
+          <div class="fd-panel-pad">
+            <div class="qr-stage-top">
+              <span class="fd-badge fd-badge-success"><span class="fd-pulse-dot"></span> Live</span>
+              <span class="fd-small mono fd-muted tabular" id="stageDims">— × — grid</span>
+            </div>
+            <div class="qr-stage" id="qrStage">
+              <div class="qr-stage-inner" id="qrPreview" aria-live="polite"></div>
+              <div class="qr-empty" id="qrEmpty" hidden>
+                <span class="qr-empty-icon" id="qrEmptyIcon"></span>
+                <strong id="qrEmptyTitle">Nothing to preview yet</strong>
+                <span id="qrEmptyMsg">Enter content to generate a QR code.</span>
+              </div>
+            </div>
+
+            <div class="qr-preview-meta">
+              <span class="fd-badge fd-badge-accent" id="badgeVersion">Version —</span>
+              <span class="fd-badge" id="badgeEcc">ECC —</span>
+              <span class="fd-badge" id="badgeMask">Mask —</span>
+            </div>
+
+            <div class="qr-cap">
+              <div class="fd-row-between">
+                <span class="fd-label" style="margin:0">Capacity</span>
+                <span class="fd-small mono tabular" id="capLabel">— / — bytes</span>
+              </div>
+              <div class="qr-cap-track" id="capBar" role="progressbar" aria-label="QR payload capacity used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div class="qr-cap-fill" id="capFill"></div>
+              </div>
+              <div class="fd-small fd-muted" id="capDetail">Enter content to see version and capacity.</div>
+            </div>
+
+            <div class="qr-stats" aria-label="QR code statistics">
+              <div class="qr-stat"><div class="qr-stat-label">Version</div><div class="qr-stat-val" id="statVersion">—</div></div>
+              <div class="qr-stat"><div class="qr-stat-label">ECC</div><div class="qr-stat-val" id="statEcc">—</div></div>
+              <div class="qr-stat"><div class="qr-stat-label">Matrix</div><div class="qr-stat-val" id="statMatrix">—</div></div>
+              <div class="qr-stat"><div class="qr-stat-label">Mask</div><div class="qr-stat-val" id="statMask">—</div></div>
+              <div class="qr-stat"><div class="qr-stat-label">Codewords</div><div class="qr-stat-val" id="statCodewords">—</div></div>
+              <div class="qr-stat"><div class="qr-stat-label">Bytes used</div><div class="qr-stat-val" id="statBytes">—</div></div>
+            </div>
+
+            <hr class="qr-divider" style="margin:14px 0" />
+
+            <div class="fd-row-between" style="gap:8px">
+              <label class="fd-label" for="pngSize" style="margin:0">PNG / SVG export size</label>
+              <select id="pngSize" class="fd-select fd-select-sm qr-min-w-88" style="width:auto" aria-label="PNG and SVG export resolution">
+                <option value="256">256 px</option>
+                <option value="512">512 px</option>
+                <option value="1024" selected>1024 px</option>
+                <option value="2048">2048 px</option>
+              </select>
+            </div>
+
+            <div class="qr-export-grid">
+              <button type="button" class="fd-btn fd-btn-accent qr-span-2" id="btnSvg" disabled>Download SVG</button>
+              <button type="button" class="fd-btn" id="btnPng" disabled>Download PNG</button>
+              <button type="button" class="fd-btn" id="btnPdf" disabled>Download PDF</button>
+              <button type="button" class="fd-btn" id="btnCopy" disabled>Copy Payload</button>
+              <button type="button" class="fd-btn" id="btnTxt" disabled>Download .txt</button>
+              <button type="button" class="fd-btn qr-span-2 fd-btn-ghost" id="btnSaveHistory" disabled>Save to History</button>
+            </div>
+            <p class="qr-help" style="margin-top:10px">PDF is a single A4 vector poster with your caption and an embedded logo when present. SVG keeps a viewBox that includes the quiet zone.</p>
+          </div>
+        </section>
+
+        <section class="fd-panel" aria-labelledby="historyHeading">
+          <div class="fd-panel-header">
+            <span class="fd-panel-title" id="historyHeading">Recent Codes</span>
+            <div class="fd-row" style="gap:6px">
+              <span class="fd-badge tabular" id="historyCount">0</span>
+              <button type="button" class="fd-btn fd-btn-sm fd-btn-ghost" id="btnClearHistory" disabled>Clear</button>
+            </div>
+          </div>
+          <div class="fd-panel-pad">
+            <div id="historyEmpty" class="fd-small fd-muted">No saved codes yet. Export a file or press “Save to History” to pin a design here — stored only in this browser.</div>
+            <div id="historyList" class="fd-stack"></div>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <section class="fd-pro-banner fd-mt-24">
+      <div>
+        <h3>QR Code Studio is free forever in your browser</h3>
+        <p>Every encode, preview and export runs locally with no account and no watermark. If you also want printable offline templates for client work, our optional one-time Pro Kits bundle spreadsheets, PDF packs and CLI sheets — no subscription.</p>
+      </div>
+      <a class="fd-btn fd-btn-primary" href="/pricing/">View Pricing &amp; Pro Kits</a>
+    </section>
+
+    <section class="fd-container" style="padding-top:32px">
+      <div id="fd-related-slot"></div>
+    </section>
+
+    <section class="fd-mt-24" aria-labelledby="faqHeading">
+      <h2 id="faqHeading" style="font-size:17px;letter-spacing:-0.02em;margin:0 0 12px">Frequently Asked Questions</h2>
+      <div class="fd-faq">
+        <details>
+          <summary><span>Are QR codes generated by QR Code Studio really scannable?</span><span class="fd-chevron-slot"></span></summary>
+          <div>Yes. Every code is produced by a local ISO/IEC 18004 encoder written from scratch in JavaScript: UTF-8 byte mode, Reed-Solomon error correction at L/M/Q/H, all eight data masks evaluated with the standard penalty rules, and the best mask selected automatically. Nothing is uploaded and no external service is called.</div>
+        </details>
+        <details>
+          <summary><span>Which QR versions and error-correction levels are supported?</span><span class="fd-chevron-slot"></span></summary>
+          <div>Versions 1 through 40 (21×21 up to 177×177 modules) with ECC L, M, Q and H. The smallest version that fits your payload is selected automatically, up to 2,953 bytes at ECC L. Oversized payloads show the exact byte overage and keep exports disabled until shortened.</div>
+        </details>
+        <details>
+          <summary><span>Can I place a logo in the center of my QR code?</span><span class="fd-chevron-slot"></span></summary>
+          <div>Yes. Upload a PNG, JPEG or WebP image up to 512 KB. QR Code Studio draws a white rounded knockout pad behind it and warns if the logo exceeds 20% of the code width or if ECC L is selected. ECC Q or H is recommended whenever a logo is present — both in the SVG/PNG exports and in the vector PDF.</div>
+        </details>
+        <details>
+          <summary><span>Is the exported PDF really vector and print-ready?</span><span class="fd-chevron-slot"></span></summary>
+          <div>Yes. The PDF is assembled byte-by-byte in your browser as a single A4 page with the QR modules drawn as vector paths (squares, rounded rectangles or circles), a caption, and an optional embedded logo — no screenshots, no server, and no raster blur. The exported SVG is equally crisp at any scale because it stores module geometry in a viewBox that includes the quiet zone.</div>
+        </details>
+        <details>
+          <summary><span>What happens to my Wi-Fi password or contact data?</span><span class="fd-chevron-slot"></span></summary>
+          <div>Nothing leaves your device. Payloads, history snapshots and images stay in browser memory and <code>localStorage</code>; Wi-Fi passwords are only placed into the QR payload you choose to export. Review the encoded payload preview before sharing or printing, and remember that anyone who scans the code can read it.</div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <div id="fd-footer-slot"></div>
+
+  <script type="module">
+    import { initShell, createUndoStack, initSlidingTabs, bindDropzone } from "/assets/shell.js";
+    import { icon } from "/assets/icons.js";
+    import {
+      CONTENT_TYPES,
+      ECC_INFO,
+      ECC_LEVELS,
+      LOGO_SAFE_PCT,
+      buildPayload,
+      encodeQR,
+      buildQrSvg,
+      buildQrPdf,
+      buildPngRenderPlan,
+      normalizeDesign,
+      normalizeHexColor,
+      normalizeLogo,
+      evaluateQrContrast,
+      getCapacityInfo,
+      buildExportFilename,
+      loadHistory,
+      saveHistory,
+      addHistoryEntry,
+      clearHistory,
+    } from "./tool.js";
+
+    const shell = initShell({ toolSlug: "qr-studio" });
+    const $ = (id) => document.getElementById(id);
+    const clone = (v) => JSON.parse(JSON.stringify(v));
+    const pad2 = (n) => String(n).padStart(2, "0");
+
+    document.getElementById("heroIcon").innerHTML = icon("qr", "fd-icon-lg");
+    $("btnUndo").innerHTML = `${icon("undo", "fd-icon-sm")} Undo`;
+    $("btnRedo").innerHTML = `${icon("redo", "fd-icon-sm")} Redo`;
+    $("btnCopyPayloadTop").innerHTML = `${icon("copy", "fd-icon-sm")} Copy Payload`;
+    $("btnCopyPayload").innerHTML = `${icon("copy", "fd-icon-sm")} Copy`;
+    $("btnSvg").innerHTML = `${icon("download", "fd-icon-sm")} Download SVG`;
+    $("btnPng").innerHTML = `${icon("image", "fd-icon-sm")} Download PNG`;
+    $("btnPdf").innerHTML = `${icon("printer", "fd-icon-sm")} Download PDF`;
+    $("btnCopy").innerHTML = `${icon("copy", "fd-icon-sm")} Copy Payload`;
+    $("btnTxt").innerHTML = `${icon("fileText", "fd-icon-sm")} Download .txt`;
+    $("btnSaveHistory").innerHTML = `${icon("clock", "fd-icon-sm")} Save to History`;
+    $("logoDropIcon").innerHTML = icon("upload", "fd-icon-lg");
+    $("qrEmptyIcon").innerHTML = icon("qr", "fd-icon-lg");
+    document.querySelectorAll(".fd-chevron-slot").forEach((el) => {
+      el.innerHTML = icon("chevronDown", "fd-icon-chevron");
+    });
+
+    /* ---------------- Defaults & state ---------------- */
+    function toLocalInputValue(d) {
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+    }
+
+    function defaultEventTimes() {
+      const start = new Date();
+      start.setDate(start.getDate() + 1);
+      start.setHours(10, 0, 0, 0);
+      const end = new Date(start.getTime() + 3600 * 1000);
+      return { start: toLocalInputValue(start), end: toLocalInputValue(end) };
+    }
+
+    function createDefaultFields() {
+      const ev = defaultEventTimes();
+      return {
+        url: { url: "https://forgedesk-7pd.pages.dev/", autoHttps: true },
+        text: { text: "ForgeDesk — offline tools that respect your data." },
+        wifi: { ssid: "Studio-Guest", password: "", security: "WPA", hidden: false },
+        vcard: {
+          firstName: "Asha", lastName: "Rao", org: "ForgeDesk Studio", title: "Product Designer",
+          phone: "+91 98765 43210", email: "asha@example.com", website: "https://forgedesk-7pd.pages.dev/",
+          address: "12 MG Road", city: "Bengaluru", state: "Karnataka", zip: "560001", country: "India",
+          note: "Connect on LinkedIn",
+        },
+        email: { to: "hello@forgedesk.example", subject: "Project inquiry", body: "Hi, I'd like to discuss a new project." },
+        sms: { phone: "+919876543210", message: "Hi! Please send me the quote." },
+        geo: { lat: "28.6139", lng: "77.2090", label: "Connaught Place, New Delhi" },
+        event: { title: "Design Review", location: "Studio A, Bengaluru", start: ev.start, end: ev.end, description: "Review the Q4 launch checklist." },
+      };
+    }
+
+    const DEFAULT_DESIGN = {
+      ecc: "M", quiet: 4, shape: "square", fg: "#000000", bg: "#ffffff",
+      transparent: false, logoScalePct: 18, logo: null, caption: "Scan me", size: 1024,
+    };
+
+    let state = { type: "url", fields: createDefaultFields(), design: { ...DEFAULT_DESIGN } };
+    let current = { payload: null, qr: null, design: normalizeDesign(DEFAULT_DESIGN) };
+    let exportsEnabled = false;
+    let history = loadHistory();
+
+    /* ---------------- Element references ---------------- */
+    const contentPanels = $("contentPanels");
+    const tabsEl = $("contentTabs");
+    const tabButtons = [...tabsEl.querySelectorAll(".fd-tab")];
+    const payloadPreview = $("payloadPreview");
+    const payloadCount = $("payloadCount");
+    const payloadStatus = $("payloadStatus");
+    const eccButtons = [...document.querySelectorAll(".qr-ecc-btn")];
+    const shapeButtons = [...document.querySelectorAll(".qr-shape-btn, #shapeGroup .qr-seg-btn")];
+    const eccHint = $("eccHint");
+    const eccWarn = $("eccWarn");
+    const quietRange = $("quietRange");
+    const quietVal = $("quietVal");
+    const fgColor = $("fgColor");
+    const fgHex = $("fgHex");
+    const bgColor = $("bgColor");
+    const bgHex = $("bgHex");
+    const chkTransparent = $("chkTransparent");
+    const contrastBadge = $("contrastBadge");
+    const contrastNote = $("contrastNote");
+    const logoDrop = $("logoDrop");
+    const logoFile = $("logoFile");
+    const logoMeta = $("logoMeta");
+    const logoThumb = $("logoThumb");
+    const logoName = $("logoName");
+    const logoDims = $("logoDims");
+    const logoScaleRange = $("logoScaleRange");
+    const logoScaleVal = $("logoScaleVal");
+    const logoWarn = $("logoWarn");
+    const pdfCaption = $("pdfCaption");
+    const qrPreview = $("qrPreview");
+    const qrEmpty = $("qrEmpty");
+    const qrEmptyTitle = $("qrEmptyTitle");
+    const qrEmptyMsg = $("qrEmptyMsg");
+    const stageDims = $("stageDims");
+    const badgeVersion = $("badgeVersion");
+    const badgeEcc = $("badgeEcc");
+    const badgeMask = $("badgeMask");
+    const capBar = $("capBar");
+    const capFill = $("capFill");
+    const capLabel = $("capLabel");
+    const capDetail = $("capDetail");
+    const statVersion = $("statVersion");
+    const statEcc = $("statEcc");
+    const statMatrix = $("statMatrix");
+    const statMask = $("statMask");
+    const statCodewords = $("statCodewords");
+    const statBytes = $("statBytes");
+    const pngSize = $("pngSize");
+    const btnSvg = $("btnSvg");
+    const btnPng = $("btnPng");
+    const btnPdf = $("btnPdf");
+    const btnCopy = $("btnCopy");
+    const btnTxt = $("btnTxt");
+    const btnSaveHistory = $("btnSaveHistory");
+    const btnUndo = $("btnUndo");
+    const btnRedo = $("btnRedo");
+    const historyCount = $("historyCount");
+    const historyEmpty = $("historyEmpty");
+    const historyList = $("historyList");
+    const btnClearHistory = $("btnClearHistory");
+
+    const typeLabel = (id) => (CONTENT_TYPES.find((t) => t.id === id) || { label: "Text" }).label;
+
+    /* ---------------- Undo / redo ---------------- */
+    function snapshot() {
+      const design = { ...state.design, logo: null };
+      return { type: state.type, fields: clone(state.fields), design: clone(design) };
+    }
+
+    const undoStack = createUndoStack(snapshot(), 60);
+    let undoTimer = null;
+
+    function updateUndoButtons() {
+      btnUndo.disabled = !undoStack.canUndo();
+      btnRedo.disabled = !undoStack.canRedo();
+    }
+
+    function pushUndoNow() {
+      clearTimeout(undoTimer);
+      undoStack.push(snapshot());
+      updateUndoButtons();
+    }
+
+    function scheduleUndoPush() {
+      clearTimeout(undoTimer);
+      undoTimer = setTimeout(() => {
+        undoStack.push(snapshot());
+        updateUndoButtons();
+      }, 380);
+    }
+
+    function applySnapshot(snap) {
+      if (!snap) return;
+      state.type = snap.type;
+      state.fields = clone(snap.fields);
+      state.design = { ...clone(snap.design), logo: state.design.logo };
+      syncDomFromState();
+      const activeTab = tabButtons.find((b) => b.getAttribute("aria-selected") === "true");
+      if (!activeTab || activeTab.dataset.tab !== snap.type) {
+        suppressUndoPush = true;
+        tabsController.activateById(snap.type);
+        suppressUndoPush = false;
+      } else {
+        switchPanel(snap.type, false);
+      }
+    }
+
+    function doUndo() {
+      const prev = undoStack.undo();
+      if (!prev) return;
+      applySnapshot(prev);
+      updateUndoButtons();
+    }
+
+    function doRedo() {
+      const next = undoStack.redo();
+      if (!next) return;
+      applySnapshot(next);
+      updateUndoButtons();
+    }
+
+    /* ---------------- DOM <-> state sync ---------------- */
+    function syncDomFromState() {
+      contentPanels.querySelectorAll(".qr-tabpanel").forEach((panel) => {
+        const type = panel.dataset.type;
+        const f = state.fields[type] || {};
+        panel.querySelectorAll("[data-field]").forEach((el) => {
+          const key = el.dataset.field;
+          const val = f[key];
+          if (el.type === "checkbox") el.checked = Boolean(val);
+          else el.value = val == null ? "" : String(val);
+        });
+      });
+      syncDesignDom();
+    }
+
+    function updateLogoWarnUi() {
+      const d = state.design;
+      const logo = normalizeLogo(d.logo);
+      if (!logo) {
+        logoWarn.hidden = true;
+        logoWarn.textContent = "";
+        return;
+      }
+      const pct = Number(d.logoScalePct) || 18;
+      logoWarn.hidden = false;
+      if (pct > LOGO_SAFE_PCT) {
+        logoWarn.className = "fd-status warn fd-mt-8";
+        logoWarn.innerHTML = `${icon("alert", "fd-icon-sm")}<span></span>`;
+        logoWarn.lastElementChild.textContent = `Logo covers ${pct}% of the code width — above the ${LOGO_SAFE_PCT}% safe limit. Scanning may fail on some phones.`;
+      } else {
+        logoWarn.className = "fd-status fd-mt-8";
+        logoWarn.innerHTML = `${icon("info", "fd-icon-sm")}<span></span>`;
+        logoWarn.lastElementChild.textContent = `Logo at ${pct}% of code width with a white knockout pad. ECC Q or H is recommended for logos.`;
+      }
+    }
+
+    function updateEccWarnUi() {
+      const d = state.design;
+      const ecc = ECC_LEVELS.includes(d.ecc) ? d.ecc : "M";
+      eccHint.textContent = `${ECC_INFO[ecc].recovery} — ${ECC_INFO[ecc].hint}`;
+      const logo = normalizeLogo(d.logo);
+      if (logo && (ecc === "L" || ecc === "M")) {
+        eccWarn.hidden = false;
+        const msg = ecc === "L"
+          ? "A center logo with ECC L leaves almost no recovery margin. Switch to ECC Q or H before exporting."
+          : "Center logo detected — ECC Q or H gives extra recovery margin around the knockout.";
+        eccWarn.innerHTML = `${icon("alert", "fd-icon-sm")}<span style="flex:1"></span><button type="button" class="fd-btn fd-btn-sm" id="btnFixEcc">Switch to Q</button>`;
+        eccWarn.children[1].textContent = msg;
+      } else {
+        eccWarn.hidden = true;
+        eccWarn.textContent = "";
+      }
+    }
+
+    function syncDesignDom() {
+      const d = state.design;
+      const ecc = ECC_LEVELS.includes(d.ecc) ? d.ecc : "M";
+      eccButtons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.ecc === ecc)));
+      quietRange.value = String(d.quiet);
+      quietVal.textContent = `${d.quiet} modules`;
+      shapeButtons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.shape === d.shape)));
+      fgColor.value = normalizeHexColor(d.fg, "#000000");
+      fgHex.value = normalizeHexColor(d.fg, "#000000");
+      bgColor.value = normalizeHexColor(d.bg, "#ffffff");
+      bgHex.value = normalizeHexColor(d.bg, "#ffffff");
+      chkTransparent.checked = Boolean(d.transparent);
+      bgColor.disabled = Boolean(d.transparent);
+      bgHex.disabled = Boolean(d.transparent);
+      logoScaleRange.value = String(d.logoScalePct);
+      logoScaleVal.textContent = `${d.logoScalePct}% of code width`;
+      pdfCaption.value = d.caption ?? "";
+      pngSize.value = String(d.size || 1024);
+
+      const logo = normalizeLogo(d.logo);
+      if (logo) {
+        logoMeta.hidden = false;
+        logoDrop.hidden = true;
+        logoThumb.src = logo.dataUrl;
+        logoName.textContent = logo.name || "logo";
+        logoDims.textContent = `${logo.width}×${logo.height} px · ${Math.max(1, Math.round(logo.bytes / 1024))} KB`;
+      } else {
+        logoMeta.hidden = true;
+        logoDrop.hidden = false;
+        logoThumb.removeAttribute("src");
+        logoName.textContent = "";
+        logoDims.textContent = "";
+      }
+      updateLogoWarnUi();
+      updateEccWarnUi();
+    }
+
+    /* ---------------- Status helpers ---------------- */
+    function setStatus(el, kind, message, extraClass = "") {
+      el.hidden = false;
+      el.className = `fd-status ${kind}${extraClass ? ` ${extraClass}` : ""}`;
+      el.textContent = "";
+      const ic = document.createElement("span");
+      ic.style.display = "inline-flex";
+      ic.innerHTML = icon(kind === "ok" ? "check" : "alert", "fd-icon-sm");
+      const txt = document.createElement("span");
+      txt.textContent = message;
+      el.append(ic, txt);
+    }
+
+    /* ---------------- Rendering ---------------- */
+    function updateContrastUi(contrast) {
+      contrastBadge.className = `fd-badge tabular ${contrast.level === "ok" ? "fd-badge-success" : contrast.level === "warn" ? "fd-badge-warning" : "fd-badge-danger"}`;
+      contrastBadge.textContent = `Contrast ${contrast.ratio.toFixed(2)}:1${contrast.inverted ? " · inverted" : ""}`;
+      if (contrast.warnings.length) {
+        contrastNote.textContent = contrast.warnings[0];
+      } else if (state.design.transparent) {
+        contrastNote.textContent = "Transparent background — contrast is checked against white paper or a white page.";
+      } else {
+        contrastNote.textContent = "Strong contrast — dark modules on a light background scan best.";
+      }
+    }
+
+    function setExportsEnabled(enabled) {
+      exportsEnabled = Boolean(enabled);
+      [btnSvg, btnPng, btnPdf, btnCopy, btnTxt, btnSaveHistory, $("btnCopyPayload"), $("btnCopyPayloadTop")].forEach((b) => {
+        if (b) b.disabled = !exportsEnabled;
+      });
+    }
+
+    function resetStats() {
+      statVersion.textContent = "—";
+      statEcc.textContent = "—";
+      statMatrix.textContent = "—";
+      statMask.textContent = "—";
+      statCodewords.textContent = "—";
+      statBytes.textContent = "—";
+      badgeVersion.textContent = "Version —";
+      badgeEcc.textContent = "ECC —";
+      badgeMask.textContent = "Mask —";
+      stageDims.textContent = "— × — grid";
+    }
+
+    function render() {
+      const payload = buildPayload(state.type, state.fields[state.type] || {});
+      const design = normalizeDesign({ ...state.design, size: Number(pngSize.value) || 1024 });
+      const contrast = evaluateQrContrast(design.fg, design.bg, design.transparent);
+      updateContrastUi(contrast);
+      updateLogoWarnUi();
+      updateEccWarnUi();
+
+      let qr = null;
+      if (payload.ok) qr = encodeQR(payload.payload, { ecc: design.ecc });
+      current = { payload, qr, design };
+
+      // Payload preview
+      if (payload.ok) {
+        payloadPreview.textContent = payload.payload;
+        payloadPreview.classList.remove("is-empty");
+        payloadCount.textContent = `${payload.chars.toLocaleString()} chars · ${payload.bytes.toLocaleString()} bytes`;
+      } else {
+        payloadPreview.textContent = "Payload preview appears here…";
+        payloadPreview.classList.add("is-empty");
+        payloadCount.textContent = "0 chars · 0 bytes";
+      }
+
+      // Capacity
+      const info = getCapacityInfo(payload.ok ? payload.bytes : 0, design.ecc);
+      capBar.setAttribute("aria-valuenow", String(Math.round(info.overflow ? 100 : info.percent)));
+      capFill.classList.remove("is-warn", "is-danger");
+      if (!payload.ok) {
+        capFill.style.width = "0%";
+        capLabel.textContent = "— / — bytes";
+        capDetail.textContent = "Enter content to see version and capacity.";
+      } else if (info.overflow) {
+        capFill.style.width = "100%";
+        capFill.classList.add("is-danger");
+        capLabel.textContent = `${info.bytes.toLocaleString()} / ${info.maxCapacity.toLocaleString()} bytes`;
+        capDetail.textContent = design.ecc === "L"
+          ? `Over the maximum version 40 limit by ${info.overBy.toLocaleString()} bytes. Shorten the payload to ${info.maxCapacity.toLocaleString()} bytes or fewer.`
+          : `Over the version 40 limit at ECC ${design.ecc} by ${info.overBy.toLocaleString()} bytes. Switch to ECC L (up to 2,953 bytes) or shorten the payload.`;
+      } else {
+        capFill.style.width = `${Math.max(info.bytes > 0 ? 3 : 0, info.percent).toFixed(1)}%`;
+        if (info.percent >= 90) capFill.classList.add("is-warn");
+        capLabel.textContent = `${info.bytes.toLocaleString()} / ${info.capacity.toLocaleString()} bytes`;
+        capDetail.textContent = `Fits version ${info.version} at ECC ${info.ecc}${info.nextVersion ? ` · version ${info.nextVersion} holds ${info.nextCapacity} bytes` : " · maximum version"}.`;
+      }
+
+      // Warnings + status
+      const warnings = [];
+      if (payload.ok) warnings.push(...payload.warnings);
+      warnings.push(...contrast.warnings);
+      if (design.logo && design.logoScalePct > LOGO_SAFE_PCT) warnings.push(`Logo covers ${design.logoScalePct}% of the code width — above the ${LOGO_SAFE_PCT}% safe limit.`);
+      if (design.logo && design.ecc === "L") warnings.push("Center logo with ECC L is fragile — switch to ECC Q or H.");
+
+      if (!payload.ok) {
+        setStatus(payloadStatus, "err", payload.error);
+      } else if (!qr || !qr.ok) {
+        const errText = qr ? qr.error : "The QR encoder could not process this payload.";
+        const hint = design.ecc === "L"
+          ? "Shorten the payload to 2,953 bytes or fewer."
+          : "Try ECC L (up to 2,953 bytes), shorten the payload, or switch content type.";
+        setStatus(payloadStatus, "err", `${errText} ${hint}`);
+      } else if (warnings.length > 0) {
+        setStatus(payloadStatus, "warn", warnings[0] + (warnings.length > 1 ? ` (+${warnings.length - 1} more tip${warnings.length > 2 ? "s" : ""} in the design panel)` : ""));
+      } else {
+        setStatus(payloadStatus, "ok", `Ready to scan — Version ${qr.version} (${qr.size}×${qr.size}), ECC ${qr.ecc}, mask ${qr.mask}. Everything runs locally in this tab.`);
+      }
+
+      // Preview + stats
+      if (payload.ok && qr && qr.ok) {
+        const title = `QR code — ${typeLabel(state.type)}, Version ${qr.version}, ECC ${qr.ecc}`;
+        qrPreview.innerHTML = buildQrSvg(qr.matrix, {
+          quiet: design.quiet, fg: design.fg, bg: design.bg, transparent: design.transparent,
+          shape: design.shape, size: 1024, logo: design.logo, logoScalePct: design.logoScalePct, title,
+        });
+        qrPreview.classList.toggle("is-transparent", design.transparent);
+        qrPreview.hidden = false;
+        qrEmpty.hidden = true;
+        stageDims.textContent = `${qr.size} × ${qr.size} modules · ${qr.size + 2 * design.quiet} grid`;
+        badgeVersion.textContent = `Version ${qr.version}`;
+        badgeEcc.textContent = `ECC ${qr.ecc}`;
+        badgeMask.textContent = `Mask ${qr.mask}`;
+        statVersion.textContent = `v${qr.version}`;
+        statEcc.textContent = qr.ecc;
+        statMatrix.textContent = `${qr.size}×${qr.size}`;
+        statMask.textContent = `${qr.mask} · ${qr.penalty.toLocaleString()}`;
+        statCodewords.textContent = qr.totalCodewords.toLocaleString();
+        statBytes.textContent = `${qr.bytes} / ${qr.capacity}`;
+        setExportsEnabled(true);
+      } else {
+        qrPreview.hidden = true;
+        qrPreview.innerHTML = "";
+        qrPreview.classList.remove("is-transparent");
+        qrEmpty.hidden = false;
+        if (!payload.ok) {
+          qrEmptyTitle.textContent = "Waiting for valid content";
+          qrEmptyMsg.textContent = payload.error;
+        } else if (qr && !qr.ok) {
+          qrEmptyTitle.textContent = "Payload is too large";
+          qrEmptyMsg.textContent = qr.error;
+        } else {
+          qrEmptyTitle.textContent = "Nothing to preview yet";
+          qrEmptyMsg.textContent = "Enter content to generate a QR code.";
+        }
+        resetStats();
+        setExportsEnabled(false);
+      }
+
+      renderHistory();
+    }
+
+    /* ---------------- History ---------------- */
+    function summarizeEntry(entry) {
+      const res = buildPayload(entry.type, entry.fields || {});
+      if (!res.ok) return "(saved payload is no longer valid)";
+      const flat = res.payload.replace(/\s+/g, " ").trim();
+      return flat.length > 78 ? `${flat.slice(0, 77)}…` : flat;
+    }
+
+    function recordHistory(silent = false) {
+      if (!current.payload || !current.payload.ok || !current.qr || !current.qr.ok) return false;
+      const d = normalizeDesign(current.design);
+      const entry = {
+        id: `h-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        type: state.type,
+        fields: clone(state.fields[state.type]),
+        design: { ecc: d.ecc, quiet: d.quiet, shape: d.shape, fg: d.fg, bg: d.bg, transparent: d.transparent, logoScalePct: d.logoScalePct, caption: d.caption },
+        version: current.qr.version,
+        bytes: current.qr.bytes,
+        at: new Date().toISOString(),
+      };
+      history = addHistoryEntry(history, entry);
+      const ok = saveHistory(history);
+      renderHistory();
+      if (!ok && !silent) shell.showToast("History could not be saved — browser storage is unavailable", "warn");
+      return ok;
+    }
+
+    function restoreHistory(entry) {
+      const type = CONTENT_TYPES.some((t) => t.id === entry.type) ? entry.type : "url";
+      state.fields[type] = { ...state.fields[type], ...clone(entry.fields || {}) };
+      const sd = entry.design || {};
+      state.design = {
+        ...state.design,
+        ecc: ECC_LEVELS.includes(sd.ecc) ? sd.ecc : state.design.ecc,
+        quiet: sd.quiet != null ? sd.quiet : state.design.quiet,
+        shape: sd.shape || state.design.shape,
+        fg: sd.fg || state.design.fg,
+        bg: sd.bg || state.design.bg,
+        transparent: Boolean(sd.transparent),
+        logoScalePct: sd.logoScalePct != null ? sd.logoScalePct : state.design.logoScalePct,
+        caption: sd.caption != null ? sd.caption : state.design.caption,
+      };
+      syncDomFromState();
+      if (state.type === type) {
+        switchPanel(type, true);
+        pushUndoNow();
+        render();
+      } else {
+        tabsController.activateById(type);
+      }
+      shell.showToast(`Restored ${typeLabel(type)} code from history`, "info");
+    }
+
+    function renderHistory() {
+      historyCount.textContent = String(history.length);
+      historyEmpty.hidden = history.length > 0;
+      btnClearHistory.disabled = history.length === 0;
+      historyList.textContent = "";
+      history.forEach((entry, idx) => {
+        const row = document.createElement("div");
+        row.className = "qr-history-row";
+
+        const info = document.createElement("div");
+        info.className = "qr-history-info";
+        const top = document.createElement("div");
+        top.className = "fd-row";
+        top.style.gap = "6px";
+        const badge = document.createElement("span");
+        badge.className = "fd-badge fd-badge-accent";
+        badge.textContent = typeLabel(entry.type);
+        const meta = document.createElement("span");
+        meta.className = "fd-small fd-muted mono tabular";
+        meta.textContent = `v${entry.version} · ${entry.design?.ecc || "M"} · ${entry.bytes} B`;
+        top.append(badge, meta);
+        const pv = document.createElement("div");
+        pv.className = "qr-history-payload mono fd-small";
+        pv.textContent = summarizeEntry(entry);
+        info.append(top, pv);
+
+        const actions = document.createElement("div");
+        actions.className = "fd-row";
+        actions.style.gap = "4px";
+        actions.style.flexWrap = "nowrap";
+        const restoreBtn = document.createElement("button");
+        restoreBtn.type = "button";
+        restoreBtn.className = "fd-btn fd-btn-sm";
+        restoreBtn.textContent = "Restore";
+        restoreBtn.setAttribute("aria-label", `Restore ${typeLabel(entry.type)} code from history`);
+        restoreBtn.addEventListener("click", () => restoreHistory(entry));
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "fd-btn fd-btn-ghost fd-btn-sm";
+        delBtn.innerHTML = icon("trash", "fd-icon-sm");
+        delBtn.setAttribute("aria-label", "Remove history entry");
+        delBtn.addEventListener("click", () => {
+          history.splice(idx, 1);
+          saveHistory(history);
+          renderHistory();
+          shell.showToast("Removed history entry", "info");
+        });
+        actions.append(restoreBtn, delBtn);
+        row.append(info, actions);
+        historyList.appendChild(row);
+      });
+    }
+
+    /* ---------------- Tabs ---------------- */
+    let tabsController = null;
+    let suppressUndoPush = false;
+
+    function switchPanel(tabId, push = true) {
+      if (!CONTENT_TYPES.some((t) => t.id === tabId)) return;
+      state.type = tabId;
+      contentPanels.querySelectorAll(".qr-tabpanel").forEach((p) => {
+        p.hidden = p.dataset.type !== tabId;
+      });
+      tabButtons.forEach((b) => {
+        const active = b.dataset.tab === tabId;
+        b.tabIndex = active ? 0 : -1;
+      });
+      if (push && !suppressUndoPush) pushUndoNow();
+      render();
+    }
+
+    tabsController = initSlidingTabs(tabsEl, (tabId) => switchPanel(tabId, true));
+
+    tabsEl.addEventListener("keydown", (e) => {
+      const idx = tabButtons.findIndex((b) => b.dataset.tab === state.type);
+      let next = -1;
+      if (e.key === "ArrowRight") next = (idx + 1) % tabButtons.length;
+      else if (e.key === "ArrowLeft") next = (idx - 1 + tabButtons.length) % tabButtons.length;
+      else if (e.key === "Home") next = 0;
+      else if (e.key === "End") next = tabButtons.length - 1;
+      if (next >= 0) {
+        e.preventDefault();
+        const btn = tabButtons[next];
+        btn.focus();
+        tabsController.activateById(btn.dataset.tab);
+      }
+    });
+
+    /* ---------------- Content inputs ---------------- */
+    function handleFieldEvent(e) {
+      const el = e.target.closest("[data-field]");
+      if (!el) return;
+      const panel = el.closest(".qr-tabpanel");
+      if (!panel) return;
+      const type = panel.dataset.type;
+      const key = el.dataset.field;
+      if (!state.fields[type]) return;
+      state.fields[type][key] = el.type === "checkbox" ? el.checked : el.value;
+      scheduleUndoPush();
+      render();
+    }
+
+    contentPanels.addEventListener("input", handleFieldEvent);
+    contentPanels.addEventListener("change", handleFieldEvent);
+
+    $("btnToggleWifiPwd").addEventListener("click", () => {
+      const input = $("wifiPassword");
+      const btn = $("btnToggleWifiPwd");
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      btn.textContent = show ? "Hide" : "Show";
+      btn.setAttribute("aria-pressed", String(show));
+      btn.setAttribute("aria-label", show ? "Hide Wi-Fi password" : "Show Wi-Fi password");
+    });
+
+    /* ---------------- Design controls ---------------- */
+    function bindDesignCommit(commit, { immediatePush = true } = {}) {
+      commit();
+      if (immediatePush) pushUndoNow();
+      else scheduleUndoPush();
+      render();
+    }
+
+    eccButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (state.design.ecc === btn.dataset.ecc) return;
+        state.design.ecc = btn.dataset.ecc;
+        syncDesignDom();
+        pushUndoNow();
+        render();
+      });
+    });
+
+    eccWarn.addEventListener("click", (e) => {
+      if (!e.target.closest("#btnFixEcc")) return;
+      state.design.ecc = "Q";
+      syncDesignDom();
+      pushUndoNow();
+      render();
+      shell.showToast("Switched to ECC Q (25% recovery)", "ok");
+    });
+
+    quietRange.addEventListener("input", () => {
+      state.design.quiet = Number(quietRange.value);
+      quietVal.textContent = `${state.design.quiet} modules`;
+      scheduleUndoPush();
+      render();
+    });
+
+    shapeButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (state.design.shape === btn.dataset.shape) return;
+        state.design.shape = btn.dataset.shape;
+        shapeButtons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.shape === state.design.shape)));
+        pushUndoNow();
+        render();
+      });
+    });
+
+    fgColor.addEventListener("input", () => {
+      state.design.fg = normalizeHexColor(fgColor.value, "#000000");
+      fgHex.value = state.design.fg;
+      scheduleUndoPush();
+      render();
+    });
+
+    fgHex.addEventListener("input", () => {
+      const raw = fgHex.value.trim();
+      if (/^#?[0-9a-fA-F]{6}$/.test(raw) || /^#?[0-9a-fA-F]{3}$/.test(raw)) {
+        state.design.fg = normalizeHexColor(raw, state.design.fg);
+        fgColor.value = state.design.fg;
+        scheduleUndoPush();
+        render();
+      }
+    });
+    fgHex.addEventListener("blur", () => {
+      fgHex.value = normalizeHexColor(state.design.fg, "#000000");
+    });
+
+    bgColor.addEventListener("input", () => {
+      state.design.bg = normalizeHexColor(bgColor.value, "#ffffff");
+      bgHex.value = state.design.bg;
+      scheduleUndoPush();
+      render();
+    });
+
+    bgHex.addEventListener("input", () => {
+      const raw = bgHex.value.trim();
+      if (/^#?[0-9a-fA-F]{6}$/.test(raw) || /^#?[0-9a-fA-F]{3}$/.test(raw)) {
+        state.design.bg = normalizeHexColor(raw, state.design.bg);
+        bgColor.value = state.design.bg;
+        scheduleUndoPush();
+        render();
+      }
+    });
+    bgHex.addEventListener("blur", () => {
+      bgHex.value = normalizeHexColor(state.design.bg, "#ffffff");
+    });
+
+    chkTransparent.addEventListener("change", () => {
+      state.design.transparent = chkTransparent.checked;
+      bgColor.disabled = state.design.transparent;
+      bgHex.disabled = state.design.transparent;
+      pushUndoNow();
+      render();
+    });
+
+    $("btnSwapColors").addEventListener("click", () => {
+      const fg = state.design.fg;
+      const bg = state.design.bg;
+      state.design.fg = normalizeHexColor(bg, "#ffffff");
+      state.design.bg = normalizeHexColor(fg, "#000000");
+      state.design.transparent = false;
+      syncDesignDom();
+      pushUndoNow();
+      render();
+      shell.showToast("Swapped foreground and background", "info");
+    });
+
+    $("paletteRow").addEventListener("click", (e) => {
+      const sw = e.target.closest(".qr-swatch");
+      if (!sw) return;
+      state.design.fg = normalizeHexColor(sw.dataset.fg, "#000000");
+      state.design.bg = normalizeHexColor(sw.dataset.bg, "#ffffff");
+      state.design.transparent = false;
+      syncDesignDom();
+      pushUndoNow();
+      render();
+    });
+
+    pdfCaption.addEventListener("input", () => {
+      state.design.caption = pdfCaption.value.slice(0, 60);
+      scheduleUndoPush();
+    });
+
+    logoScaleRange.addEventListener("input", () => {
+      state.design.logoScalePct = Number(logoScaleRange.value);
+      logoScaleVal.textContent = `${state.design.logoScalePct}% of code width`;
+      updateLogoWarnUi();
+      scheduleUndoPush();
+      render();
+    });
+
+    pngSize.addEventListener("change", () => {
+      state.design.size = Number(pngSize.value) || 1024;
+      render();
+    });
+
+    /* ---------------- Logo upload ---------------- */
+    const ALLOWED_LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
+    const MAX_LOGO_BYTES = 512 * 1024;
+
+    function handleLogoFile(file) {
+      if (!file) return;
+      if (!ALLOWED_LOGO_TYPES.includes(file.type)) {
+        shell.showToast("Unsupported logo format — use PNG, JPEG or WebP", "err");
+        return;
+      }
+      if (file.size > MAX_LOGO_BYTES) {
+        shell.showToast("Logo is larger than 512 KB — choose a smaller file", "err");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onerror = () => shell.showToast("Could not read that file", "err");
+      reader.onload = () => {
+        const dataUrl = String(reader.result || "");
+        const img = new Image();
+        img.onload = () => {
+          const logo = normalizeLogo({ dataUrl, width: img.naturalWidth, height: img.naturalHeight, name: file.name, bytes: file.size });
+          if (!logo) {
+            shell.showToast("That image could not be used as a logo", "err");
+            return;
+          }
+          state.design.logo = logo;
+          syncDesignDom();
+          pushUndoNow();
+          render();
+          shell.showToast(`Added logo “${file.name}”`, "ok");
+        };
+        img.onerror = () => shell.showToast("That image could not be decoded — try another PNG, JPEG or WebP", "err");
+        img.src = dataUrl;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    bindDropzone(logoDrop, (files) => handleLogoFile(files[0]), { maxBytes: MAX_LOGO_BYTES });
+    logoDrop.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        logoFile.click();
+      }
+    });
+
+    $("btnRemoveLogo").addEventListener("click", () => {
+      state.design.logo = null;
+      syncDesignDom();
+      pushUndoNow();
+      render();
+      shell.showToast("Removed center logo", "info");
+    });
+
+    /* ---------------- Export helpers ---------------- */
+    function exportOptions() {
+      const design = normalizeDesign({ ...state.design, size: Number(pngSize.value) || 1024 });
+      return design;
+    }
+
+    function svgForExport() {
+      const qr = current.qr;
+      const design = exportOptions();
+      return buildQrSvg(qr.matrix, {
+        quiet: design.quiet, fg: design.fg, bg: design.bg, transparent: design.transparent,
+        shape: design.shape, size: design.size, logo: design.logo, logoScalePct: design.logoScalePct,
+        title: `QR code — ${typeLabel(state.type)}, Version ${qr.version}, ECC ${qr.ecc}`,
+      });
+    }
+
+    function guardReady() {
+      if (!current.qr || !current.qr.ok || !current.payload || !current.payload.ok) {
+        shell.showToast("Fix the payload or capacity issue before exporting", "warn");
+        return false;
+      }
+      return true;
+    }
+
+    function downloadSvg() {
+      if (!guardReady()) return;
+      const design = exportOptions();
+      shell.downloadFile(buildExportFilename(state.type, "svg"), svgForExport(), "image/svg+xml;charset=utf-8");
+      recordHistory(true);
+    }
+
+    function loadImage(src) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    function roundedRectPath(ctx, x, y, w, h, r) {
+      const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.lineTo(x + w - rr, y);
+      ctx.arcTo(x + w, y, x + w, y + rr, rr);
+      ctx.lineTo(x + w, y + h - rr);
+      ctx.arcTo(x + w, y + h, x + w - rr, y + h, rr);
+      ctx.lineTo(x + rr, y + h);
+      ctx.arcTo(x, y + h, x, y + h - rr, rr);
+      ctx.lineTo(x, y + rr);
+      ctx.arcTo(x, y, x + rr, y, rr);
+      ctx.closePath();
+    }
+
+    function containRect(imgW, imgH, box) {
+      const sw = imgW || 1;
+      const sh = imgH || 1;
+      const scale = Math.min(box.w / sw, box.h / sh);
+      const w = sw * scale;
+      const h = sh * scale;
+      return { x: box.x + (box.w - w) / 2, y: box.y + (box.h - h) / 2, w, h };
+    }
+
+    async function downloadPng() {
+      if (!guardReady()) return;
+      const design = exportOptions();
+      const plan = buildPngRenderPlan(current.qr.matrix, {
+        quiet: design.quiet, fg: design.fg, bg: design.bg, transparent: design.transparent,
+        shape: design.shape, size: design.size, logo: design.logo, logoScalePct: design.logoScalePct,
+      });
+      const canvas = document.createElement("canvas");
+      canvas.width = plan.canvasSize;
+      canvas.height = plan.canvasSize;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        shell.showToast("Canvas is unavailable in this browser", "err");
+        return;
+      }
+      ctx.clearRect(0, 0, plan.canvasSize, plan.canvasSize);
+      if (!plan.transparent) {
+        ctx.fillStyle = plan.bg;
+        ctx.fillRect(0, 0, plan.canvasSize, plan.canvasSize);
+      }
+      ctx.fillStyle = plan.fg;
+      if (plan.shape === "square") {
+        for (const m of plan.modules) ctx.fillRect(m.x, m.y, m.w, m.h);
+      } else if (plan.shape === "rounded") {
+        for (const m of plan.modules) {
+          roundedRectPath(ctx, m.x, m.y, m.w, m.h, m.w * 0.32);
+          ctx.fill();
+        }
+      } else {
+        for (const m of plan.modules) {
+          ctx.beginPath();
+          ctx.arc(m.x + m.w / 2, m.y + m.h / 2, m.w * 0.46, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      if (plan.logo && design.logo) {
+        const img = await loadImage(design.logo.dataUrl);
+        if (img) {
+          ctx.fillStyle = "#ffffff";
+          roundedRectPath(ctx, plan.logo.knockout.x, plan.logo.knockout.y, plan.logo.knockout.w, plan.logo.knockout.h, plan.logo.knockout.r);
+          ctx.fill();
+          const fit = containRect(img.naturalWidth || img.width, img.naturalHeight || img.height, plan.logo.box);
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
+          ctx.drawImage(img, fit.x, fit.y, fit.w, fit.h);
+        }
+      }
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+      if (!blob) {
+        shell.showToast("PNG export failed — try a smaller export size", "err");
+        return;
+      }
+      shell.downloadBlob(buildExportFilename(state.type, "png"), blob);
+      shell.showToast(`Downloaded PNG · ${plan.canvasSize}×${plan.canvasSize} px`, "ok");
+      recordHistory(true);
+    }
+
+    async function buildLogoJpeg(logo) {
+      const img = await loadImage(logo.dataUrl);
+      if (!img) return null;
+      const side = 384;
+      const canvas = document.createElement("canvas");
+      canvas.width = side;
+      canvas.height = side;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, side, side);
+      const nw = img.naturalWidth || side;
+      const nh = img.naturalHeight || side;
+      const scale = Math.min((side * 0.86) / nw, (side * 0.86) / nh);
+      const dw = nw * scale;
+      const dh = nh * scale;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, (side - dw) / 2, (side - dh) / 2, dw, dh);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
+      const b64 = dataUrl.split(",")[1] || "";
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return { bytes, width: side, height: side };
+    }
+
+    async function downloadPdf() {
+      if (!guardReady()) return;
+      const design = exportOptions();
+      const qr = current.qr;
+      let logoJpeg = null;
+      if (design.logo) {
+        try {
+          logoJpeg = await buildLogoJpeg(design.logo);
+        } catch {
+          logoJpeg = null;
+        }
+      }
+      const subtitle = `${typeLabel(state.type)} · Version ${qr.version} · ECC ${qr.ecc} · ${qr.size}×${qr.size} modules`;
+      const pdf = buildQrPdf(qr.matrix, {
+        quiet: design.quiet, fg: design.fg, bg: design.bg, transparent: design.transparent,
+        shape: design.shape, caption: design.caption || "Scan me", subtitle,
+        logo: design.logo, logoScalePct: design.logoScalePct, logoJpeg,
+      });
+      shell.downloadBlob(buildExportFilename(state.type, "pdf"), new Blob([pdf], { type: "application/pdf" }));
+      shell.showToast("Downloaded print-ready A4 PDF (vector QR)", "ok");
+      recordHistory(true);
+    }
+
+    function copyPayload() {
+      if (!guardReady()) return;
+      shell.copyText(current.payload.payload, `Copied ${typeLabel(state.type)} payload`);
+    }
+
+    function downloadTxt() {
+      if (!guardReady()) return;
+      shell.downloadFile(buildExportFilename(state.type, "txt"), `${current.payload.payload}\n`, "text/plain;charset=utf-8");
+      recordHistory(true);
+    }
+
+    /* ---------------- Global actions ---------------- */
+    btnUndo.addEventListener("click", doUndo);
+    btnRedo.addEventListener("click", doRedo);
+    btnSvg.addEventListener("click", downloadSvg);
+    btnPng.addEventListener("click", downloadPng);
+    btnPdf.addEventListener("click", downloadPdf);
+    btnCopy.addEventListener("click", copyPayload);
+    $("btnCopyPayload").addEventListener("click", copyPayload);
+    $("btnCopyPayloadTop").addEventListener("click", copyPayload);
+    btnTxt.addEventListener("click", downloadTxt);
+    btnSaveHistory.addEventListener("click", () => {
+      if (!guardReady()) return;
+      const ok = recordHistory();
+      if (ok) shell.showToast("Saved to recent codes", "ok");
+    });
+
+    $("btnReset").addEventListener("click", () => {
+      const hadLogo = Boolean(state.design.logo);
+      state = { type: "url", fields: createDefaultFields(), design: { ...DEFAULT_DESIGN, logo: null } };
+      syncDomFromState();
+      tabsController.activateById("url");
+      updateUndoButtons();
+      shell.showToast(hadLogo ? "Reset to defaults — logo removed" : "Reset to defaults", "info");
+    });
+
+    btnClearHistory.addEventListener("click", () => {
+      if (!history.length) return;
+      const backup = clone(history);
+      history = [];
+      clearHistory();
+      renderHistory();
+      shell.showToast("History cleared", "info", {
+        actionLabel: "Undo",
+        duration: 5000,
+        onAction: () => {
+          history = backup;
+          saveHistory(history);
+          renderHistory();
+        },
+      });
+    });
+
+    function isTextEditing(target) {
+      if (!target || !(target instanceof Element)) return false;
+      if (target.isContentEditable) return true;
+      const tag = target.tagName;
+      if (tag === "TEXTAREA") return true;
+      if (tag === "INPUT") {
+        const t = (target.getAttribute("type") || "text").toLowerCase();
+        return ["text", "search", "url", "tel", "email", "password", "number"].includes(t);
+      }
+      return false;
+    }
+
+    document.addEventListener("keydown", (e) => {
+      const mod = e.metaKey || e.ctrlKey;
+      if (!mod) return;
+      const key = e.key.toLowerCase();
+      if (key === "s") {
+        e.preventDefault();
+        downloadSvg();
+        return;
+      }
+      if (key === "enter") {
+        e.preventDefault();
+        copyPayload();
+        return;
+      }
+      if (key === "z" && !e.shiftKey) {
+        if (isTextEditing(e.target)) return;
+        e.preventDefault();
+        doUndo();
+      } else if ((key === "z" && e.shiftKey) || key === "y") {
+        if (isTextEditing(e.target)) return;
+        e.preventDefault();
+        doRedo();
+      }
+    });
+
+    /* ---------------- Init ---------------- */
+    syncDomFromState();
+    switchPanel("url", false);
+    updateUndoButtons();
+    render();
+  </script>
+</body>
+</html>

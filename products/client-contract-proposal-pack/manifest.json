@@ -1,0 +1,72 @@
+{
+  "product": "Client Contract & Proposal Pack",
+  "sku": "T039",
+  "version": "v1.0",
+  "price_usd": 19,
+  "built_at": "2026-12-30T08:11:46.221769Z",
+  "files": [
+    {
+      "name": "ForgeDesk_Proposal_Workbook.xlsx",
+      "size_bytes": 17429,
+      "sha256": "c4e1ee7255cc5237693351f710028cb4d26fbafd57717c9a9ba56b5406aa5621"
+    },
+    {
+      "name": "ForgeDesk_Contract_Templates.pdf",
+      "size_bytes": 26263,
+      "sha256": "c29a14d1f6152b6ca8cbf29242c0b451a75d837a8e8bef09410f5a8d5cb0dd62"
+    },
+    {
+      "name": "preview_cover.png",
+      "size_bytes": 67370,
+      "sha256": "4574e9012b8fe830b915e9a29ec7b6e24cbbe565eaddbe268d781894bba07df6"
+    },
+    {
+      "name": "BUYER_QUICK_START.md",
+      "size_bytes": 1619,
+      "sha256": "e28091f887a1f4b1e66c3e3b80feb7a0d33f70fc3f4fad3ccdea73cfa36bf295"
+    },
+    {
+      "name": "ForgeDesk_Client_Contract_Proposal_Pack_v1.zip",
+      "size_bytes": 46868,
+      "sha256": "645c332bc778e4a84d309f87c1ecbf91cab9e4841ae4e1bd5ee0edc30d1f66ed"
+    }
+  ],
+  "zip_contents": [
+    "ForgeDesk_Proposal_Workbook.xlsx",
+    "ForgeDesk_Contract_Templates.pdf",
+    "BUYER_QUICK_START.md",
+    "editable_markdown_templates/01_website_design_development_agreement.md",
+    "editable_markdown_templates/02_brand_identity_design_agreement.md",
+    "editable_markdown_templates/03_seo_content_retainer_agreement.md",
+    "editable_markdown_templates/04_consulting_advisory_agreement.md",
+    "editable_markdown_templates/05_video_production_editing_agreement.md",
+    "editable_markdown_templates/clause_library.md",
+    "editable_markdown_templates/proposal_outline.md"
+  ],
+  "excel_verification": {
+    "sheets": [
+      "Proposal_Calculator",
+      "Milestone_Schedule",
+      "Tier_Builder",
+      "Clause_Selector",
+      "Scope_Checklist",
+      "Change_Order_Log"
+    ],
+    "formula_count": 49,
+    "clauses": 18,
+    "contracts": 5
+  },
+  "pdf_verification": {
+    "pages": 9,
+    "size_bytes": 26263
+  },
+  "markdown_templates": [
+    "editable_markdown_templates/01_website_design_development_agreement.md",
+    "editable_markdown_templates/02_brand_identity_design_agreement.md",
+    "editable_markdown_templates/03_seo_content_retainer_agreement.md",
+    "editable_markdown_templates/04_consulting_advisory_agreement.md",
+    "editable_markdown_templates/05_video_production_editing_agreement.md",
+    "editable_markdown_templates/clause_library.md",
+    "editable_markdown_templates/proposal_outline.md"
+  ]
+}

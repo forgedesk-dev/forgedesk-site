@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cron Expressions Explained with Real Examples — ForgeDesk Guides</title>
+  <meta name="description" content="A plain-English guide to five-field cron syntax, steps, ranges, weekday rules, and how to preview the next run times before you ship a schedule." />
+  <link rel="canonical" href="https://forgedesk-7pd.pages.dev/guides/cron-expressions-explained/" />
+  <meta property="og:title" content="Cron Expressions Explained with Real Examples — ForgeDesk" />
+  <meta property="og:description" content="A plain-English guide to five-field cron syntax, steps, ranges, weekday rules, and how to preview the next run times before you ship a schedule." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://forgedesk-7pd.pages.dev/guides/cron-expressions-explained/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Cron Expressions Explained with Real Examples", "description": "A plain-English guide to five-field cron syntax, steps, ranges, weekday rules, and how to preview the next run times before you ship a schedule.", "author": {"@type": "Organization", "name": "ForgeDesk"}, "publisher": {"@type": "Organization", "name": "ForgeDesk"}, "mainEntityOfPage": "https://forgedesk-7pd.pages.dev/guides/cron-expressions-explained/"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What does */5 * * * * mean?", "acceptedAnswer": {"@type": "Answer", "text": "It runs every five minutes, at minutes 0, 5, 10 and so on. The step applies to the minute field only."}}, {"@type": "Question", "name": "Why is 0 and 7 both Sunday?", "acceptedAnswer": {"@type": "Answer", "text": "POSIX and Vixie cron accept 0–7 for weekdays, where 0 and 7 both represent Sunday. Some non-standard parsers reject 7, so 0 is the safer choice."}}, {"@type": "Question", "name": "How do I run a job on the last day of the month?", "acceptedAnswer": {"@type": "Answer", "text": "Standard cron has no 'last day' token. Schedule on days 28–31 and check the date inside the job, or use a scheduler with calendar expressions. Always test February and 30-day months."}}]}]}
+  </script>
+</head>
+<body>
+  <div id="fd-header-slot"></div>
+  <main class="fd-container" style="max-width:860px;padding:32px 20px 64px">
+    <article class="fd-enter">
+      <div class="fd-row fd-small fd-muted" style="margin-bottom:14px"><a href="/">Tools</a><span>/</span><a href="/guides/">Guides</a><span>/</span><span>Cron Expressions Explained with Real Examples</span></div>
+      <span class="fd-badge fd-badge-accent">ForgeDesk Field Guide</span>
+      <h1 style="font-size:clamp(28px,4.2vw,40px);letter-spacing:-0.035em;line-height:1.12;margin:12px 0 12px">Cron Expressions Explained with Real Examples</h1>
+      <p class="fd-muted" style="font-size:16px;line-height:1.65;margin:0 0 24px">Cron is tiny, old and everywhere: Linux servers, CI pipelines, serverless schedulers and background jobs. Its compact five-field syntax is easy to write and even easier to get subtly wrong. This guide covers the syntax that matters and the edge cases that cause missed or double runs.</p>
+      <div class="fd-panel fd-panel-pad fd-mt-16" style="margin-bottom:24px">
+        <strong style="font-size:14px">In this guide</strong>
+        <ul style="margin:8px 0 0;padding-left:18px;color:var(--text-secondary);line-height:1.9;font-size:13.5px">
+          <li><a href="#s1">The five fields</a></li>
+<li><a href="#s2">Lists, ranges and steps</a></li>
+<li><a href="#s3">The day-of-month and day-of-week rule</a></li>
+<li><a href="#s4">Watch time zones and daylight saving</a></li>
+<li><a href="#s5">Test the next runs, not just the syntax</a></li>
+<li><a href="#s6">Common patterns worth memorizing</a></li>
+        </ul>
+      </div>
+      <div class="fd-prose" style="max-width:none">
+        <h2 id="s1">The five fields</h2>
+<p>A standard cron expression has five space-separated fields: minute (0–59), hour (0–23), day of month (1–31), month (1–12 or JAN–DEC), and day of week (0–7 or SUN–SAT, where both 0 and 7 mean Sunday). An asterisk means every value. For example, <code>30 8 * * 1-5</code> means 08:30 on Monday through Friday. Some systems add a sixth field at the front for seconds; ForgeDesk's <a href='/tools/cron-builder/'>Cron Builder &amp; Explainer</a> supports both modes.</p>
+<h2 id="s2">Lists, ranges and steps</h2>
+<p>A comma creates a list: <code>0,15,30,45</code>. A hyphen creates a range: <code>9-17</code>. A slash creates a step: <code>*/15</code> means every 15th value starting from the field's minimum, and <code>5-30/5</code> means 5, 10, 15, 20, 25, 30. Steps are where many bugs hide: <code>*/15</code> in minutes is 0, 15, 30, 45, while <code>*/15</code> in hours is 0, 15 only, not every 15 hours.</p>
+<h2 id="s3">The day-of-month and day-of-week rule</h2>
+<p>When both day-of-month and day-of-week are restricted (neither is an asterisk), classic Vixie cron uses OR logic: a job runs if either field matches. <code>0 9 1 * 1</code> runs on the first day of the month and on every Monday, not only on Mondays that fall on the first. If you want the intersection, schedule one field and check the other inside the job, or use a scheduler with explicit AND semantics.</p>
+<h2 id="s4">Watch time zones and daylight saving</h2>
+<p>Cron uses the time zone of the scheduler, not your laptop. A job set for 02:30 local time may be skipped or run twice around a daylight-saving transition. For critical jobs, schedule in UTC and convert business rules in code, or test the next run times across a DST boundary. The <a href='/tools/cron-builder/'>Cron Builder</a> shows upcoming runs with time zone offsets so you can spot surprises before deploying.</p>
+<h2 id="s5">Test the next runs, not just the syntax</h2>
+<p>A valid expression can still be wrong. Always preview at least the next eight run times and read them as dates. Check month ends (31 vs 30 days), leap years, and whether a weekly job lands on the day you expect. Export the exact line to crontab or a GitHub Actions schedule block so nobody retypes it. When editing workflow YAML, compare old and new with <a href='/tools/diff-studio/'>Diff Studio</a>.</p>
+<h2 id="s6">Common patterns worth memorizing</h2>
+<p>Every five minutes: <code>*/5 * * * *</code>. Business hours on weekdays: <code>*/15 9-17 * * 1-5</code>. Daily at midnight UTC: <code>0 0 * * *</code>. First of every month at 06:00: <code>0 6 1 * *</code>. Quarterly at 03:00 on the first day: <code>0 3 1 1,4,7,10 *</code>. Sunday at 23:30: <code>30 23 * * 0</code>.</p>
+      </div>
+      <section class="fd-panel fd-panel-pad fd-mt-24">
+        <h2 style="margin:0 0 10px;font-size:18px;letter-spacing:-0.02em">Quick checklist</h2>
+        <ul style="margin:0;padding-left:18px;color:var(--text-secondary);line-height:1.9;font-size:13.5px">
+          <li>All five (or six) fields present and in range</li>
+<li>Day-of-month vs day-of-week behavior understood</li>
+<li>Scheduler time zone confirmed</li>
+<li>Next eight run times inspected as real dates</li>
+<li>DST boundary considered for critical jobs</li>
+<li>Expression exported from a validated builder</li>
+        </ul>
+      </section>
+      <section class="fd-mt-24">
+        <h2 style="font-size:20px;letter-spacing:-0.025em;margin:0 0 12px">Frequently asked questions</h2>
+        <div class="fd-faq">
+          <details><summary>What does */5 * * * * mean?</summary><div><p>It runs every five minutes, at minutes 0, 5, 10 and so on. The step applies to the minute field only.</p></div></details>
+<details><summary>Why is 0 and 7 both Sunday?</summary><div><p>POSIX and Vixie cron accept 0–7 for weekdays, where 0 and 7 both represent Sunday. Some non-standard parsers reject 7, so 0 is the safer choice.</p></div></details>
+<details><summary>How do I run a job on the last day of the month?</summary><div><p>Standard cron has no 'last day' token. Schedule on days 28–31 and check the date inside the job, or use a scheduler with calendar expressions. Always test February and 30-day months.</p></div></details>
+        </div>
+      </section>
+      <section class="fd-container fd-reveal" style="padding:32px 0 0">
+        <div class="fd-pro-banner">
+          <div>
+            <span class="fd-badge fd-badge-accent" style="margin-bottom:8px">Free Browser Workbenches</span>
+            <h3>Apply this guide with zero-login ForgeDesk tools.</h3>
+            <p>Every calculator, formatter and export runs locally in your browser. No uploads, no account required.</p>
+          </div>
+          <div class="fd-row">
+            <a class="fd-btn fd-btn-primary" href="/">Explore All Tools</a>
+            <a class="fd-btn" href="/pricing/">Pro Kits</a>
+          </div>
+        </div>
+      </section>
+    </article>
+  </main>
+  <div id="fd-footer-slot"></div>
+  <script type="module">import { initShell } from "/assets/shell.js"; initShell();</script>
+</body>
+</html>
