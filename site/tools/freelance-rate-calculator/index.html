@@ -3,88 +3,211 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Free Freelance Rate, Project Quote &amp; Retainer Calculator — ForgeDesk</title>
-  <meta name="description" content="Calculate your ideal freelance hourly rate, day rate, fixed project quote, and monthly retainer fee with tax reserve, expenses, and profit margin. Zero login, multi-currency, local autosave." />
+  <title>Rate &amp; Quote Studio — Freelance Hourly, 3-Tier Quote &amp; Retainer Calculator | ForgeDesk</title>
+  <meta name="description" content="Calculate your true freelance hourly, daily, weekly, and monthly rates factoring PTO, holidays, utilization, itemized expenses, 3-tier quotes, retainer break-even, and interactive SVG charts." />
   <link rel="canonical" href="https://forgedesk-7pd.pages.dev/tools/freelance-rate-calculator/" />
-  <meta property="og:title" content="Free Freelance Rate & Retainer Profit Calculator — ForgeDesk" />
-  <meta property="og:description" content="Work backward from your monthly take-home goal, taxes, expenses, and billable hours to price projects and retainers accurately." />
+  <meta property="og:title" content="Rate & Quote Studio — Freelance Pricing & Retainer Workbench | ForgeDesk" />
+  <meta property="og:description" content="Model PTO, admin utilization, itemized business expenses, Good/Better/Best quotes, retainer break-even, and interactive SVG charts. Zero login." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://forgedesk-7pd.pages.dev/tools/freelance-rate-calculator/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/styles.css" />
   <style>
-    .section-title {
-      font-size: 0.85rem;
+    .rc-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 1060px) {
+      .rc-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    .rc-sec-title {
+      font-size: 11.5px;
+      font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      color: var(--muted);
-      margin: 18px 0 10px;
-      padding-bottom: 6px;
-      border-bottom: 1px solid var(--border);
+      color: var(--text-muted);
+      margin: 0 0 10px;
     }
-    .section-title:first-child { margin-top: 0; }
-    .kpi-grid {
+    .rc-divider { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
+    .rc-slider-row {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: minmax(0, 1fr) 86px;
       gap: 10px;
-      margin: 10px 0 14px;
+      align-items: center;
     }
-    .kpi-box {
-      background: var(--surface-2);
+    .rc-exp-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 104px 96px 30px;
+      gap: 8px;
+      align-items: center;
+    }
+    @media (max-width: 560px) {
+      .rc-exp-row {
+        grid-template-columns: 108px minmax(0, 1fr) 30px;
+        grid-template-areas:
+          "label label remove"
+          "amount cycle cycle";
+        gap: 6px;
+      }
+      .rc-exp-row > input[type="text"] { grid-area: label; }
+      .rc-exp-row > input[type="number"] { grid-area: amount; }
+      .rc-exp-row > select { grid-area: cycle; min-width: 0; }
+      .rc-exp-row > .rc-rm-btn { grid-area: remove; justify-self: end; }
+    }
+    .rc-exp-list { display: flex; flex-direction: column; gap: 7px; }
+    .rc-rm-btn {
+      display: inline-grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
+      background: var(--surface);
+      color: var(--text-muted);
+      cursor: pointer;
     }
-    .kpi-box .kpi-label {
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-bottom: 4px;
+    .rc-rm-btn:hover { color: var(--danger); background: var(--danger-soft); border-color: var(--danger-border); }
+
+    /* 3-Tier Quote Cards */
+    .rc-tier-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
     }
-    .kpi-box .kpi-value {
-      font-size: 1.32rem;
-      font-weight: 800;
+    @media (max-width: 780px) {
+      .rc-tier-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    .rc-tier-card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 13px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+    }
+    .rc-tier-card.is-featured {
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+    }
+    .rc-tier-card textarea {
+      field-sizing: content;
+      min-height: 96px;
+      line-height: 1.45;
+      resize: vertical;
+    }
+    .rc-tier-price {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
       font-variant-numeric: tabular-nums;
-      letter-spacing: -0.02em;
-    }
-    .kpi-box.primary {
-      border-color: rgba(59, 130, 246, 0.5);
-      background: rgba(59, 130, 246, 0.12);
-    }
-    .split-bar {
-      display: flex;
-      height: 12px;
-      border-radius: 999px;
-      overflow: hidden;
-      background: var(--surface-2);
-      margin: 10px 0 8px;
-      border: 1px solid var(--border);
-    }
-    .seg-net { background: #34d399; }
-    .seg-tax { background: #f59e0b; }
-    .seg-exp { background: #60a5fa; }
-    .seg-profit { background: #a78bfa; }
-    .legend {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px 14px;
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-bottom: 10px;
-    }
-    .legend span { display: inline-flex; align-items: center; gap: 5px; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-    .warn-note {
-      margin-top: 8px;
-      padding: 8px 10px;
-      border-radius: 8px;
-      font-size: 0.84rem;
-      background: rgba(245, 158, 11, 0.14);
-      border: 1px solid rgba(245, 158, 11, 0.4);
       color: var(--text);
     }
-    .status-toast { min-height: 1.2em; }
+    .rc-tier-meta {
+      font-size: 11.5px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+    }
+
+    /* Sticky Right Summary */
+    .rc-sticky { position: sticky; top: calc(var(--header-h) + 14px); }
+    @media (max-width: 1060px) { .rc-sticky { position: static; } }
+
+    .rc-hero-kpi {
+      padding: 18px;
+      border-radius: var(--r-sm);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .rc-hero-rate {
+      font-size: clamp(28px, 3.6vw, 36px);
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      line-height: 1.05;
+    }
+    .rc-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .rc-chart-box {
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      background: var(--surface-subtle);
+    }
+    .rc-breakdown-svg, .rc-curve-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      color: var(--text);
+    }
+    .rc-seg { transition: opacity 0.16s ease; cursor: pointer; }
+    .rc-seg.is-dim { opacity: 0.25; }
+    .rc-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      margin-top: 8px;
+      font-size: 11.5px;
+    }
+    .rc-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      font: inherit;
+      cursor: pointer;
+    }
+    .rc-legend-item:hover, .rc-legend-item.is-active { background: var(--surface); color: var(--text); }
+    .rc-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .rc-curve-readout {
+      margin-top: 6px;
+      font-size: 11.5px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+      min-height: 18px;
+    }
+    .rc-retainer-meter {
+      position: relative;
+      height: 12px;
+      border-radius: 999px;
+      background: var(--surface-hover);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      margin: 10px 0 6px;
+    }
+    .rc-meter-fill { height: 100%; border-radius: 999px; transition: width 0.22s var(--ease-out), background 0.22s ease; }
+    .rc-meter-marker { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--text); }
+    .rc-export-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .rc-delta-pos { color: var(--warning); font-weight: 600; }
+    .rc-delta-neg { color: var(--success); font-weight: 600; }
+
     @media print {
-      .kpi-box, .split-bar { break-inside: avoid; }
-      .kpi-box.primary { border-color: #1d4ed8; background: #eff6ff; }
+      .fd-tool-hero .fd-row, .rc-export-row, .fd-pro-banner, .fd-faq, #fd-related-slot { display: none !important; }
+      .rc-sticky { position: static !important; }
     }
   </style>
   <script type="application/ld+json">
@@ -93,7 +216,7 @@
     "@graph": [
       {
         "@type": "SoftwareApplication",
-        "name": "ForgeDesk Freelance Rate & Retainer Profit Calculator",
+        "name": "ForgeDesk Rate & Quote Studio",
         "applicationCategory": "FinanceApplication",
         "operatingSystem": "Web Browser",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -104,26 +227,26 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "How is the recommended freelance hourly rate calculated?",
+            "name": "How is billable utilization calculated?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "The calculator grosses up your annual target net income by your tax reserve percentage, adds annual business expenses to get break-even revenue, applies your desired profit margin buffer, and divides by annual billable hours (working weeks multiplied by billable hours per week)."
+              "text": "Start from scheduled annual work days (52 weeks × work days/week), subtract unpaid PTO, sick days, and public holidays, multiply by hours/day, and multiply by (100% − non-billable admin %)."
             }
           },
           {
             "@type": "Question",
-            "name": "Why are billable hours lower than total work hours?",
+            "name": "How does the 3-tier Good/Better/Best quote builder work?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Freelancers spend non-billable time on proposals, sales, invoicing, admin, learning, and marketing. Most independent professionals reliably bill 20 to 30 hours per week."
+              "text": "Each tier multiplies your base estimated project hours and recommended hourly rate by customizable scope and value multipliers, showing effective hourly rate and true margin above break-even."
             }
           },
           {
             "@type": "Question",
-            "name": "Are my income and pricing inputs uploaded anywhere?",
+            "name": "When does a retainer discount become unprofitable?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. Every calculation, local draft autosave, CSV export, and PDF print runs 100% in your browser."
+              "text": "If the discounted retainer hourly rate drops below your break-even hourly floor (covering net income, savings, taxes, and itemized expenses), the simulator triggers a danger alert and shows the exact maximum safe discount percentage."
             }
           }
         ]
@@ -133,387 +256,898 @@
   </script>
 </head>
 <body>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="/"><span class="brand-mark">FD</span>ForgeDesk</a>
-      <nav class="nav" aria-label="Primary">
-        <a href="/">All Tools</a>
-        <a href="/tools/invoice-calculator/">Invoice Calc</a>
-        <a href="/about/">About</a>
-        <a href="/contact/">Contact</a>
-      </nav>
-    </div>
-  </header>
+  <div id="fd-header-slot"></div>
 
-  <main class="container tool-shell">
-    <span class="badge">100% Browser-Side · Zero Login · Multi-Currency</span>
-    <h1>Freelance Rate, Project Quote &amp; Retainer Calculator</h1>
-    <p class="lead">Work backward from your target monthly take-home pay, taxes, expenses, and realistic billable hours to price hourly work, fixed projects, and monthly retainers profitably.</p>
+  <main class="fd-container fd-wb-main">
+    <section class="fd-tool-hero fd-enter">
+      <div class="fd-tool-hero-top">
+        <div>
+          <div class="fd-tool-title-row">
+            <span class="fd-tool-icon-tile" id="heroIcon"></span>
+            <h1>Rate &amp; Quote Studio</h1>
+          </div>
+          <p class="fd-tool-sub">Model real freelancer economics—target net income, taxes, retirement reserve, unpaid PTO, admin utilization, and itemized overhead—into hourly rates, 3-tier quotes, retainer simulations, and SVG curves.</p>
+          <div class="fd-tool-meta-bar">
+            <span class="fd-badge fd-badge-success"><span class="fd-pulse-dot"></span> 100% Local · Zero Uploads</span>
+            <span class="fd-badge fd-badge-accent">Live SVG Charts &amp; Quote PDF</span>
+            <span class="fd-small fd-muted" id="utilSummaryBadge">65% Utilization</span>
+          </div>
+        </div>
+        <div class="fd-row no-print">
+          <button type="button" class="fd-btn fd-btn-sm" id="undoBtn" disabled></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="redoBtn" disabled></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="resetBtn"></button>
+        </div>
+      </div>
+    </section>
 
-    <div class="tool-grid">
-      <section class="card" aria-label="Pricing inputs">
-        <h2 class="section-title">Income, Costs &amp; Taxes</h2>
-        <div class="form-row">
-          <div>
-            <label for="currency">Currency</label>
-            <select id="currency">
-              <option value="USD">USD ($)</option>
-              <option value="INR">INR (₹)</option>
-              <option value="EUR">EUR (€)</option>
-              <option value="GBP">GBP (£)</option>
-              <option value="CAD">CAD (CA$)</option>
-              <option value="AUD">AUD (A$)</option>
-            </select>
+    <div class="rc-grid">
+      <!-- Left Inputs & Interactive Modules -->
+      <div class="fd-stack">
+        <section class="fd-panel fd-panel-pad" aria-label="Income, taxes and capacity">
+          <div class="fd-row-between fd-mb-12">
+            <h2 class="rc-sec-title" style="margin:0">Income &amp; Financial Reserves</h2>
+            <div class="fd-row">
+              <div class="fd-tabs" id="incomeModeTabs" role="tablist" aria-label="Income period">
+                <button type="button" class="fd-tab is-active" role="tab" aria-selected="true" data-tab="annual" style="padding:4px 9px;font-size:12px">Annual</button>
+                <button type="button" class="fd-tab" role="tab" aria-selected="false" data-tab="monthly" style="padding:4px 9px;font-size:12px">Monthly</button>
+              </div>
+              <label for="currency" class="fd-sr-only">Currency</label>
+              <select id="currency" class="fd-select fd-select-sm" style="width:118px"></select>
+            </div>
           </div>
-          <div>
-            <label for="targetMonthlyNet">Target Monthly Net Income</label>
-            <input id="targetMonthlyNet" type="number" min="0" step="100" />
-          </div>
-        </div>
 
-        <div class="form-row">
-          <div>
-            <label for="taxReservePct">Tax Reserve (%)</label>
-            <input id="taxReservePct" type="number" min="0" max="90" step="0.5" />
+          <div class="fd-form-grid">
+            <div>
+              <label class="fd-label" for="targetNetIncome"><span id="incomeLabel">Target Annual Net</span></label>
+              <input id="targetNetIncome" class="fd-input tabular" type="number" min="0" step="500" />
+            </div>
+            <div>
+              <label class="fd-label" for="taxReservePct">Tax Reserve % <span class="mono tabular fd-muted" id="taxPctVal">26%</span></label>
+              <div class="rc-slider-row">
+                <input type="range" class="fd-range" id="taxReserveSlider" min="0" max="60" step="0.5" aria-label="Tax reserve slider" />
+                <input id="taxReservePct" class="fd-input fd-input-sm tabular" type="number" min="0" max="85" step="0.5" />
+              </div>
+            </div>
+            <div>
+              <label class="fd-label" for="savingsPct">Retirement / Savings %</label>
+              <div class="rc-slider-row">
+                <input type="range" class="fd-range" id="savingsSlider" min="0" max="40" step="0.5" aria-label="Retirement savings slider" />
+                <input id="savingsPct" class="fd-input fd-input-sm tabular" type="number" min="0" max="50" step="0.5" />
+              </div>
+            </div>
+            <div>
+              <label class="fd-label" for="profitMarginPct">Business Profit Margin %</label>
+              <div class="rc-slider-row">
+                <input type="range" class="fd-range" id="marginSlider" min="0" max="50" step="0.5" aria-label="Profit margin slider" />
+                <input id="profitMarginPct" class="fd-input fd-input-sm tabular" type="number" min="0" max="80" step="0.5" />
+              </div>
+            </div>
           </div>
-          <div>
-            <label for="monthlyExpenses">Monthly Business Expenses</label>
-            <input id="monthlyExpenses" type="number" min="0" step="25" />
-          </div>
-          <div>
-            <label for="profitMarginPct">Profit Margin Buffer (%)</label>
-            <input id="profitMarginPct" type="number" min="0" max="90" step="0.5" />
-          </div>
-        </div>
 
-        <h2 class="section-title">Billable Capacity</h2>
-        <div class="form-row">
-          <div>
-            <label for="workingWeeksPerYear">Working Weeks / Year</label>
-            <input id="workingWeeksPerYear" type="number" min="1" max="52" step="1" />
-          </div>
-          <div>
-            <label for="billableHoursPerWeek">Billable Hours / Week</label>
-            <input id="billableHoursPerWeek" type="number" min="1" max="100" step="0.5" />
-          </div>
-        </div>
-        <p class="small muted" style="margin-top:-6px;">Tip: Subtract vacation, sick leave, holidays, and non-billable admin or sales hours. Many freelancers average 20–30 billable hours/week across 44–48 weeks/year.</p>
+          <hr class="rc-divider" />
 
-        <h2 class="section-title">Project Quote &amp; Optional Retainer</h2>
-        <div class="form-row">
-          <div>
-            <label for="projectHours">Estimated Project Hours</label>
-            <input id="projectHours" type="number" min="0" step="1" />
+          <div class="fd-row-between fd-mb-8">
+            <h2 class="rc-sec-title" style="margin:0">Unpaid Time Off &amp; Billable Utilization</h2>
+            <span class="fd-badge fd-badge-accent tabular" id="capacityPill">225 work days · 1,170 billable hrs/yr</span>
           </div>
-          <div>
-            <label for="retainerHoursPerMonth">Retainer Hours / Month</label>
-            <input id="retainerHoursPerMonth" type="number" min="0" step="1" />
-          </div>
-          <div>
-            <label for="retainerDiscountPct">Retainer Discount (%)</label>
-            <input id="retainerDiscountPct" type="number" min="0" max="50" step="0.5" />
-          </div>
-        </div>
 
-        <div class="actions no-print">
-          <button type="button" class="btn btn-sm" id="resetBtn">Reset Defaults</button>
-          <a class="btn btn-sm" href="/tools/invoice-calculator/">Open Invoice Calculator →</a>
-        </div>
-      </section>
+          <div class="fd-form-grid">
+            <div>
+              <label class="fd-label" for="workDaysPerWeek">Work Days / Wk</label>
+              <input id="workDaysPerWeek" class="fd-input fd-input-sm tabular" type="number" min="1" max="7" step="0.5" />
+            </div>
+            <div>
+              <label class="fd-label" for="hoursPerDay">Hours / Day</label>
+              <input id="hoursPerDay" class="fd-input fd-input-sm tabular" type="number" min="1" max="16" step="0.5" />
+            </div>
+            <div>
+              <label class="fd-label" for="ptoDays">Unpaid PTO Days</label>
+              <input id="ptoDays" class="fd-input fd-input-sm tabular" type="number" min="0" max="200" step="1" />
+            </div>
+            <div>
+              <label class="fd-label" for="sickDays">Sick Days</label>
+              <input id="sickDays" class="fd-input fd-input-sm tabular" type="number" min="0" max="100" step="1" />
+            </div>
+            <div>
+              <label class="fd-label" for="publicHolidays">Public Holidays</label>
+              <input id="publicHolidays" class="fd-input fd-input-sm tabular" type="number" min="0" max="60" step="1" />
+            </div>
+          </div>
 
-      <aside class="card summary-box" aria-label="Calculated rate summary">
-        <h2 style="margin-top:0;">Recommended Pricing</h2>
-        <div class="kpi-grid">
-          <div class="kpi-box primary">
-            <div class="kpi-label">Recommended Hourly</div>
-            <div class="kpi-value" id="outRecHourly">$0.00</div>
+          <div class="fd-mt-12">
+            <label class="fd-label" for="nonBillablePct">
+              <span>Non-Billable Admin / Sales / Marketing Ratio</span>
+              <span class="mono tabular" id="utilInlineLabel">35% admin → <strong>65% billable</strong></span>
+            </label>
+            <div class="rc-slider-row">
+              <input type="range" class="fd-range" id="nonBillableSlider" min="0" max="75" step="1" aria-label="Non-billable ratio slider" />
+              <input id="nonBillablePct" class="fd-input fd-input-sm tabular" type="number" min="0" max="85" step="1" />
+            </div>
           </div>
-          <div class="kpi-box">
-            <div class="kpi-label">Day Rate (8 hrs)</div>
-            <div class="kpi-value" id="outDayRate">$0.00</div>
-          </div>
-          <div class="kpi-box">
-            <div class="kpi-label">Break-Even Hourly</div>
-            <div class="kpi-value" id="outBreakEven">$0.00</div>
-          </div>
-          <div class="kpi-box">
-            <div class="kpi-label">Billable Hours / Yr</div>
-            <div class="kpi-value" id="outAnnualHours">0</div>
-          </div>
-        </div>
 
-        <div class="small muted">Annual Revenue Mix (<strong id="outAnnualRev">$0.00</strong> / yr)</div>
-        <div class="split-bar" role="img" aria-label="Annual revenue breakdown between net income, tax reserve, expenses, and profit buffer">
-          <div class="seg-net" id="barNet" style="width:25%"></div>
-          <div class="seg-tax" id="barTax" style="width:25%"></div>
-          <div class="seg-exp" id="barExp" style="width:25%"></div>
-          <div class="seg-profit" id="barProfit" style="width:25%"></div>
-        </div>
-        <div class="legend">
-          <span><i class="dot seg-net"></i>Net: <strong id="legNet">$0</strong></span>
-          <span><i class="dot seg-tax"></i>Tax: <strong id="legTax">$0</strong></span>
-          <span><i class="dot seg-exp"></i>Exp: <strong id="legExp">$0</strong></span>
-          <span><i class="dot seg-profit"></i>Profit: <strong id="legProfit">$0</strong></span>
-        </div>
+          <hr class="rc-divider" />
 
-        <div class="summary-line">
-          <span class="muted">Monthly Revenue Target</span>
-          <strong id="outMonthlyRev">$0.00</strong>
-        </div>
-        <div class="summary-line">
-          <span class="muted">Effective Net / Billable Hr</span>
-          <span id="outEffNet">$0.00</span>
-        </div>
+          <div class="fd-row-between fd-mb-8">
+            <h2 class="rc-sec-title" style="margin:0">Itemized Business Expenses</h2>
+            <div class="fd-row">
+              <span class="fd-badge tabular" id="expenseTotalBadge">$0/yr</span>
+              <button type="button" class="fd-btn fd-btn-sm" id="addExpenseBtn"></button>
+            </div>
+          </div>
+          <div class="rc-exp-list" id="expenseList"></div>
+        </section>
 
-        <h3 style="margin-top:16px;">Project Quote (<span id="outProjHrs">0</span> hrs)</h3>
-        <div class="summary-line">
-          <span class="muted">Base Project Quote</span>
-          <strong id="outProjQuote">$0.00</strong>
-        </div>
-        <div class="summary-line">
-          <span class="muted">Range (-10% to +20%)</span>
-          <span id="outProjRange">$0.00 – $0.00</span>
-        </div>
-        <div class="summary-line">
-          <span class="muted">Built-in Profit Buffer</span>
-          <span id="outProjProfit">$0.00</span>
-        </div>
+        <!-- Tabbed Quote / Retainer / Scenarios Workbench -->
+        <section class="fd-panel" aria-label="Quotes, retainers and scenario comparison">
+          <div class="fd-panel-header">
+            <div class="fd-tabs" id="moduleTabs" role="tablist" aria-label="Pricing modules">
+              <button type="button" class="fd-tab is-active" role="tab" aria-selected="true" data-tab="quotes">3-Tier Quotes</button>
+              <button type="button" class="fd-tab" role="tab" aria-selected="false" data-tab="retainer">Retainer Simulator</button>
+              <button type="button" class="fd-tab" role="tab" aria-selected="false" data-tab="scenarios">Scenarios A/B <span class="fd-badge" id="scenarioCountBadge">0</span></button>
+            </div>
+          </div>
 
-        <div id="retainerSection">
-          <h3 style="margin-top:16px;">Monthly Retainer (<span id="outRetHrs">0</span> hrs/mo)</h3>
-          <div class="summary-line">
-            <span class="muted">Retainer Rate (<span id="outRetDisc">0</span>% off)</span>
-            <span id="outRetHourly">$0.00/hr</span>
+          <!-- 3-Tier Quote Builder -->
+          <div id="mod-quotes" class="fd-panel-pad fd-panel-swap">
+            <div class="fd-form-grid fd-mb-12">
+              <div>
+                <label class="fd-label" for="quoteTitle">Proposal / Project Title</label>
+                <input id="quoteTitle" class="fd-input fd-input-sm" type="text" placeholder="Website Redesign & Launch" />
+              </div>
+              <div>
+                <label class="fd-label" for="clientName">Client Name</label>
+                <input id="clientName" class="fd-input fd-input-sm" type="text" placeholder="Acme Corp" />
+              </div>
+              <div>
+                <label class="fd-label" for="projectHours">Base Estimated Hours</label>
+                <input id="projectHours" class="fd-input fd-input-sm tabular" type="number" min="1" step="1" />
+              </div>
+            </div>
+            <div class="rc-tier-grid" id="tierCards"></div>
           </div>
-          <div class="summary-line">
-            <span class="muted">Monthly Retainer Fee</span>
-            <strong id="outRetMonthly">$0.00</strong>
-          </div>
-          <div class="summary-line">
-            <span class="muted">Annual Value (<span id="outRetShare">0</span>% of target)</span>
-            <span id="outRetAnnual">$0.00</span>
-          </div>
-          <div class="summary-line total" style="font-size:1.05rem;">
-            <span>Margin vs. Break-Even</span>
-            <span id="outRetMargin">$0.00/mo</span>
-          </div>
-          <div class="warn-note" id="retainerWarn" hidden>
-            Heads up: your discounted retainer hourly rate is below your break-even rate. Reduce the discount or raise your base rate.
-          </div>
-        </div>
 
-        <div class="actions no-print">
-          <button type="button" class="btn btn-primary" id="printBtn">Print / Save PDF</button>
-          <button type="button" class="btn" id="summaryBtn">Export Summary (.txt)</button>
-          <button type="button" class="btn" id="csvBtn">Export CSV</button>
-          <button type="button" class="btn" id="copyBtn">Copy Summary</button>
+          <!-- Retainer Profitability Simulator -->
+          <div id="mod-retainer" class="fd-panel-pad fd-panel-swap" hidden>
+            <div class="fd-form-grid">
+              <div>
+                <label class="fd-label" for="retainerHoursPerMonth">Retainer Hours / Month</label>
+                <div class="rc-slider-row">
+                  <input type="range" class="fd-range" id="retainerHoursSlider" min="0" max="140" step="1" aria-label="Retainer hours slider" />
+                  <input id="retainerHoursPerMonth" class="fd-input fd-input-sm tabular" type="number" min="0" max="400" step="1" />
+                </div>
+              </div>
+              <div>
+                <label class="fd-label" for="retainerDiscountPct">Retainer Discount %</label>
+                <div class="rc-slider-row">
+                  <input type="range" class="fd-range" id="retainerDiscountSlider" min="0" max="50" step="0.5" aria-label="Retainer discount slider" />
+                  <input id="retainerDiscountPct" class="fd-input fd-input-sm tabular" type="number" min="0" max="60" step="0.5" />
+                </div>
+              </div>
+            </div>
+
+            <div class="rc-retainer-meter" aria-hidden="true">
+              <div class="rc-meter-fill" id="retainerMeterFill" style="width:60%;background:var(--success)"></div>
+              <div class="rc-meter-marker" id="retainerMeterMarker" style="left:75%" title="Break-even floor"></div>
+            </div>
+            <div class="fd-row-between fd-small fd-muted">
+              <span class="tabular" id="meterFloorLabel">Break-even floor: $0/hr</span>
+              <span class="tabular" id="meterMaxDiscLabel">Max safe discount: 0%</span>
+            </div>
+
+            <div id="retainerAlert" class="fd-status fd-mt-12" role="status"></div>
+
+            <div class="fd-stats fd-mt-12">
+              <div class="fd-stat"><div class="fd-stat-label">Effective Rate</div><div class="fd-stat-value" id="retEffRate">$0/hr</div></div>
+              <div class="fd-stat"><div class="fd-stat-label">Monthly Fee</div><div class="fd-stat-value" id="retMonthlyFee">$0</div></div>
+              <div class="fd-stat"><div class="fd-stat-label">Annual Value</div><div class="fd-stat-value" id="retAnnualFee">$0</div></div>
+              <div class="fd-stat"><div class="fd-stat-label">Above Break-Even</div><div class="fd-stat-value" id="retProfitMo">$0/mo</div></div>
+            </div>
+          </div>
+
+          <!-- Saved Scenarios Side-by-Side Comparison -->
+          <div id="mod-scenarios" class="fd-panel-pad fd-panel-swap" hidden>
+            <div class="fd-row" style="margin-bottom:12px">
+              <label for="scenarioNameInput" class="fd-sr-only">Scenario name</label>
+              <input id="scenarioNameInput" class="fd-input fd-input-sm" type="text" placeholder="Scenario name (e.g. Solo 25% Tax)" style="flex:1 1 180px" />
+              <button type="button" class="fd-btn fd-btn-sm fd-btn-accent" id="saveScenarioBtn">Save Current</button>
+            </div>
+            <div class="fd-form-grid fd-mb-12">
+              <div>
+                <label class="fd-label" for="scenarioASelect">Scenario A (Baseline)</label>
+                <select id="scenarioASelect" class="fd-select fd-select-sm"></select>
+              </div>
+              <div>
+                <label class="fd-label" for="scenarioBSelect">Scenario B (Compare)</label>
+                <select id="scenarioBSelect" class="fd-select fd-select-sm"></select>
+              </div>
+            </div>
+            <div id="scenarioCompareWrap" class="fd-table-wrap"></div>
+            <div id="scenarioSavedList" class="fd-stack fd-mt-12"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Sticky KPI Summary + Interactive SVG Charts -->
+      <aside class="rc-sticky" aria-label="Calculated rates and visual charts">
+        <div class="fd-panel fd-panel-pad fd-stack">
+          <div class="rc-hero-kpi">
+            <div>
+              <div class="fd-small fd-muted" style="font-weight:600;text-transform:uppercase;letter-spacing:0.05em">Required Hourly Rate</div>
+              <div class="rc-hero-rate" id="outHourly">$0.00</div>
+            </div>
+            <div style="text-align:right">
+              <span class="fd-badge fd-badge-warning tabular" id="outBreakEvenBadge">Floor $0.00/hr</span>
+              <div class="fd-small fd-muted tabular" style="margin-top:4px" id="outEffNet">Net $0.00/billable hr</div>
+            </div>
+          </div>
+
+          <div class="rc-kpi-grid">
+            <div class="fd-stat"><div class="fd-stat-label">Daily Rate (8h)</div><div class="fd-stat-value" id="outDaily">$0</div></div>
+            <div class="fd-stat"><div class="fd-stat-label">Weekly Rate</div><div class="fd-stat-value" id="outWeekly">$0</div></div>
+            <div class="fd-stat"><div class="fd-stat-label">Monthly Gross</div><div class="fd-stat-value" id="outMonthly">$0</div></div>
+            <div class="fd-stat"><div class="fd-stat-label">Annual Gross</div><div class="fd-stat-value" id="outAnnual">$0</div></div>
+          </div>
+
+          <!-- Interactive SVG Stacked Revenue Breakdown -->
+          <div class="rc-chart-box">
+            <div class="fd-row-between fd-mb-8">
+              <strong style="font-size:12.5px">Annual Revenue Breakdown</strong>
+              <span class="fd-small fd-muted tabular" id="breakdownHoverInfo">Hover segment to inspect</span>
+            </div>
+            <div id="breakdownSvgWrap"></div>
+            <div class="rc-legend" id="breakdownLegend"></div>
+          </div>
+
+          <!-- Interactive SVG Utilization Sensitivity Curve -->
+          <div class="rc-chart-box">
+            <div class="fd-row-between fd-mb-8">
+              <strong style="font-size:12.5px">Utilization Sensitivity Curve</strong>
+              <span class="fd-small fd-muted">
+                <span style="color:#1d4ed8">●</span> Target ·
+                <span style="color:#d97706">┄</span> Floor ·
+                <span style="color:#047857">●</span> Current
+              </span>
+            </div>
+            <div id="curveSvgWrap"></div>
+            <div class="rc-curve-readout" id="curveReadout">Hover curve points to compare hourly rate across utilization levels.</div>
+          </div>
+
+          <div class="rc-export-row no-print">
+            <button type="button" class="fd-btn fd-btn-accent" id="downloadPdfBtn"></button>
+            <button type="button" class="fd-btn fd-btn-primary" id="copySummaryBtn"></button>
+            <button type="button" class="fd-btn fd-btn-sm" id="downloadCsvBtn"></button>
+            <button type="button" class="fd-btn fd-btn-sm" id="downloadJsonBtn"></button>
+          </div>
+          <div class="fd-row-between fd-small fd-muted no-print">
+            <span id="saveStatus" aria-live="polite">Autosaved locally</span>
+            <a href="/tools/invoice-calculator/">Open Invoice Studio →</a>
+          </div>
         </div>
-        <p class="small muted mt-12 no-print status-toast" id="saveStatus" aria-live="polite">Inputs autosave locally in your browser.</p>
       </aside>
     </div>
 
-    <section class="card cta-strip no-print">
-      <h3>Coming Soon: Freelance Client Ops Starter Kit</h3>
-      <p>Ready to turn these rates into client billing? Send a polished bill with our free <a href="/tools/invoice-calculator/">Invoice &amp; Tax Calculator</a>. We are also preparing an offline Freelance Client Ops Starter Kit (pricing worksheet, retainer tracker, and invoice templates) on <a href="/">the ForgeDesk hub</a>.</p>
+    <section class="fd-pro-banner fd-mt-24 no-print">
+      <div>
+        <h3>Multi-Currency Finance Bundle</h3>
+        <p>Take your pricing workflow offline with ForgeDesk's editable rate sheets, quarterly tax reserve trackers, and client proposal playbooks—transparent one-time purchase, no subscription.</p>
+      </div>
+      <a class="fd-btn fd-btn-primary" href="/pricing/">View Pricing &amp; Pro Kits</a>
     </section>
 
-    <section class="faq no-print">
-      <h2>Frequently Asked Questions</h2>
-      <details>
-        <summary>How is the profit margin buffer applied?</summary>
-        <p>Your profit margin is modeled as a share of gross revenue: <code>Gross Revenue = Base Revenue / (1 - Margin %)</code>. That ensures once expenses, taxes, and your target net pay are covered, the remaining buffer truly equals your chosen percentage of revenue.</p>
-      </details>
-      <details>
-        <summary>Should I bill hourly or quote a fixed project fee?</summary>
-        <p>Use the base quote when scope is well defined, and add the +20% buffer if requirements are still evolving. Retainers work best when offering predictable monthly capacity in exchange for a modest discount (typically 5%–15%).</p>
-      </details>
-      <details>
-        <summary>Does this replace tax or accounting advice?</summary>
-        <p>No. This calculator gives fast, transparent planning estimates. Tax reserve percentages vary by country, entity type, and deductions—always verify local obligations with an accountant.</p>
-      </details>
+    <section class="fd-mt-24 no-print" aria-label="Frequently asked questions">
+      <h2 style="font-size:18px;letter-spacing:-0.02em;margin:0 0 12px">Frequently Asked Questions</h2>
+      <div class="fd-faq">
+        <details>
+          <summary>
+            <span>Why does a 35% non-billable ratio raise my hourly rate so sharply?</span>
+            <svg class="fd-icon fd-icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div>Proposals, sales calls, invoicing, bookkeeping, and marketing are unpaid hours. Every hour shifted from billable to non-billable compresses the denominator your annual revenue must be earned across—watch the Utilization Sensitivity Curve above to see the exact steepness.</div>
+        </details>
+        <details>
+          <summary>
+            <span>How is the business profit margin buffer calculated?</span>
+            <svg class="fd-icon fd-icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div>Profit margin is modeled as a true share of gross revenue: <code>Gross = Base Revenue / (1 − Margin %)</code>. That keeps your retained buffer equal to the exact percentage you choose after expenses, taxes, savings, and net income.</div>
+        </details>
+        <details>
+          <summary>
+            <span>How should I present Good / Better / Best quotes to clients?</span>
+            <svg class="fd-icon fd-icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div>Three-tier proposals shift the client decision from "yes or no" to "which level fits best." Export the generated Quote PDF directly or copy the formatted proposal summary into an email.</div>
+        </details>
+      </div>
     </section>
+
+    <section class="fd-mt-24 no-print" id="fd-related-slot"></section>
   </main>
 
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <span>&copy; 2026 ForgeDesk. Fast, private browser utilities.</span>
-      <div class="footer-links">
-        <a href="/about/">About</a>
-        <a href="/privacy/">Privacy</a>
-        <a href="/terms/">Terms</a>
-        <a href="/contact/">Contact</a>
-      </div>
-    </div>
-  </footer>
+  <div id="fd-footer-slot"></div>
 
   <script type="module">
+    import { initShell, createUndoStack, initSlidingTabs, escapeHtml } from "/assets/shell.js";
+    import { icon } from "/assets/icons.js";
+    import { buildDocumentPdfBytes } from "/assets/pdf-writer.js";
     import {
+      CURRENCIES,
       DEFAULT_RATE_INPUT,
+      normalizeRateInput,
       calculateRates,
       formatMoney,
+      buildRevenueBreakdownSvg,
+      buildUtilizationCurveSvg,
+      compareScenarios,
       ratesToSummaryText,
       ratesToCsv,
+      ratesToQuotePdfPayload,
     } from "./calc.js";
-    import { downloadTextFile } from "/assets/app.js";
 
-    const STORAGE_KEY = "forgedesk_rate_calc_v1";
-    const FIELD_IDS = [
-      "currency",
-      "targetMonthlyNet",
-      "taxReservePct",
-      "monthlyExpenses",
-      "workingWeeksPerYear",
-      "billableHoursPerWeek",
-      "profitMarginPct",
-      "projectHours",
-      "retainerHoursPerMonth",
-      "retainerDiscountPct",
-    ];
+    const shell = initShell({ toolSlug: "freelance-rate-calculator" });
+    const DRAFT_KEY = "forgedesk_rate_studio_v2";
+    const SCENARIOS_KEY = "forgedesk_rate_scenarios_v2";
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return { ...DEFAULT_RATE_INPUT };
-        return { ...DEFAULT_RATE_INPUT, ...JSON.parse(raw) };
-      } catch {
-        return { ...DEFAULT_RATE_INPUT };
-      }
-    }
-
-    let state = loadState();
-    const els = {};
-    for (const id of FIELD_IDS) els[id] = document.getElementById(id);
-
-    const out = {
-      recHourly: document.getElementById("outRecHourly"),
-      dayRate: document.getElementById("outDayRate"),
-      breakEven: document.getElementById("outBreakEven"),
-      annualHours: document.getElementById("outAnnualHours"),
-      annualRev: document.getElementById("outAnnualRev"),
-      barNet: document.getElementById("barNet"),
-      barTax: document.getElementById("barTax"),
-      barExp: document.getElementById("barExp"),
-      barProfit: document.getElementById("barProfit"),
-      legNet: document.getElementById("legNet"),
-      legTax: document.getElementById("legTax"),
-      legExp: document.getElementById("legExp"),
-      legProfit: document.getElementById("legProfit"),
-      monthlyRev: document.getElementById("outMonthlyRev"),
-      effNet: document.getElementById("outEffNet"),
-      projHrs: document.getElementById("outProjHrs"),
-      projQuote: document.getElementById("outProjQuote"),
-      projRange: document.getElementById("outProjRange"),
-      projProfit: document.getElementById("outProjProfit"),
-      retainerSection: document.getElementById("retainerSection"),
-      retHrs: document.getElementById("outRetHrs"),
-      retDisc: document.getElementById("outRetDisc"),
-      retHourly: document.getElementById("outRetHourly"),
-      retMonthly: document.getElementById("outRetMonthly"),
-      retShare: document.getElementById("outRetShare"),
-      retAnnual: document.getElementById("outRetAnnual"),
-      retMargin: document.getElementById("outRetMargin"),
-      retainerWarn: document.getElementById("retainerWarn"),
-      saveStatus: document.getElementById("saveStatus"),
+    const readJson = (k, fb) => { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch { return fb; } };
+    const writeJson = (k, v) => {
+      try { localStorage.setItem(k, JSON.stringify(v)); return true; }
+      catch { shell.showToast("Local storage unavailable or full", "warn"); return false; }
     };
 
-    function syncInputs() {
-      for (const id of FIELD_IDS) {
-        els[id].value = state[id];
-      }
+    let state = normalizeRateInput(readJson(DRAFT_KEY, null) || DEFAULT_RATE_INPUT);
+    let scenarios = readJson(SCENARIOS_KEY, []);
+    if (!Array.isArray(scenarios)) scenarios = [];
+    let undoTimer = null;
+    const undoStack = createUndoStack(state, 50);
+
+    // Mount icons
+    document.getElementById("heroIcon").innerHTML = icon("calculator", "fd-icon-lg");
+    document.getElementById("undoBtn").innerHTML = `${icon("undo", "fd-icon-sm")} Undo`;
+    document.getElementById("redoBtn").innerHTML = `${icon("redo", "fd-icon-sm")} Redo`;
+    document.getElementById("resetBtn").innerHTML = `${icon("refresh", "fd-icon-sm")} Reset`;
+    document.getElementById("addExpenseBtn").innerHTML = `${icon("plus", "fd-icon-sm")} Add Expense`;
+    document.getElementById("downloadPdfBtn").innerHTML = `${icon("download", "fd-icon-sm")} Quote PDF`;
+    document.getElementById("copySummaryBtn").innerHTML = `${icon("copy", "fd-icon-sm")} Copy Summary`;
+    document.getElementById("downloadCsvBtn").innerHTML = `${icon("table", "fd-icon-sm")} Export CSV`;
+    document.getElementById("downloadJsonBtn").innerHTML = `${icon("braces", "fd-icon-sm")} Export JSON`;
+
+    const els = {
+      currency: document.getElementById("currency"),
+      incomeLabel: document.getElementById("incomeLabel"),
+      targetNetIncome: document.getElementById("targetNetIncome"),
+      taxReservePct: document.getElementById("taxReservePct"),
+      taxReserveSlider: document.getElementById("taxReserveSlider"),
+      taxPctVal: document.getElementById("taxPctVal"),
+      savingsPct: document.getElementById("savingsPct"),
+      savingsSlider: document.getElementById("savingsSlider"),
+      profitMarginPct: document.getElementById("profitMarginPct"),
+      marginSlider: document.getElementById("marginSlider"),
+      workDaysPerWeek: document.getElementById("workDaysPerWeek"),
+      hoursPerDay: document.getElementById("hoursPerDay"),
+      ptoDays: document.getElementById("ptoDays"),
+      sickDays: document.getElementById("sickDays"),
+      publicHolidays: document.getElementById("publicHolidays"),
+      nonBillablePct: document.getElementById("nonBillablePct"),
+      nonBillableSlider: document.getElementById("nonBillableSlider"),
+      utilInlineLabel: document.getElementById("utilInlineLabel"),
+      utilSummaryBadge: document.getElementById("utilSummaryBadge"),
+      capacityPill: document.getElementById("capacityPill"),
+      expenseTotalBadge: document.getElementById("expenseTotalBadge"),
+      expenseList: document.getElementById("expenseList"),
+      quoteTitle: document.getElementById("quoteTitle"),
+      clientName: document.getElementById("clientName"),
+      projectHours: document.getElementById("projectHours"),
+      tierCards: document.getElementById("tierCards"),
+      retainerHoursPerMonth: document.getElementById("retainerHoursPerMonth"),
+      retainerHoursSlider: document.getElementById("retainerHoursSlider"),
+      retainerDiscountPct: document.getElementById("retainerDiscountPct"),
+      retainerDiscountSlider: document.getElementById("retainerDiscountSlider"),
+      retainerMeterFill: document.getElementById("retainerMeterFill"),
+      retainerMeterMarker: document.getElementById("retainerMeterMarker"),
+      meterFloorLabel: document.getElementById("meterFloorLabel"),
+      meterMaxDiscLabel: document.getElementById("meterMaxDiscLabel"),
+      retainerAlert: document.getElementById("retainerAlert"),
+      retEffRate: document.getElementById("retEffRate"),
+      retMonthlyFee: document.getElementById("retMonthlyFee"),
+      retAnnualFee: document.getElementById("retAnnualFee"),
+      retProfitMo: document.getElementById("retProfitMo"),
+      scenarioNameInput: document.getElementById("scenarioNameInput"),
+      scenarioASelect: document.getElementById("scenarioASelect"),
+      scenarioBSelect: document.getElementById("scenarioBSelect"),
+      scenarioCompareWrap: document.getElementById("scenarioCompareWrap"),
+      scenarioSavedList: document.getElementById("scenarioSavedList"),
+      scenarioCountBadge: document.getElementById("scenarioCountBadge"),
+      outHourly: document.getElementById("outHourly"),
+      outBreakEvenBadge: document.getElementById("outBreakEvenBadge"),
+      outEffNet: document.getElementById("outEffNet"),
+      outDaily: document.getElementById("outDaily"),
+      outWeekly: document.getElementById("outWeekly"),
+      outMonthly: document.getElementById("outMonthly"),
+      outAnnual: document.getElementById("outAnnual"),
+      breakdownSvgWrap: document.getElementById("breakdownSvgWrap"),
+      breakdownLegend: document.getElementById("breakdownLegend"),
+      breakdownHoverInfo: document.getElementById("breakdownHoverInfo"),
+      curveSvgWrap: document.getElementById("curveSvgWrap"),
+      curveReadout: document.getElementById("curveReadout"),
+      saveStatus: document.getElementById("saveStatus"),
+      undoBtn: document.getElementById("undoBtn"),
+      redoBtn: document.getElementById("redoBtn"),
+    };
+
+    Object.entries(CURRENCIES).forEach(([code, cfg]) => {
+      const opt = document.createElement("option");
+      opt.value = code;
+      opt.textContent = cfg.label;
+      els.currency.appendChild(opt);
+    });
+
+    const incomeTabs = initSlidingTabs(document.getElementById("incomeModeTabs"), (tabId) => {
+      const nextMode = tabId === "monthly" ? "monthly" : "annual";
+      if (state.incomeMode === nextMode) return;
+      state.targetNetIncome =
+        nextMode === "monthly"
+          ? Math.round((state.targetNetIncome / 12) * 100) / 100
+          : Math.round(state.targetNetIncome * 12);
+      state.incomeMode = nextMode;
+      syncInputs();
+      commit(true);
+    });
+
+    initSlidingTabs(document.getElementById("moduleTabs"), (tabId) => {
+      ["quotes", "retainer", "scenarios"].forEach((id) => {
+        document.getElementById(`mod-${id}`).hidden = id !== tabId;
+      });
+      if (tabId === "scenarios") renderScenarios();
+    });
+
+    function syncUndo() {
+      els.undoBtn.disabled = !undoStack.canUndo();
+      els.redoBtn.disabled = !undoStack.canRedo();
     }
 
-    function persist() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        out.saveStatus.textContent = "Saved locally (" + new Date().toLocaleTimeString() + ").";
-      } catch {
-        out.saveStatus.textContent = "Local storage unavailable in this browser context.";
+    function commit(immediate = false) {
+      if (immediate) {
+        clearTimeout(undoTimer);
+        undoStack.push(state);
+        syncUndo();
+      } else {
+        clearTimeout(undoTimer);
+        undoTimer = setTimeout(() => {
+          undoStack.push(state);
+          syncUndo();
+        }, 300);
       }
+      if (writeJson(DRAFT_KEY, state)) {
+        els.saveStatus.textContent = `Saved ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+      }
+      render();
+    }
+
+    function syncInputs() {
+      els.currency.value = state.currency;
+      els.incomeLabel.textContent = state.incomeMode === "monthly" ? "Target Monthly Net" : "Target Annual Net";
+      els.targetNetIncome.value = state.targetNetIncome;
+      els.taxReservePct.value = state.taxReservePct;
+      els.taxReserveSlider.value = Math.min(60, state.taxReservePct);
+      els.savingsPct.value = state.savingsPct;
+      els.savingsSlider.value = Math.min(40, state.savingsPct);
+      els.profitMarginPct.value = state.profitMarginPct;
+      els.marginSlider.value = Math.min(50, state.profitMarginPct);
+      els.workDaysPerWeek.value = state.workDaysPerWeek;
+      els.hoursPerDay.value = state.hoursPerDay;
+      els.ptoDays.value = state.ptoDays;
+      els.sickDays.value = state.sickDays;
+      els.publicHolidays.value = state.publicHolidays;
+      els.nonBillablePct.value = state.nonBillablePct;
+      els.nonBillableSlider.value = Math.min(75, state.nonBillablePct);
+      els.quoteTitle.value = state.quoteTitle;
+      els.clientName.value = state.clientName;
+      els.projectHours.value = state.projectHours;
+      els.retainerHoursPerMonth.value = state.retainerHoursPerMonth;
+      els.retainerHoursSlider.value = Math.min(140, state.retainerHoursPerMonth);
+      els.retainerDiscountPct.value = state.retainerDiscountPct;
+      els.retainerDiscountSlider.value = Math.min(50, state.retainerDiscountPct);
+
+      document.querySelectorAll("#incomeModeTabs .fd-tab").forEach((t) => {
+        const on = t.dataset.tab === state.incomeMode;
+        t.classList.toggle("is-active", on);
+        t.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      requestAnimationFrame(() => incomeTabs?.refresh?.());
+      renderExpenses();
+      renderTierInputs();
+    }
+
+    function renderExpenses() {
+      els.expenseList.innerHTML = "";
+      state.expenses.forEach((exp, idx) => {
+        const row = document.createElement("div");
+        row.className = "rc-exp-row";
+        const lbl = document.createElement("input");
+        lbl.type = "text";
+        lbl.className = "fd-input fd-input-sm";
+        lbl.value = exp.label;
+        lbl.placeholder = "Expense item";
+        lbl.setAttribute("aria-label", `Expense ${idx + 1} label`);
+        lbl.addEventListener("input", () => { state.expenses[idx].label = lbl.value; commit(false); });
+
+        const amt = document.createElement("input");
+        amt.type = "number";
+        amt.min = "0";
+        amt.step = "10";
+        amt.className = "fd-input fd-input-sm tabular";
+        amt.style.textAlign = "right";
+        amt.value = exp.amount;
+        amt.setAttribute("aria-label", `Expense ${idx + 1} amount`);
+        amt.addEventListener("input", () => { state.expenses[idx].amount = Number(amt.value) || 0; commit(false); });
+
+        const cyc = document.createElement("select");
+        cyc.className = "fd-select fd-select-sm";
+        cyc.setAttribute("aria-label", `Expense ${idx + 1} cycle`);
+        cyc.innerHTML = `<option value="monthly">/ month</option><option value="annual">/ year</option>`;
+        cyc.value = exp.cycle;
+        cyc.addEventListener("change", () => { state.expenses[idx].cycle = cyc.value; commit(true); });
+
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.className = "rc-rm-btn";
+        rm.setAttribute("aria-label", `Remove expense ${exp.label}`);
+        rm.innerHTML = icon("trash", "fd-icon-sm");
+        rm.addEventListener("click", () => {
+          const [removed] = state.expenses.splice(idx, 1);
+          renderExpenses();
+          commit(true);
+          shell.showToast(`Removed "${removed.label}"`, "info", {
+            actionLabel: "Undo",
+            onAction: () => {
+              state.expenses.splice(idx, 0, removed);
+              renderExpenses();
+              commit(true);
+            },
+          });
+        });
+
+        row.append(lbl, amt, cyc, rm);
+        els.expenseList.appendChild(row);
+      });
+    }
+
+    function renderTierInputs() {
+      els.tierCards.innerHTML = "";
+      state.tiers.forEach((t, idx) => {
+        const card = document.createElement("div");
+        card.className = `rc-tier-card ${idx === 1 ? "is-featured" : ""}`;
+        card.innerHTML = `
+          <div class="fd-row-between">
+            <input type="text" class="fd-input fd-input-sm" style="font-weight:600" data-k="name" value="${escapeHtml(t.name)}" aria-label="Tier ${idx + 1} name" />
+          </div>
+          <div class="rc-tier-price" data-price-idx="${idx}">$0</div>
+          <div class="rc-tier-meta" data-meta-idx="${idx}">0h · $0/h · 0% margin</div>
+          <div class="fd-form-grid" style="grid-template-columns:1fr 1fr;gap:6px">
+            <div>
+              <label class="fd-label" for="tierHrs-${idx}" style="font-size:10.5px">Hrs ×</label>
+              <input id="tierHrs-${idx}" type="number" class="fd-input fd-input-sm tabular" min="0.25" max="5" step="0.05" data-k="hoursMultiplier" value="${t.hoursMultiplier}" aria-label="Tier ${idx + 1} hours multiplier" />
+            </div>
+            <div>
+              <label class="fd-label" for="tierVal-${idx}" style="font-size:10.5px">Value ×</label>
+              <input id="tierVal-${idx}" type="number" class="fd-input fd-input-sm tabular" min="0.5" max="5" step="0.05" data-k="valueMultiplier" value="${t.valueMultiplier}" aria-label="Tier ${idx + 1} value multiplier" />
+            </div>
+          </div>
+          <textarea class="fd-textarea" rows="3" style="font-size:12px" data-k="scope" aria-label="Tier ${idx + 1} scope lines">${escapeHtml(t.scope)}</textarea>
+        `;
+        card.querySelectorAll("[data-k]").forEach((inp) => {
+          inp.addEventListener("input", () => {
+            const k = inp.dataset.k;
+            state.tiers[idx][k] = k.endsWith("Multiplier") ? Number(inp.value) || 1 : inp.value;
+            commit(false);
+          });
+        });
+        els.tierCards.appendChild(card);
+      });
     }
 
     function render() {
       const res = calculateRates(state);
       const cur = res.input.currency;
-      const m = (v) => formatMoney(v, cur);
+      const m = (v, d = 2) => formatMoney(v, cur, { decimals: d });
 
-      out.recHourly.textContent = m(res.recommendedHourlyRate);
-      out.dayRate.textContent = m(res.dayRate);
-      out.breakEven.textContent = m(res.breakEvenHourlyRate);
-      out.annualHours.textContent = res.annualBillableHours.toLocaleString("en-US");
-      out.annualRev.textContent = m(res.annualGrossRevenue);
-      out.monthlyRev.textContent = m(res.monthlyRevenueTarget);
-      out.effNet.textContent = m(res.effectiveNetPerHour);
+      els.taxPctVal.textContent = `${res.input.taxReservePct}%`;
+      els.utilInlineLabel.innerHTML = `${res.input.nonBillablePct}% admin → <strong>${res.utilizationPct}% billable</strong>`;
+      els.utilSummaryBadge.textContent = `${res.utilizationPct}% Utilization · ${res.annualBillableHours.toLocaleString("en-US")} hrs/yr`;
+      els.capacityPill.textContent = `${res.workingDaysPerYear} work days · ${res.annualBillableHours.toLocaleString("en-US")} billable hrs/yr`;
+      els.expenseTotalBadge.textContent = `${m(res.annualExpenses, 0)}/yr`;
 
-      const total = res.annualGrossRevenue || 1;
-      out.barNet.style.width = `${(res.annualNetTarget / total) * 100}%`;
-      out.barTax.style.width = `${(res.annualTaxReserve / total) * 100}%`;
-      out.barExp.style.width = `${(res.annualExpenses / total) * 100}%`;
-      out.barProfit.style.width = `${(res.annualProfitBuffer / total) * 100}%`;
-      out.legNet.textContent = m(res.annualNetTarget);
-      out.legTax.textContent = m(res.annualTaxReserve);
-      out.legExp.textContent = m(res.annualExpenses);
-      out.legProfit.textContent = m(res.annualProfitBuffer);
+      els.outHourly.textContent = m(res.recommendedHourlyRate);
+      els.outBreakEvenBadge.textContent = `Floor ${m(res.breakEvenHourlyRate)}/hr`;
+      els.outEffNet.textContent = `Net ${m(res.effectiveNetPerHour)}/billable hr`;
+      els.outDaily.textContent = m(res.dailyRate, 0);
+      els.outWeekly.textContent = m(res.weeklyRate, 0);
+      els.outMonthly.textContent = m(res.monthlyRate, 0);
+      els.outAnnual.textContent = m(res.annualGrossRevenue, 0);
 
-      out.projHrs.textContent = String(res.input.projectHours);
-      out.projQuote.textContent = m(res.projectQuote);
-      out.projRange.textContent = `${m(res.projectTightEstimate)} – ${m(res.projectBufferedEstimate)}`;
-      out.projProfit.textContent = m(res.projectEstimatedProfit);
+      // Update tier live prices without recreating inputs (preserves focus!)
+      res.quoteTiers.forEach((t, idx) => {
+        const pEl = els.tierCards.querySelector(`[data-price-idx="${idx}"]`);
+        const mEl = els.tierCards.querySelector(`[data-meta-idx="${idx}"]`);
+        if (pEl) pEl.textContent = m(t.price, 0);
+        if (mEl) mEl.textContent = `${t.estimatedHours}h · ${m(t.effectiveHourly, 0)}/h · ${t.marginPct}% margin`;
+      });
 
-      out.retainerSection.hidden = res.input.retainerHoursPerMonth <= 0;
-      out.retHrs.textContent = String(res.input.retainerHoursPerMonth);
-      out.retDisc.textContent = String(res.input.retainerDiscountPct);
-      out.retHourly.textContent = `${m(res.retainerHourlyRate)}/hr`;
-      out.retMonthly.textContent = m(res.retainerMonthlyFee);
-      out.retShare.textContent = String(res.retainerShareOfTargetPct);
-      out.retAnnual.textContent = m(res.retainerAnnualFee);
+      // Retainer simulator
+      els.retEffRate.textContent = `${m(res.retainerHourlyRate)}/hr`;
+      els.retMonthlyFee.textContent = m(res.retainerMonthlyFee, 0);
+      els.retAnnualFee.textContent = m(res.retainerAnnualFee, 0);
       const sign = res.retainerMonthlyProfitAboveBreakEven >= 0 ? "+" : "";
-      out.retMargin.textContent = `${sign}${m(res.retainerMonthlyProfitAboveBreakEven)}/mo`;
-      out.retainerWarn.hidden = !res.retainerBelowBreakEven;
+      els.retProfitMo.textContent = `${sign}${m(res.retainerMonthlyProfitAboveBreakEven, 0)}/mo`;
+      els.meterFloorLabel.textContent = `Break-even floor: ${m(res.breakEvenHourlyRate)}/hr`;
+      els.meterMaxDiscLabel.textContent = `Max safe discount: ${res.maxSafeDiscountPct}%`;
 
-      persist();
+      const scaleMax = Math.max(1, res.recommendedHourlyRate * 1.1);
+      els.retainerMeterFill.style.width = `${Math.min(100, (res.retainerHourlyRate / scaleMax) * 100)}%`;
+      els.retainerMeterMarker.style.left = `${Math.min(100, (res.breakEvenHourlyRate / scaleMax) * 100)}%`;
+
+      if (res.retainerDangerLevel === "danger") {
+        els.retainerMeterFill.style.background = "var(--danger)";
+        els.retainerAlert.className = "fd-status err fd-mt-12";
+        els.retainerAlert.innerHTML = `${icon("alert", "fd-icon-sm")}<span><strong>Below Break-Even Warning:</strong> This ${res.input.retainerDiscountPct}% discount drops your rate to ${m(res.retainerHourlyRate)}/hr, losing ${m(Math.abs(res.retainerMonthlyProfitAboveBreakEven), 0)}/mo below your floor. Cap discount at <strong>${res.maxSafeDiscountPct}%</strong>.</span>`;
+      } else if (res.retainerDangerLevel === "caution") {
+        els.retainerMeterFill.style.background = "var(--warning)";
+        els.retainerAlert.className = "fd-status warn fd-mt-12";
+        els.retainerAlert.innerHTML = `${icon("alert", "fd-icon-sm")}<span><strong>Thin Margin Cushion:</strong> Retainer is within 10% of your break-even floor. Watch scope creep tightly.</span>`;
+      } else if (res.retainerDangerLevel === "idle") {
+        els.retainerMeterFill.style.background = "var(--border-strong)";
+        els.retainerAlert.className = "fd-status fd-mt-12";
+        els.retainerAlert.textContent = "Set monthly retainer hours above 0 to simulate recurring profitability.";
+      } else {
+        els.retainerMeterFill.style.background = "var(--success)";
+        els.retainerAlert.className = "fd-status ok fd-mt-12";
+        els.retainerAlert.innerHTML = `${icon("check", "fd-icon-sm")}<span><strong>Healthy Retainer:</strong> Covers ${res.retainerShareOfTargetPct}% of annual gross target with ${m(res.retainerMonthlyProfitAboveBreakEven, 0)}/mo cushion above break-even.</span>`;
+      }
+
+      // Interactive SVG Stacked Revenue Breakdown
+      els.breakdownSvgWrap.innerHTML = buildRevenueBreakdownSvg(res, cur);
+      els.breakdownLegend.innerHTML = res.breakdownSegments
+        .map(
+          (seg) => `<button type="button" class="rc-legend-item" data-leg-id="${seg.id}">
+            <span class="rc-dot" style="background:${seg.color}"></span>
+            <span>${escapeHtml(seg.label)}</span>
+            <strong class="mono tabular">${seg.pct.toFixed(0)}%</strong>
+          </button>`
+        )
+        .join("");
+
+      const highlightSeg = (segId) => {
+        const seg = res.breakdownSegments.find((s) => s.id === segId);
+        els.breakdownSvgWrap.querySelectorAll(".rc-seg").forEach((el) => {
+          el.classList.toggle("is-dim", Boolean(segId) && el.dataset.segId !== segId);
+        });
+        els.breakdownLegend.querySelectorAll(".rc-legend-item").forEach((el) => {
+          el.classList.toggle("is-active", Boolean(segId) && el.dataset.legId === segId);
+        });
+        els.breakdownHoverInfo.textContent = seg
+          ? `${seg.label}: ${m(seg.amount, 0)} (${seg.pct.toFixed(1)}%)`
+          : "Hover segment to inspect";
+      };
+      els.breakdownSvgWrap.querySelectorAll(".rc-seg").forEach((r) => {
+        r.addEventListener("pointerenter", () => highlightSeg(r.dataset.segId));
+        r.addEventListener("pointerleave", () => highlightSeg(""));
+      });
+      els.breakdownLegend.querySelectorAll(".rc-legend-item").forEach((b) => {
+        b.addEventListener("pointerenter", () => highlightSeg(b.dataset.legId));
+        b.addEventListener("pointerleave", () => highlightSeg(""));
+        b.addEventListener("focus", () => highlightSeg(b.dataset.legId));
+        b.addEventListener("blur", () => highlightSeg(""));
+      });
+
+      // Interactive SVG Utilization Sensitivity Curve
+      els.curveSvgWrap.innerHTML = buildUtilizationCurveSvg(state, cur);
+      els.curveSvgWrap.querySelectorAll(".rc-curve-dot").forEach((dot) => {
+        dot.addEventListener("pointerenter", () => {
+          els.curveReadout.textContent = `${dot.dataset.util}% util (${dot.dataset.hrs} hrs/yr) → Target ${m(Number(dot.dataset.rate))}/hr · Floor ${m(Number(dot.dataset.be))}/hr`;
+        });
+        dot.addEventListener("pointerleave", () => {
+          els.curveReadout.textContent = "Hover curve points to compare hourly rate across utilization levels.";
+        });
+      });
+
+      els.scenarioCountBadge.textContent = String(scenarios.length);
       return res;
     }
 
-    for (const id of FIELD_IDS) {
-      els[id].addEventListener("input", () => {
-        state[id] = els[id].value;
-        render();
+    function renderScenarios() {
+      els.scenarioCountBadge.textContent = String(scenarios.length);
+      const fill = (sel, allowCurrent = true) => {
+        const prev = sel.value;
+        sel.innerHTML = allowCurrent ? `<option value="__current__">Active Draft (Current)</option>` : "";
+        scenarios.forEach((s) => {
+          const opt = document.createElement("option");
+          opt.value = s.id;
+          opt.textContent = s.name;
+          sel.appendChild(opt);
+        });
+        if ([...sel.options].some((o) => o.value === prev)) sel.value = prev;
+      };
+      fill(els.scenarioASelect, true);
+      fill(els.scenarioBSelect, true);
+      if (scenarios.length && els.scenarioASelect.value === els.scenarioBSelect.value) {
+        els.scenarioBSelect.value = scenarios[0].id;
+      }
+
+      const resolveScenario = (id) => {
+        if (id === "__current__" || !id) return { name: "Current Draft", res: calculateRates(state) };
+        const found = scenarios.find((s) => s.id === id);
+        return found ? { name: found.name, res: calculateRates(found.data) } : { name: "Current Draft", res: calculateRates(state) };
+      };
+      const a = resolveScenario(els.scenarioASelect.value);
+      const b = resolveScenario(els.scenarioBSelect.value);
+      const diffRows = compareScenarios(a.res, b.res);
+      const cur = a.res.input.currency;
+      const fmtVal = (v, k) => (k === "money" ? formatMoney(v, cur, { decimals: 0 }) : k === "pct" ? `${v}%` : `${v}h`);
+
+      els.scenarioCompareWrap.innerHTML = `
+        <table class="fd-table">
+          <thead><tr><th>Metric</th><th class="num">${escapeHtml(a.name)}</th><th class="num">${escapeHtml(b.name)}</th><th class="num">Delta (B − A)</th></tr></thead>
+          <tbody>
+            ${diffRows
+              .map((r) => {
+                const cls = r.delta === 0 ? "fd-muted" : r.delta > 0 ? "rc-delta-pos" : "rc-delta-neg";
+                const sign = r.delta > 0 ? "+" : "";
+                return `<tr><td>${escapeHtml(r.label)}</td><td class="num">${escapeHtml(fmtVal(r.valA, r.kind))}</td><td class="num">${escapeHtml(fmtVal(r.valB, r.kind))}</td><td class="num ${cls}">${escapeHtml(sign + fmtVal(r.delta, r.kind))}</td></tr>`;
+              })
+              .join("")}
+          </tbody>
+        </table>
+      `;
+
+      els.scenarioSavedList.innerHTML = "";
+      if (!scenarios.length) {
+        els.scenarioSavedList.innerHTML = `<div class="fd-small fd-muted" style="text-align:center;padding:8px">Save two scenarios (e.g. "Conservative 20 PTO" vs "Stretch 30% Tax") to compare side-by-side.</div>`;
+        return;
+      }
+      scenarios.forEach((s) => {
+        const res = calculateRates(s.data);
+        const row = document.createElement("div");
+        row.className = "fd-row-between";
+        row.style.cssText = "padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-subtle)";
+        row.innerHTML = `
+          <div><strong style="font-size:13px">${escapeHtml(s.name)}</strong> <span class="fd-small fd-muted tabular">· ${escapeHtml(formatMoney(res.recommendedHourlyRate, res.input.currency))}/hr · ${res.utilizationPct}% util</span></div>
+          <div class="fd-row">
+            <button type="button" class="fd-btn fd-btn-sm" data-load>Load</button>
+            <button type="button" class="fd-btn fd-btn-sm fd-btn-danger" data-del aria-label="Delete scenario">${icon("trash", "fd-icon-sm")}</button>
+          </div>
+        `;
+        row.querySelector("[data-load]").addEventListener("click", () => {
+          state = normalizeRateInput(s.data);
+          syncInputs();
+          commit(true);
+          shell.showToast(`Loaded "${s.name}"`, "ok");
+        });
+        row.querySelector("[data-del]").addEventListener("click", () => {
+          scenarios = scenarios.filter((x) => x.id !== s.id);
+          writeJson(SCENARIOS_KEY, scenarios);
+          renderScenarios();
+          shell.showToast(`Deleted "${s.name}"`, "info");
+        });
+        els.scenarioSavedList.appendChild(row);
       });
     }
 
-    document.getElementById("resetBtn").addEventListener("click", () => {
-      state = { ...DEFAULT_RATE_INPUT };
+    // Bind sliders <-> number inputs cleanly
+    const bindPair = (slider, numInput, stateKey) => {
+      slider.addEventListener("input", () => {
+        numInput.value = slider.value;
+        state[stateKey] = Number(slider.value);
+        commit(false);
+      });
+      numInput.addEventListener("input", () => {
+        const v = Number(numInput.value) || 0;
+        slider.value = v;
+        state[stateKey] = v;
+        commit(false);
+      });
+    };
+    bindPair(els.taxReserveSlider, els.taxReservePct, "taxReservePct");
+    bindPair(els.savingsSlider, els.savingsPct, "savingsPct");
+    bindPair(els.marginSlider, els.profitMarginPct, "profitMarginPct");
+    bindPair(els.nonBillableSlider, els.nonBillablePct, "nonBillablePct");
+    bindPair(els.retainerHoursSlider, els.retainerHoursPerMonth, "retainerHoursPerMonth");
+    bindPair(els.retainerDiscountSlider, els.retainerDiscountPct, "retainerDiscountPct");
+
+    ["currency", "targetNetIncome", "workDaysPerWeek", "hoursPerDay", "ptoDays", "sickDays", "publicHolidays", "quoteTitle", "clientName", "projectHours"].forEach((key) => {
+      const ev = key === "currency" ? "change" : "input";
+      els[key].addEventListener(ev, () => {
+        state[key] = els[key].type === "number" ? Number(els[key].value) || 0 : els[key].value;
+        commit(key === "currency");
+      });
+    });
+
+    document.getElementById("addExpenseBtn").addEventListener("click", () => {
+      state.expenses.push({ id: `exp-${Date.now().toString(36)}`, label: "New Expense", amount: 50, cycle: "monthly" });
+      renderExpenses();
+      commit(true);
+    });
+
+    document.getElementById("saveScenarioBtn").addEventListener("click", () => {
+      const name = els.scenarioNameInput.value.trim() || `Scenario ${scenarios.length + 1}`;
+      scenarios.unshift({ id: `sc-${Date.now().toString(36)}`, name: name.slice(0, 48), data: JSON.parse(JSON.stringify(state)) });
+      scenarios = scenarios.slice(0, 20);
+      writeJson(SCENARIOS_KEY, scenarios);
+      els.scenarioNameInput.value = "";
+      renderScenarios();
+      shell.showToast(`Saved scenario "${name}"`, "ok");
+    });
+    els.scenarioASelect.addEventListener("change", renderScenarios);
+    els.scenarioBSelect.addEventListener("change", renderScenarios);
+
+    // Undo / Redo / Reset
+    const doUndo = () => {
+      const p = undoStack.undo();
+      if (!p) return;
+      state = normalizeRateInput(p);
       syncInputs();
+      writeJson(DRAFT_KEY, state);
       render();
+      syncUndo();
+      shell.showToast("Undid change", "info");
+    };
+    const doRedo = () => {
+      const n = undoStack.redo();
+      if (!n) return;
+      state = normalizeRateInput(n);
+      syncInputs();
+      writeJson(DRAFT_KEY, state);
+      render();
+      syncUndo();
+      shell.showToast("Redid change", "info");
+    };
+    els.undoBtn.addEventListener("click", doUndo);
+    els.redoBtn.addEventListener("click", doRedo);
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      const prev = JSON.parse(JSON.stringify(state));
+      state = normalizeRateInput(DEFAULT_RATE_INPUT);
+      syncInputs();
+      commit(true);
+      shell.showToast("Reset to defaults", "info", {
+        actionLabel: "Undo",
+        onAction: () => {
+          state = normalizeRateInput(prev);
+          syncInputs();
+          commit(true);
+        },
+      });
     });
 
-    document.getElementById("printBtn").addEventListener("click", () => window.print());
-
-    document.getElementById("summaryBtn").addEventListener("click", () => {
-      const res = render();
-      const txt = ratesToSummaryText(res, res.input.currency);
-      downloadTextFile("freelance-rate-summary.txt", txt, "text/plain;charset=utf-8");
-    });
-
-    document.getElementById("csvBtn").addEventListener("click", () => {
-      const res = render();
-      const csv = ratesToCsv(res, res.input.currency);
-      downloadTextFile("freelance-rate-plan.csv", csv, "text/csv;charset=utf-8");
-    });
-
-    document.getElementById("copyBtn").addEventListener("click", async () => {
-      const res = render();
-      const txt = ratesToSummaryText(res, res.input.currency);
-      try {
-        await navigator.clipboard.writeText(txt);
-        out.saveStatus.textContent = "Summary copied to clipboard.";
-      } catch {
-        out.saveStatus.textContent = "Clipboard unavailable — use Export Summary (.txt).";
+    document.addEventListener("keydown", (e) => {
+      const tag = document.activeElement?.tagName;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && tag !== "INPUT" && tag !== "TEXTAREA") {
+        e.preventDefault();
+        if (e.shiftKey) doRedo();
+        else doUndo();
       }
+    });
+
+    // Exports
+    document.getElementById("downloadPdfBtn").addEventListener("click", () => {
+      const res = render();
+      const bytes = buildDocumentPdfBytes(ratesToQuotePdfPayload(res));
+      const slug = (res.input.quoteTitle || "quote").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "quote";
+      shell.downloadBlob(`${slug}-proposal.pdf`, new Blob([bytes], { type: "application/pdf" }));
+      shell.showToast(`Downloaded ${slug}-proposal.pdf`, "ok");
+    });
+    document.getElementById("copySummaryBtn").addEventListener("click", () => {
+      shell.copyText(ratesToSummaryText(render(), state.currency), "Quote summary copied to clipboard");
+    });
+    document.getElementById("downloadCsvBtn").addEventListener("click", () => {
+      shell.downloadFile("rate-quote-plan.csv", ratesToCsv(render(), state.currency), "text/csv;charset=utf-8");
+    });
+    document.getElementById("downloadJsonBtn").addEventListener("click", () => {
+      shell.downloadFile("rate-quote-scenario.json", JSON.stringify(state, null, 2), "application/json;charset=utf-8");
     });
 
     syncInputs();
     render();
+    syncUndo();
   </script>
 </body>
 </html>

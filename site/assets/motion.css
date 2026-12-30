@@ -1,0 +1,184 @@
+/* ForgeDesk Motion System — GPU-Composited, Purposeful, Reduced-Motion Safe */
+
+@keyframes fd-fade-up {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes fd-scale-in {
+  from { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.97); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes fd-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fd-toast-in {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.96); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes fd-toast-out {
+  from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  to { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.96); }
+}
+
+@keyframes fd-toast-progress {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+@keyframes fd-pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.86); }
+}
+
+@keyframes fd-drawer-in {
+  from { opacity: 0; transform: translate3d(100%, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+/* Entrance classes */
+.fd-enter {
+  animation: fd-fade-up 0.42s var(--ease-out) both;
+}
+.fd-enter-d1 { animation-delay: 40ms; }
+.fd-enter-d2 { animation-delay: 90ms; }
+.fd-enter-d3 { animation-delay: 140ms; }
+.fd-enter-d4 { animation-delay: 190ms; }
+
+/* Scroll reveal (defaults visible if JS unavailable; JS adds .fd-reveal-ready) */
+.fd-reveal-ready .fd-reveal {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  transition: opacity 0.45s var(--ease-out), transform 0.45s var(--ease-out);
+  will-change: opacity, transform;
+}
+.fd-reveal-ready .fd-reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Live subtle indicator */
+.fd-pulse-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--success);
+  animation: fd-pulse-dot 2.4s ease-in-out infinite;
+  flex-shrink: 0;
+}
+
+/* Sliding segmented tab pill */
+.fd-tabs {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.fd-tabs::-webkit-scrollbar { display: none; }
+.fd-tab-indicator {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  height: 30px;
+  border-radius: 7px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-xs);
+  transition: transform 0.24s var(--ease-out), width 0.24s var(--ease-out), top 0.2s var(--ease-out), height 0.2s var(--ease-out);
+  pointer-events: none;
+  z-index: 0;
+}
+.fd-tab {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.16s ease;
+}
+.fd-tab:hover { color: var(--text); }
+.fd-tab[aria-selected="true"],
+.fd-tab.is-active {
+  color: var(--text);
+  font-weight: 600;
+}
+@media (max-width: 640px) {
+  .fd-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+    overflow-x: visible;
+  }
+  .fd-tab { flex: 0 0 auto; }
+}
+
+.fd-panel-swap {
+  animation: fd-fade-up 0.22s var(--ease-out) both;
+}
+
+/* Accordion smooth icon rotation */
+.fd-faq details summary .fd-icon-chevron {
+  transition: transform 0.2s var(--ease-out);
+}
+.fd-faq details[open] summary .fd-icon-chevron {
+  transform: rotate(180deg);
+}
+.fd-faq details[open] > div {
+  animation: fd-fade-up 0.2s var(--ease-out) both;
+}
+
+/* Interactive cursor spotlight card */
+.fd-spotlight {
+  position: relative;
+  overflow: hidden;
+}
+.fd-spotlight::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 50%),
+    var(--spotlight),
+    transparent 65%
+  );
+}
+.fd-spotlight:hover::before { opacity: 1; }
+
+/* Respect Reduced Motion strictly */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .fd-reveal-ready .fd-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

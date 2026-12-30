@@ -1,5 +1,5 @@
-// Pure ES module for ForgeDesk SVG Optimizer, Minifier & JSX / CSS data-URI Converter.
-// Zero DOM access so it runs identically in browsers and Node.js.
+// Pure ES module for ForgeDesk SVG Optimizer, Minifier, Security Sanitizer,
+// React TSX/JSX, Vue SFC & CSS data-URI Converter. Zero DOM access.
 
 const EDITOR_ATTR_PREFIXES = ["inkscape:", "sodipodi:", "sketch:", "figma:", "adobe:"];
 const EDITOR_XMLNS = [
@@ -49,6 +49,48 @@ export function byteLength(str) {
   return unescape(encodeURIComponent(s)).length;
 }
 
+/**
+ * Deterministic pure-JS gzip byte size estimate (DEFLATE-style LZ approximation + 18-byte gzip framing).
+ */
+export function estimateGzipBytes(str) {
+  const s = String(str ?? "");
+  const rawLen = byteLength(s);
+  if (rawLen === 0) return 0;
+  // Estimate dictionary compression ratio using repeated 4-byte token frequency (fast, zero allocations spike).
+  const cap = Math.min(rawLen, 16384);
+  const sample = s.slice(0, cap);
+  const seen = new Set();
+  let hits = 0;
+  const total = Math.max(1, sample.length - 3);
+  for (let i = 0; i < sample.length - 3; i += 2) {
+    const gram = sample.slice(i, i + 4);
+    if (seen.has(gram)) hits += 1;
+    else seen.add(gram);
+  }
+  const uniqueRatio = Math.min(1, seen.size / Math.max(1, total / 2));
+  const hitRatio = hits / Math.max(1, total / 2);
+  const compressFactor = Math.max(0.24, Math.min(0.95, 0.34 + 0.56 * uniqueRatio - 0.16 * hitRatio));
+  return Math.max(20, Math.round(18 + rawLen * compressFactor));
+}
+
+/**
+ * Accurate gzip measurement using native CompressionStream when available, with sync estimate fallback.
+ */
+export async function measureGzipBytes(str) {
+  const s = String(str ?? "");
+  if (!s) return 0;
+  if (typeof CompressionStream === "function" && typeof Blob === "function") {
+    try {
+      const stream = new Blob([s]).stream().pipeThrough(new CompressionStream("gzip"));
+      const buf = await new Response(stream).arrayBuffer();
+      return buf.byteLength;
+    } catch {
+      return estimateGzipBytes(s);
+    }
+  }
+  return estimateGzipBytes(s);
+}
+
 function roundNumberToken(token, precision) {
   const n = Number(token);
   if (!Number.isFinite(n)) return token;
@@ -57,7 +99,7 @@ function roundNumberToken(token, precision) {
     return Object.is(rounded, -0) ? "0" : String(rounded);
   }
   const factor = 10 ** precision;
-  let rounded = Math.round((n + Number.EPSILON) * factor) / factor;
+  const rounded = Math.round((n + Number.EPSILON) * factor) / factor;
   if (Object.is(rounded, -0) || rounded === 0) return "0";
   let out = rounded.toFixed(precision);
   if (out.includes(".")) {
@@ -67,7 +109,6 @@ function roundNumberToken(token, precision) {
 }
 
 function roundNumericValue(value, precision) {
-  // Replace floating/decimal numbers while leaving scientific notation or units intact.
   return value.replace(/-?\d*\.\d+(?:e[-+]?\d+)?/gi, (match) => {
     if (/e/i.test(match)) return match;
     return roundNumberToken(match, precision);
@@ -80,7 +121,6 @@ function stripEmptyContainers(svg) {
   let changed = true;
   while (changed) {
     changed = false;
-    // Empty <defs> or whitespace-only <defs>
     current = current.replace(/<defs\b[^>]*>\s*<\/defs>/gi, () => {
       removed += 1;
       changed = true;
@@ -91,7 +131,6 @@ function stripEmptyContainers(svg) {
       changed = true;
       return "";
     });
-    // Empty <g> without meaningful structural/visual attributes
     current = current.replace(/<g\b([^>]*)>\s*<\/g>/gi, (full, attrs) => {
       if (STRUCTURAL_G_ATTRS.test(attrs)) return full;
       removed += 1;
@@ -108,21 +147,110 @@ function stripEmptyContainers(svg) {
   return { svg: current, removed };
 }
 
-function detectSecurityWarnings(svg) {
-  const warnings = [];
-  if (/<script\b/i.test(svg)) {
-    warnings.push("Contains <script> tag — preview is safely sandboxed via <img> blob URL.");
+export function sanitizeSvgWarnings(svg) {
+  const s = String(svg ?? "");
+  const details = [];
+
+  const scriptMatches = s.match(/<script\b/gi);
+  if (scriptMatches) {
+    details.push({
+      severity: "critical",
+      rule: "script-tag",
+      count: scriptMatches.length,
+      message: `Contains ${scriptMatches.length} <script> tag(s) — preview is safely sandboxed via <img> blob URL.`,
+    });
   }
-  if (/\son[a-z]+\s*=/i.test(svg)) {
-    warnings.push("Contains inline event handler attribute(s) (on*) — never inline untrusted SVGs directly into HTML.");
+
+  const handlerMatches = s.match(/\son[a-z]+\s*=/gi);
+  if (handlerMatches) {
+    details.push({
+      severity: "critical",
+      rule: "inline-handler",
+      count: handlerMatches.length,
+      message: `Contains ${handlerMatches.length} inline event handler attribute(s) (on*) — never inline untrusted SVGs directly into HTML.`,
+    });
   }
-  if (/(?:xlink:href|href)\s*=\s*["']\s*javascript:/i.test(svg)) {
-    warnings.push("Contains javascript: URI inside href attribute.");
+
+  const jsHrefMatches = s.match(/(?:xlink:href|href)\s*=\s*(?:"\s*javascript:|'\s*javascript:|javascript:)/gi);
+  if (jsHrefMatches) {
+    details.push({
+      severity: "critical",
+      rule: "javascript-uri",
+      count: jsHrefMatches.length,
+      message: `Contains ${jsHrefMatches.length} javascript: URI inside href attribute.`,
+    });
   }
-  if (/<foreignObject\b/i.test(svg)) {
-    warnings.push("Contains <foreignObject> — review before embedding in apps.");
+
+  const foreignMatches = s.match(/<foreignObject\b/gi);
+  if (foreignMatches) {
+    details.push({
+      severity: "warning",
+      rule: "foreign-object",
+      count: foreignMatches.length,
+      message: `Contains ${foreignMatches.length} <foreignObject> element(s) — review before embedding in apps.`,
+    });
   }
-  return warnings;
+
+  const dataHtmlMatches = s.match(/(?:xlink:href|href)\s*=\s*["']\s*data:text\/html/gi);
+  if (dataHtmlMatches) {
+    details.push({
+      severity: "critical",
+      rule: "data-html-uri",
+      count: dataHtmlMatches.length,
+      message: `Contains ${dataHtmlMatches.length} data:text/html URI inside href attribute.`,
+    });
+  }
+
+  return details;
+}
+
+export function inspectSvgMeta(svgInput) {
+  const s = String(svgInput ?? "");
+  if (!s.trim() || !/<svg\b/i.test(s)) {
+    return {
+      valid: false,
+      viewBox: null,
+      width: null,
+      height: null,
+      elementCount: 0,
+      nodeCount: 0,
+      pathCount: 0,
+      hasTitle: false,
+      hasDesc: false,
+      hasCurrentColor: false,
+    };
+  }
+  const svgTagMatch = s.match(/<svg\b([^>]*)>/i);
+  const rootAttrs = svgTagMatch ? svgTagMatch[1] : "";
+  const attr = (name) => {
+    const m = rootAttrs.match(new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, "i"));
+    return m ? (m[1] !== undefined ? m[1] : m[2]).trim() : null;
+  };
+  const elements = s.match(/<[A-Za-z_][A-Za-z0-9:._-]*\b/g) || [];
+  const comments = s.match(/<!--[\s\S]*?-->/g) || [];
+  const paths = s.match(/<path\b/gi) || [];
+
+  return {
+    valid: true,
+    viewBox: attr("viewBox"),
+    width: attr("width"),
+    height: attr("height"),
+    elementCount: elements.length,
+    nodeCount: elements.length + comments.length,
+    pathCount: paths.length,
+    hasTitle: /<title\b/i.test(s),
+    hasDesc: /<desc\b/i.test(s),
+    hasCurrentColor: /\b(?:fill|stroke)\s*=\s*["']currentColor["']/i.test(s),
+  };
+}
+
+function isConvertiblePaint(val) {
+  const trimmed = String(val ?? "").trim().toLowerCase();
+  if (!trimmed || trimmed === "none" || trimmed === "transparent" || trimmed === "currentcolor" || trimmed === "inherit") {
+    return false;
+  }
+  if (trimmed.startsWith("url(")) return false;
+  return true;
 }
 
 /**
@@ -130,24 +258,31 @@ function detectSecurityWarnings(svg) {
  */
 export function optimizeSvg(input, options = {}) {
   const opts = {
+    stripXmlDecl: true,
     stripComments: true,
     stripMetadata: true,
     removeEmpty: true,
     minifyWhitespace: true,
     collapsePrecision: true,
     precision: 2,
+    keepViewBox: true,
+    convertToCurrentColor: false,
     stripTitleDesc: false,
     ...options,
   };
 
   const original = String(input ?? "");
   const originalBytes = byteLength(original);
-  const warnings = detectSecurityWarnings(original);
+  const originalGzipBytes = estimateGzipBytes(original);
+  const warningDetails = sanitizeSvgWarnings(original);
+  const warnings = warningDetails.map((d) => d.message);
   const stats = {
+    removedXmlDecl: 0,
     removedComments: 0,
     removedMetadata: 0,
     removedEmpty: 0,
     removedEditorAttrs: 0,
+    convertedCurrentColor: 0,
   };
 
   if (!original.trim()) {
@@ -157,24 +292,31 @@ export function optimizeSvg(input, options = {}) {
       optimizedBytes: 0,
       savedBytes: originalBytes,
       savedPercent: 0,
+      originalGzipBytes,
+      gzipBytes: 0,
+      savedGzipPercent: 0,
       stats,
       warnings,
+      warningDetails,
+      meta: inspectSvgMeta(""),
     };
   }
 
   let svg = original;
 
-  // Strip XML declaration and DOCTYPE
-  svg = svg.replace(/<\?xml[\s\S]*?\?>/gi, () => {
-    stats.removedMetadata += 1;
-    return "";
-  });
-  svg = svg.replace(/<!DOCTYPE[\s\S]*?>/gi, () => {
-    stats.removedMetadata += 1;
-    return "";
-  });
+  if (opts.stripXmlDecl) {
+    svg = svg.replace(/<\?xml[\s\S]*?\?>/gi, () => {
+      stats.removedXmlDecl += 1;
+      stats.removedMetadata += 1;
+      return "";
+    });
+    svg = svg.replace(/<!DOCTYPE[\s\S]*?>/gi, () => {
+      stats.removedXmlDecl += 1;
+      stats.removedMetadata += 1;
+      return "";
+    });
+  }
 
-  // Strip XML comments
   if (opts.stripComments) {
     svg = svg.replace(/<!--[\s\S]*?-->/g, () => {
       stats.removedComments += 1;
@@ -182,7 +324,6 @@ export function optimizeSvg(input, options = {}) {
     });
   }
 
-  // Strip metadata and editor-only elements
   if (opts.stripMetadata) {
     svg = svg.replace(/<metadata\b[^>]*>[\s\S]*?<\/metadata>/gi, () => {
       stats.removedMetadata += 1;
@@ -221,7 +362,6 @@ export function optimizeSvg(input, options = {}) {
     });
   }
 
-  // Protect <text> and <tspan> and <style> inner contents during whitespace/tag cleanup
   const protectedBlocks = [];
   svg = svg.replace(/<(text|style)\b[^>]*>[\s\S]*?<\/\1>/gi, (match) => {
     const idx = protectedBlocks.length;
@@ -229,7 +369,6 @@ export function optimizeSvg(input, options = {}) {
     return `__FD_SVG_BLOCK_${idx}__`;
   });
 
-  // Clean attributes inside start / self-closing tags
   const precision = Math.min(6, Math.max(0, Math.round(Number(opts.precision) || 0)));
   const usesXlink = /\bxlink:href\s*=/i.test(svg);
 
@@ -242,6 +381,11 @@ export function optimizeSvg(input, options = {}) {
       const name = m[1];
       const lower = name.toLowerCase();
       let val = m[2] !== undefined ? m[2] : m[3];
+
+      if (lower === "viewbox" && opts.keepViewBox === false) {
+        stats.removedEditorAttrs += 1;
+        continue;
+      }
 
       if (opts.stripMetadata) {
         if (EDITOR_XMLNS.includes(lower)) {
@@ -262,6 +406,22 @@ export function optimizeSvg(input, options = {}) {
         }
       }
 
+      if (opts.convertToCurrentColor && (lower === "fill" || lower === "stroke") && isConvertiblePaint(val)) {
+        val = "currentColor";
+        stats.convertedCurrentColor += 1;
+      }
+
+      if (opts.convertToCurrentColor && lower === "style") {
+        const replaced = val.replace(/\b(fill|stroke)\s*:\s*([^;]+)/gi, (decl, prop, pVal) => {
+          if (isConvertiblePaint(pVal)) {
+            stats.convertedCurrentColor += 1;
+            return `${prop}: currentColor`;
+          }
+          return decl;
+        });
+        val = replaced;
+      }
+
       if (opts.minifyWhitespace) {
         val = val.replace(/\s+/g, " ").trim();
       }
@@ -276,7 +436,6 @@ export function optimizeSvg(input, options = {}) {
     return `<${tag}${attrStr}${slash}>`;
   });
 
-  // Restore protected blocks before removing empty containers
   svg = svg.replace(/__FD_SVG_BLOCK_(\d+)__/g, (_, idx) => protectedBlocks[Number(idx)] ?? "");
 
   if (opts.removeEmpty) {
@@ -286,7 +445,6 @@ export function optimizeSvg(input, options = {}) {
   }
 
   if (opts.minifyWhitespace) {
-    // Re-protect <text> / <style> so inner spaces remain intact
     const blocks2 = [];
     svg = svg.replace(/<(text|style)\b[^>]*>[\s\S]*?<\/\1>/gi, (match) => {
       const idx = blocks2.length;
@@ -303,9 +461,13 @@ export function optimizeSvg(input, options = {}) {
   }
 
   const optimizedBytes = byteLength(svg);
+  const gzipBytes = estimateGzipBytes(svg);
   const savedBytes = Math.max(0, originalBytes - optimizedBytes);
   const savedPercent = originalBytes > 0
     ? Math.round(((originalBytes - optimizedBytes) / originalBytes) * 1000) / 10
+    : 0;
+  const savedGzipPercent = originalGzipBytes > 0
+    ? Math.round(((originalGzipBytes - gzipBytes) / originalGzipBytes) * 1000) / 10
     : 0;
 
   return {
@@ -314,8 +476,13 @@ export function optimizeSvg(input, options = {}) {
     optimizedBytes,
     savedBytes,
     savedPercent,
+    originalGzipBytes,
+    gzipBytes,
+    savedGzipPercent,
     stats,
     warnings,
+    warningDetails,
+    meta: inspectSvgMeta(svg),
   };
 }
 
@@ -341,20 +508,19 @@ function cssStyleToJsxObject(styleStr) {
 function sanitizeComponentName(name) {
   const cleaned = String(name || "Icon").replace(/[^A-Za-z0-9_]/g, "");
   if (!cleaned) return "Icon";
-  const startsWithNum = /^[0-9]/.test(cleaned);
-  const base = startsWithNum ? `Icon${cleaned}` : cleaned;
+  const base = /^[0-9]/.test(cleaned) ? `Icon${cleaned}` : cleaned;
   return base.charAt(0).toUpperCase() + base.slice(1);
 }
 
 /**
- * Convert an SVG markup string into a React JSX component snippet.
+ * Convert an SVG markup string into a React JSX or TSX component snippet.
  */
 export function svgToJsx(svgInput, options = {}) {
   const componentName = sanitizeComponentName(options.componentName || "Icon");
   const spreadProps = options.spreadProps !== false;
+  const typescript = Boolean(options.typescript);
   let body = String(svgInput ?? "").trim();
 
-  // Strip XML declarations, doctypes, comments
   body = body.replace(/<\?xml[\s\S]*?\?>/gi, "").replace(/<!DOCTYPE[\s\S]*?>/gi, "");
   body = body.replace(/<!--[\s\S]*?-->/g, "").trim();
 
@@ -398,20 +564,64 @@ export function svgToJsx(svgInput, options = {}) {
     return `<${tag}${attrStr}${slash}>`;
   });
 
+  if (typescript) {
+    return `import type { SVGProps } from "react";\n\nexport function ${componentName}(props: SVGProps<SVGSVGElement>) {\n  return (\n    ${body}\n  );\n}\n`;
+  }
   return `export function ${componentName}(props) {\n  return (\n    ${body}\n  );\n}\n`;
 }
 
+export function svgToTsx(svgInput, options = {}) {
+  return svgToJsx(svgInput, { ...options, typescript: true });
+}
+
 /**
- * Convert an SVG string into a CSS-ready UTF-8 data URI and background-image snippet.
+ * Convert an SVG string into a Vue 3 Single File Component (.vue).
  */
-export function svgToDataUri(svgInput) {
+export function svgToVueSfc(svgInput, options = {}) {
+  const componentName = sanitizeComponentName(options.componentName || "Icon");
+  const lang = options.lang === "js" ? "" : ' lang="ts"';
+  let body = String(svgInput ?? "").trim();
+  body = body.replace(/<\?xml[\s\S]*?\?>/gi, "").replace(/<!DOCTYPE[\s\S]*?>/gi, "");
+  body = body.replace(/<!--[\s\S]*?-->/g, "").trim();
+  if (!body) return "";
+
+  const withAttrs = body.replace(/<svg\b([^>]*)>/i, (full, attrs) => {
+    if (/\bv-bind\s*=/i.test(attrs)) return full;
+    return `<svg${attrs} v-bind="$attrs">`;
+  });
+
+  return `<script setup${lang}>\ndefineOptions({ name: "${componentName}" });\n</script>\n\n<template>\n  ${withAttrs}\n</template>\n`;
+}
+
+function utf8ToBase64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  if (typeof globalThis.btoa === "function") {
+    return globalThis.btoa(bin);
+  }
+  throw new Error("Base64 encoder unavailable.");
+}
+
+/**
+ * Convert an SVG string into a CSS-ready UTF-8 or Base64 data URI and background-image snippet.
+ */
+export function svgToDataUri(svgInput, options = {}) {
   let clean = String(svgInput ?? "").trim();
   if (!clean) {
     return { dataUri: "", css: "" };
   }
-  // Ensure xmlns exists so browsers render standalone SVG data URIs
   if (!/\bxmlns\s*=/i.test(clean)) {
     clean = clean.replace(/<svg\b/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+  }
+  if (options.mode === "base64") {
+    const b64 = utf8ToBase64(clean);
+    const dataUri = `data:image/svg+xml;base64,${b64}`;
+    const css = `background-image: url("${dataUri}");`;
+    return { dataUri, css };
   }
   const encoded = clean
     .replace(/"/g, "'")
@@ -427,4 +637,11 @@ export function svgToDataUri(svgInput) {
   const dataUri = `data:image/svg+xml,${encoded}`;
   const css = `background-image: url("${dataUri}");`;
   return { dataUri, css };
+}
+
+export function svgToDataUriVariants(svgInput) {
+  return {
+    utf8: svgToDataUri(svgInput, { mode: "utf8" }),
+    base64: svgToDataUri(svgInput, { mode: "base64" }),
+  };
 }

@@ -3,21 +3,204 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Free SVG Optimizer, Minifier &amp; React JSX Converter — ForgeDesk</title>
-  <meta name="description" content="Optimize and minify SVG files locally in your browser. Strip comments, metadata, and empty groups, round path precision, preview safely, and copy React JSX or CSS data-URI snippets." />
+  <title>SVG Optimizer, Sanitizer, React TSX, Vue SFC &amp; PNG Rasterizer — ForgeDesk</title>
+  <meta name="description" content="Client-side SVG optimizer with sandboxed side-by-side preview, zoom &amp; backdrop controls, batch drag-and-drop, security sanitizer warnings, currentColor conversion, React TSX, Vue SFC, CSS data-URI &amp; PNG rasterizer." />
   <link rel="canonical" href="https://forgedesk-7pd.pages.dev/tools/svg-optimizer/" />
-  <meta property="og:title" content="Free SVG Optimizer, Minifier & React JSX Converter — ForgeDesk" />
-  <meta property="og:description" content="Client-side SVG optimizer with safe sandboxed preview, byte-savings breakdown, React JSX export, and CSS background data-URI output." />
+  <meta property="og:title" content="SVG Optimizer & Lab — ForgeDesk" />
+  <meta property="og:description" content="Optimize SVGs 100% locally with safe blob preview, batch drop, gzip estimates, React TSX, Vue SFC, data-URI, and PNG rasterization up to 1024px." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://forgedesk-7pd.pages.dev/tools/svg-optimizer/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/styles.css" />
+  <style>
+    [hidden] { display: none !important; }
+    .so-opts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 9px 14px;
+      padding: 12px 14px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+    }
+    .so-mode-pills {
+      display: inline-flex;
+      gap: 3px;
+      padding: 3px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      flex-wrap: wrap;
+    }
+    .so-pill-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .so-pill-btn:hover { color: var(--text); }
+    .so-pill-btn.is-active {
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      box-shadow: var(--shadow-xs);
+    }
+    .so-preview-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 560px) { .so-preview-grid { grid-template-columns: minmax(0, 1fr); } }
+    .so-stage {
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      height: 196px;
+      display: grid;
+      place-items: center;
+      overflow: auto;
+      position: relative;
+      padding: 16px;
+    }
+    .so-stage.bg-light { background: #ffffff; color: #09090b; }
+    .so-stage.bg-dark { background: #09090b; color: #f4f4f5; }
+    .so-stage img {
+      max-width: none;
+      display: block;
+      transition: transform 0.15s var(--ease-out);
+      transform-origin: center;
+      image-rendering: auto;
+    }
+    .so-stage-cap {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+      font-variant-numeric: tabular-nums;
+      min-width: 0;
+    }
+    .so-stage-cap > span:last-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 500;
+      font-size: 11px;
+    }
+    .so-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .so-savings-track {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .so-savings-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--success);
+      border-radius: 999px;
+      transition: width 0.28s var(--ease-out);
+    }
+    .so-batch-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 170px;
+      overflow-y: auto;
+    }
+    .so-batch-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .so-batch-item.is-active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .so-batch-name {
+      font-weight: 600;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+    .so-warn-list { display: flex; flex-direction: column; gap: 6px; }
+    .so-warn-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px 11px;
+      border-radius: var(--r-sm);
+      font-size: 12.5px;
+      border: 1px solid var(--warning-border);
+      background: var(--warning-soft);
+      color: var(--warning);
+    }
+    .so-warn-row.critical {
+      border-color: var(--danger-border);
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+    .so-out-panel[hidden] { display: none !important; }
+    .so-range-row {
+      display: grid;
+      grid-template-columns: 1fr 56px;
+      gap: 10px;
+      align-items: center;
+    }
+    .so-png-preview-wrap {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      background: var(--surface-subtle);
+    }
+    .so-png-box {
+      width: 112px;
+      height: 112px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .so-png-box img { max-width: 100%; max-height: 100%; display: block; }
+  </style>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "SoftwareApplication",
-        "name": "ForgeDesk SVG Optimizer, Minifier & JSX Converter",
+        "name": "ForgeDesk SVG Optimizer & Lab",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Web Browser",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -28,26 +211,26 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "Are uploaded SVGs sent to a server?",
+            "name": "Why is the Before/After SVG preview safe for untrusted files?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. Optimization, JSX conversion, CSS data-URI encoding, and live preview run 100% locally in your browser memory."
+              "text": "Both previews render strictly via isolated blob: URLs inside standard <img> elements. Browsers forbid embedded script execution and inline event handlers in SVG images loaded through <img> tags."
             }
           },
           {
             "@type": "Question",
-            "name": "Is the live SVG preview safe from scripts?",
+            "name": "What does Convert fill/stroke to currentColor do?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. Both original and optimized previews are rendered inside standard <img> tags backed by Blob URLs, so browsers cannot execute embedded SVG scripts or inline event handlers."
+              "text": "It replaces hard-coded solid hex, rgb, or named fill/stroke colors with currentColor while preserving fill=\"none\", transparent, and url(...) gradients so icons inherit CSS text color automatically."
             }
           },
           {
             "@type": "Question",
-            "name": "What does the React JSX converter transform?",
+            "name": "Can I optimize multiple SVG icons at once and rasterize to PNG?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "It converts kebab-case and namespaced SVG attributes like stroke-width, fill-rule, and class into JSX-safe camelCase props, parses inline style strings into React objects, and spreads {...props} on the root element."
+              "text": "Yes. Drop multiple .svg files into the dropzone to inspect per-file savings in the batch queue and download them optimized. Use the Rasterize to PNG tab to export crisp 32px to 1024px PNG files."
             }
           }
         ]
@@ -55,266 +238,320 @@
     ]
   }
   </script>
-  <style>
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.84rem; }
-    .drop-zone {
-      border: 1.5px dashed var(--border);
-      border-radius: 10px;
-      padding: 12px 14px;
-      background: var(--bg);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-      transition: border-color 0.15s ease, background 0.15s ease;
-    }
-    .drop-zone.drag-over { border-color: var(--accent); background: rgba(59, 130, 246, 0.08); }
-    .opts-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
-      gap: 8px 14px;
-      margin: 12px 0;
-    }
-    .check-label {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.88rem;
-      color: var(--text);
-      margin: 0;
-      cursor: pointer;
-    }
-    .check-label input[type="checkbox"] { width: auto; accent-color: var(--accent-strong); }
-    .stats-bar {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-    .stat-pill {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-    }
-    .stat-pill .k { display: block; font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-    .stat-pill .v { display: block; font-size: 1.12rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-    .stat-pill.saved .v { color: var(--ok); }
-    .preview-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-    @media (max-width: 560px) { .preview-grid { grid-template-columns: 1fr; } }
-    .preview-box {
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      min-height: 150px;
-      display: grid;
-      place-items: center;
-      background-color: #ffffff;
-      background-image:
-        linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
-        linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
-        linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
-        linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
-      background-size: 16px 16px;
-      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
-    }
-    .preview-box img { max-width: 100%; max-height: 160px; display: block; }
-    .preview-cap { font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
-    .warn-box {
-      background: rgba(245, 158, 11, 0.14);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      color: var(--text);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 0.85rem;
-      margin-bottom: 12px;
-    }
-    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 8px; }
-    .tab-btn {
-      padding: 6px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--muted);
-      font-weight: 600;
-      font-size: 0.84rem;
-      cursor: pointer;
-    }
-    .tab-btn[aria-selected="true"] {
-      background: var(--accent-strong);
-      border-color: var(--accent-strong);
-      color: #fff;
-    }
-    .hidden { display: none !important; }
-  </style>
 </head>
 <body>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="/"><span class="brand-mark">FD</span>ForgeDesk</a>
-      <nav class="nav" aria-label="Primary">
-        <a href="/">All Tools</a>
-        <a href="/tools/invoice-calculator/">Invoice Calc</a>
-        <a href="/about/">About</a>
-        <a href="/contact/">Contact</a>
-      </nav>
-    </div>
-  </header>
+  <div id="fd-header-slot"></div>
 
-  <main class="container tool-shell">
-    <span class="badge">100% Browser-Side · Safe Preview · Zero Upload</span>
-    <h1>SVG Optimizer, Minifier &amp; React JSX Converter</h1>
-    <p class="lead">Strip XML comments, editor namespaces, empty groups, and excess decimals from SVGs locally. Inspect byte savings, preview safely via sandboxed <code>&lt;img&gt;</code> Blob URLs, and copy React JSX or CSS data-URI snippets.</p>
-
-    <div class="tool-grid">
-      <section class="card" aria-label="SVG input and optimization options">
-        <div class="drop-zone" id="dropZone">
-          <div>
-            <strong>Drop an .svg file here</strong>
-            <div class="small muted">or paste raw SVG markup below</div>
+  <main class="fd-container fd-wb-main">
+    <section class="fd-tool-hero">
+      <div class="fd-tool-hero-top">
+        <div>
+          <div class="fd-tool-title-row">
+            <span class="fd-tool-icon-tile" id="heroIcon"></span>
+            <h1>SVG Optimizer &amp; Lab</h1>
           </div>
-          <div class="actions" style="margin-top:0;">
-            <label class="btn btn-sm" for="fileInput" style="margin:0;color:var(--text);">Choose File</label>
-            <input id="fileInput" type="file" accept=".svg,image/svg+xml" class="sr-only" />
-            <button type="button" class="btn btn-sm" id="sampleBtn">Load Sample</button>
-            <button type="button" class="btn btn-sm" id="clearBtn">Clear</button>
-          </div>
+          <p class="fd-tool-sub">Sandboxed side-by-side preview, batch drag-and-drop optimization, gzip byte savings, security sanitizer checks, <code>currentColor</code> conversion, React TSX/JSX, Vue SFC, CSS data-URI &amp; PNG rasterizer.</p>
         </div>
-
-        <label for="svgInput">Original SVG Markup</label>
-        <textarea id="svgInput" class="mono" rows="10" spellcheck="false" placeholder="<svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 24 24&quot;>...</svg>"></textarea>
-
-        <div class="opts-grid" aria-label="Optimization settings">
-          <label class="check-label"><input type="checkbox" id="optComments" checked /> Strip XML comments</label>
-          <label class="check-label"><input type="checkbox" id="optMetadata" checked /> Strip metadata &amp; editor attrs</label>
-          <label class="check-label"><input type="checkbox" id="optEmpty" checked /> Remove empty &lt;defs&gt; / &lt;g&gt;</label>
-          <label class="check-label"><input type="checkbox" id="optWhitespace" checked /> Minify whitespace</label>
-          <label class="check-label"><input type="checkbox" id="optPrecision" checked /> Collapse numeric precision</label>
-          <label class="check-label"><input type="checkbox" id="optTitleDesc" /> Strip &lt;title&gt; &amp; &lt;desc&gt;</label>
+        <div class="fd-row" style="gap:6px">
+          <select id="presetSelect" class="fd-select fd-select-sm" style="width:auto" aria-label="Load sample preset">
+            <option value="badge">Preset: Editor-Bloated Badge</option>
+            <option value="icon">Preset: Stroke UI Icon</option>
+            <option value="security">Preset: Security Sanitizer Demo</option>
+          </select>
+          <button type="button" class="fd-btn fd-btn-sm" id="btnUndo" title="Undo (Ctrl+Z)">Undo</button>
+          <button type="button" class="fd-btn fd-btn-sm" id="btnRedo" title="Redo (Ctrl+Shift+Z)">Redo</button>
+          <button type="button" class="fd-btn fd-btn-primary fd-btn-sm" id="btnDownloadSvg">Download .svg</button>
         </div>
+      </div>
+      <div class="fd-tool-meta-bar">
+        <span class="fd-badge fd-badge-success"><span class="fd-pulse-dot"></span> Sandboxed <code>&lt;img&gt;</code> Blob Preview</span>
+        <span class="fd-badge">Multi-SVG Batch Drop</span>
+        <span class="fd-badge">TSX · Vue SFC · PNG 32–1024px</span>
+      </div>
+    </section>
 
-        <div class="form-row">
-          <div>
-            <label for="precisionInput">Decimal Precision (0–6)</label>
-            <input id="precisionInput" type="number" min="0" max="6" step="1" value="2" />
-          </div>
-          <div>
-            <label for="componentName">React Component Name</label>
-            <input id="componentName" type="text" value="ForgeIcon" placeholder="MyIcon" />
-          </div>
+    <!-- Multi-SVG Dropzone + Batch Queue -->
+    <section class="fd-panel fd-mb-12" aria-label="SVG dropzone and batch queue">
+      <div class="fd-panel-pad fd-stack">
+        <div class="fd-dropzone" id="svgDropzone" tabindex="0" role="button" aria-label="Drop one or more SVG files">
+          <span id="dropIcon"></span>
+          <strong>Drop one or multiple <code>.svg</code> files here</strong>
+          <span class="fd-small">Batch-processes locally in memory · Max 5 MB per file</span>
+          <input type="file" id="svgFileInput" accept=".svg,image/svg+xml" multiple class="fd-sr-only" />
         </div>
-
-        <div id="warnBox" class="warn-box hidden" role="alert"></div>
-
-        <div class="tabs" role="tablist" aria-label="Output format">
-          <button type="button" class="tab-btn" role="tab" id="tabSvg" aria-selected="true" aria-controls="panelSvg">Optimized SVG</button>
-          <button type="button" class="tab-btn" role="tab" id="tabJsx" aria-selected="false" aria-controls="panelJsx">React JSX</button>
-          <button type="button" class="tab-btn" role="tab" id="tabCss" aria-selected="false" aria-controls="panelCss">CSS Data-URI</button>
-        </div>
-
-        <div id="panelSvg" role="tabpanel" aria-labelledby="tabSvg">
-          <label for="svgOutput" class="sr-only">Optimized SVG Output</label>
-          <textarea id="svgOutput" class="mono" rows="8" readonly spellcheck="false"></textarea>
-        </div>
-        <div id="panelJsx" role="tabpanel" aria-labelledby="tabJsx" class="hidden">
-          <label for="jsxOutput" class="sr-only">React JSX Component Output</label>
-          <textarea id="jsxOutput" class="mono" rows="8" readonly spellcheck="false"></textarea>
-        </div>
-        <div id="panelCss" role="tabpanel" aria-labelledby="tabCss" class="hidden">
-          <label for="cssOutput" class="sr-only">CSS Data-URI Output</label>
-          <textarea id="cssOutput" class="mono" rows="8" readonly spellcheck="false"></textarea>
-        </div>
-
-        <div class="actions">
-          <button type="button" class="btn btn-primary" id="downloadSvgBtn">Download .svg</button>
-          <button type="button" class="btn" id="copySvgBtn">Copy SVG</button>
-          <button type="button" class="btn" id="copyJsxBtn">Copy JSX</button>
-          <button type="button" class="btn" id="copyCssBtn">Copy CSS Data-URI</button>
-        </div>
-        <p class="small muted mt-12" id="statusMsg" role="status" aria-live="polite">Ready. All processing stays in your browser.</p>
-      </section>
-
-      <aside class="card summary-box" aria-label="Optimization results and safe preview">
-        <h2 style="margin-top:0;">Byte Savings</h2>
-        <div class="stats-bar">
-          <div class="stat-pill">
-            <span class="k">Before</span>
-            <span class="v" id="outBefore">0 B</span>
-          </div>
-          <div class="stat-pill">
-            <span class="k">After</span>
-            <span class="v" id="outAfter">0 B</span>
-          </div>
-          <div class="stat-pill saved">
-            <span class="k">Saved</span>
-            <span class="v" id="outSaved">0%</span>
-          </div>
-        </div>
-        <p class="small muted" id="detailStats" style="margin-top:0;">Paste or drop an SVG to see cleanup details.</p>
-
-        <h3 style="margin-top:18px;">Safe Live Preview</h3>
-        <div class="preview-grid">
-          <div>
-            <div class="preview-cap">Original</div>
-            <div class="preview-box">
-              <img id="previewOrig" alt="Original SVG preview" class="hidden" />
-              <span class="small muted" id="previewOrigEmpty">No SVG</span>
+        <div id="batchQueueWrap" hidden>
+          <div class="fd-row-between fd-mb-8">
+            <span class="fd-small" style="font-weight:600" id="batchSummary">Batch Queue</span>
+            <div class="fd-row" style="gap:6px">
+              <button type="button" class="fd-btn fd-btn-sm fd-btn-primary" id="btnDownloadAllBatch">Download All (.svg)</button>
+              <button type="button" class="fd-btn fd-btn-sm fd-btn-ghost" id="btnClearBatch">Clear Queue</button>
             </div>
           </div>
-          <div>
-            <div class="preview-cap">Optimized</div>
-            <div class="preview-box">
-              <img id="previewOpt" alt="Optimized SVG preview" class="hidden" />
-              <span class="small muted" id="previewOptEmpty">No SVG</span>
+          <div class="so-batch-list" id="batchList"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="fd-split">
+      <!-- Left: Source Input & Granular Optimization Controls -->
+      <div class="fd-stack">
+        <section class="fd-panel">
+          <div class="fd-panel-header">
+            <span class="fd-panel-title">Original SVG Markup</span>
+            <div class="fd-row" style="gap:6px">
+              <span class="fd-badge mono tabular" id="origMetaBadge">0 B</span>
+              <button type="button" class="fd-btn fd-btn-sm fd-btn-ghost" id="btnClearSvg">Clear</button>
+            </div>
+          </div>
+          <div class="fd-panel-pad fd-stack">
+            <textarea id="svgInput" class="fd-textarea mono" rows="10" spellcheck="false" aria-label="Original SVG markup" placeholder="<svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 24 24&quot;>...</svg>"></textarea>
+            <div id="securityWarnings" class="so-warn-list" hidden role="alert"></div>
+          </div>
+        </section>
+
+        <section class="fd-panel">
+          <div class="fd-panel-header">
+            <span class="fd-panel-title">Optimization Rules</span>
+            <button type="button" class="fd-btn fd-btn-sm fd-btn-ghost" id="btnResetOpts">Reset Defaults</button>
+          </div>
+          <div class="fd-panel-pad fd-stack">
+            <div class="so-opts-grid">
+              <label class="fd-check"><input type="checkbox" id="optXmlDecl" checked /> Strip XML decl / DOCTYPE</label>
+              <label class="fd-check"><input type="checkbox" id="optComments" checked /> Strip comments</label>
+              <label class="fd-check"><input type="checkbox" id="optMetadata" checked /> Strip metadata &amp; editor attrs</label>
+              <label class="fd-check"><input type="checkbox" id="optEmpty" checked /> Remove empty &lt;defs&gt; / &lt;g&gt;</label>
+              <label class="fd-check"><input type="checkbox" id="optWhitespace" checked /> Collapse whitespace</label>
+              <label class="fd-check"><input type="checkbox" id="optKeepViewBox" checked /> Keep <code>viewBox</code></label>
+              <label class="fd-check"><input type="checkbox" id="optCurrentColor" /> Fill/stroke → <code>currentColor</code></label>
+              <label class="fd-check"><input type="checkbox" id="optTitleDesc" /> Strip &lt;title&gt; &amp; &lt;desc&gt;</label>
+            </div>
+
+            <div class="fd-form-grid" style="align-items:end">
+              <div>
+                <label class="fd-check fd-mb-8"><input type="checkbox" id="optPrecision" checked /> Round numeric precision</label>
+                <div class="so-range-row">
+                  <input id="precisionSlider" type="range" class="fd-range" min="0" max="4" step="1" value="2" aria-label="Numeric decimal precision" />
+                  <span class="fd-badge mono tabular" style="justify-content:center" id="precisionVal">2 dp</span>
+                </div>
+              </div>
+              <div>
+                <label class="fd-label" for="compName">Component Name (TSX / Vue)</label>
+                <input id="compName" type="text" class="fd-input mono" value="ForgeIcon" placeholder="MyIcon" />
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right: Safe Side-by-Side Preview + Savings Visualizer -->
+      <div class="fd-stack">
+        <section class="fd-panel">
+          <div class="fd-panel-header">
+            <span class="fd-panel-title">Savings &amp; Geometry</span>
+            <span class="fd-badge fd-badge-success tabular" id="savedPill">0% saved</span>
+          </div>
+          <div class="fd-panel-pad fd-stack">
+            <div class="so-kpi-grid">
+              <div class="fd-stat">
+                <div class="fd-stat-label">Before</div>
+                <div class="fd-stat-value tabular" id="statBefore">0 B</div>
+              </div>
+              <div class="fd-stat">
+                <div class="fd-stat-label">After</div>
+                <div class="fd-stat-value tabular" id="statAfter">0 B</div>
+              </div>
+              <div class="fd-stat">
+                <div class="fd-stat-label">Saved</div>
+                <div class="fd-stat-value tabular" style="color:var(--success)" id="statSaved">0%</div>
+              </div>
+              <div class="fd-stat">
+                <div class="fd-stat-label">Est. Gzip</div>
+                <div class="fd-stat-value tabular" id="statGzip">0 B</div>
+              </div>
+            </div>
+
+            <div class="so-savings-track" aria-hidden="true">
+              <div class="so-savings-fill" id="savingsBar"></div>
+            </div>
+            <p class="fd-small fd-muted" style="margin:0" id="detailStats">—</p>
+          </div>
+        </section>
+
+        <section class="fd-panel">
+          <div class="fd-panel-header">
+            <span class="fd-panel-title">Sandboxed Before / After Preview</span>
+            <div class="so-mode-pills" id="backdropPills" role="radiogroup" aria-label="Preview backdrop">
+              <button type="button" class="so-pill-btn is-active" data-bg="checker" role="radio" aria-checked="true">Checker</button>
+              <button type="button" class="so-pill-btn" data-bg="light" role="radio" aria-checked="false">Light</button>
+              <button type="button" class="so-pill-btn" data-bg="dark" role="radio" aria-checked="false">Dark</button>
+            </div>
+          </div>
+          <div class="fd-panel-pad fd-stack">
+            <div class="so-preview-grid">
+              <div>
+                <div class="so-stage-cap"><span>Original</span><span id="origViewBox" class="mono"></span></div>
+                <div class="so-stage fd-checker" id="stageOrig">
+                  <img id="imgOrig" alt="Original SVG sandboxed preview" hidden />
+                  <span class="fd-small fd-muted" id="emptyOrig">No SVG</span>
+                </div>
+              </div>
+              <div>
+                <div class="so-stage-cap"><span>Optimized</span><span id="optNodes" class="mono"></span></div>
+                <div class="so-stage fd-checker" id="stageOpt">
+                  <img id="imgOpt" alt="Optimized SVG sandboxed preview" hidden />
+                  <span class="fd-small fd-muted" id="emptyOpt">No SVG</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="fd-row-between" style="gap:12px">
+              <div style="flex:1;min-width:180px">
+                <label class="fd-label" for="zoomSlider">Zoom (50%–400%) <span class="mono tabular" id="zoomVal">100%</span></label>
+                <input id="zoomSlider" type="range" class="fd-range" min="50" max="400" step="10" value="100" />
+              </div>
+              <button type="button" class="fd-btn fd-btn-sm" id="btnResetZoom">100%</button>
+            </div>
+
+            <div class="fd-row fd-small fd-muted tabular" style="gap:12px" id="svgGeoMeta"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Multi-Format Output Tabs -->
+    <section class="fd-panel fd-mt-16" aria-label="Export output formats">
+      <div class="fd-panel-header">
+        <div class="fd-tabs" id="outTabs" role="tablist" aria-label="Output format">
+          <button type="button" class="fd-tab is-active" role="tab" data-tab="svg" aria-selected="true">Optimized SVG</button>
+          <button type="button" class="fd-tab" role="tab" data-tab="tsx" aria-selected="false">React TSX / JSX</button>
+          <button type="button" class="fd-tab" role="tab" data-tab="vue" aria-selected="false">Vue SFC</button>
+          <button type="button" class="fd-tab" role="tab" data-tab="css" aria-selected="false">CSS Data-URI</button>
+          <button type="button" class="fd-tab" role="tab" data-tab="png" aria-selected="false">Rasterize PNG</button>
+        </div>
+        <div class="fd-row" style="gap:6px">
+          <button type="button" class="fd-btn fd-btn-sm" id="btnCopyActive">Copy</button>
+          <button type="button" class="fd-btn fd-btn-sm fd-btn-primary" id="btnDownloadActive">Download</button>
+        </div>
+      </div>
+
+      <div class="fd-panel-pad">
+        <div class="so-out-panel" id="outPanel-svg">
+          <textarea id="outSvg" class="fd-textarea mono" rows="10" readonly spellcheck="false" aria-label="Optimized SVG code"></textarea>
+        </div>
+
+        <div class="so-out-panel fd-stack" id="outPanel-tsx" hidden>
+          <div class="fd-row" style="gap:14px">
+            <div class="so-mode-pills" id="reactModePills" role="radiogroup" aria-label="React language">
+              <button type="button" class="so-pill-btn is-active" data-react="tsx" role="radio" aria-checked="true">TypeScript (.tsx)</button>
+              <button type="button" class="so-pill-btn" data-react="jsx" role="radio" aria-checked="false">JavaScript (.jsx)</button>
+            </div>
+            <label class="fd-check"><input type="checkbox" id="optSpreadProps" checked /> Spread <code>{...props}</code></label>
+          </div>
+          <textarea id="outTsx" class="fd-textarea mono" rows="10" readonly spellcheck="false" aria-label="React TSX/JSX component code"></textarea>
+        </div>
+
+        <div class="so-out-panel fd-stack" id="outPanel-vue" hidden>
+          <div class="so-mode-pills" id="vueLangPills" role="radiogroup" aria-label="Vue script lang">
+            <button type="button" class="so-pill-btn is-active" data-vue="ts" role="radio" aria-checked="true">TypeScript</button>
+            <button type="button" class="so-pill-btn" data-vue="js" role="radio" aria-checked="false">JavaScript</button>
+          </div>
+          <textarea id="outVue" class="fd-textarea mono" rows="10" readonly spellcheck="false" aria-label="Vue SFC code"></textarea>
+        </div>
+
+        <div class="so-out-panel fd-stack" id="outPanel-css" hidden>
+          <div class="fd-row-between">
+            <div class="so-mode-pills" id="uriModePills" role="radiogroup" aria-label="Data URI encoding">
+              <button type="button" class="so-pill-btn is-active" data-uri="utf8" role="radio" aria-checked="true">URL-Encoded (Compact)</button>
+              <button type="button" class="so-pill-btn" data-uri="base64" role="radio" aria-checked="false">Base64</button>
+            </div>
+            <span class="fd-small fd-muted mono tabular" id="uriSizeMeta">0 B</span>
+          </div>
+          <textarea id="outCss" class="fd-textarea mono" rows="8" readonly spellcheck="false" aria-label="CSS data-URI output"></textarea>
+        </div>
+
+        <div class="so-out-panel fd-stack" id="outPanel-png" hidden>
+          <div class="fd-row" style="gap:14px">
+            <div class="so-mode-pills" id="pngSizePills" role="radiogroup" aria-label="PNG size presets">
+              <button type="button" class="so-pill-btn" data-px="32">32px</button>
+              <button type="button" class="so-pill-btn" data-px="64">64px</button>
+              <button type="button" class="so-pill-btn" data-px="128">128px</button>
+              <button type="button" class="so-pill-btn is-active" data-px="256">256px</button>
+              <button type="button" class="so-pill-btn" data-px="512">512px</button>
+              <button type="button" class="so-pill-btn" data-px="1024">1024px</button>
+            </div>
+            <label class="fd-check"><input type="checkbox" id="pngBgSolid" /> Solid background</label>
+            <input type="color" id="pngBgColor" class="fd-color" value="#ffffff" aria-label="PNG background color" />
+          </div>
+          <div class="so-png-preview-wrap">
+            <div class="so-png-box fd-checker">
+              <img id="pngPreviewImg" alt="Rasterized PNG preview" hidden />
+            </div>
+            <div class="fd-stack" style="gap:6px">
+              <strong class="tabular" id="pngMetaLabel">256 × 256 px · PNG</strong>
+              <span class="fd-small fd-muted tabular" id="pngSizeInfo">Rendered strictly in local HTML5 Canvas.</span>
+              <div class="fd-row">
+                <button type="button" class="fd-btn fd-btn-primary fd-btn-sm" id="btnDownloadPng">Download .png</button>
+              </div>
             </div>
           </div>
         </div>
-        <p class="small muted" style="margin-bottom:0;">Rendered via isolated <code>blob:</code> URL inside <code>&lt;img&gt;</code> tags so embedded SVG scripts can never execute.</p>
-      </aside>
-    </div>
+      </div>
+    </section>
 
-    <section class="faq">
-      <h2>Frequently Asked Questions</h2>
+    <div id="fd-related-slot" class="fd-mt-24 no-print"></div>
+
+    <section class="fd-pro-banner fd-mt-24 no-print" aria-label="ForgeDesk Pro Kit">
+      <div>
+        <h3>Indie Dev Offline Toolkit — One-Time Bundle</h3>
+        <p>Ship faster with offline icon optimization checklists, WCAG/APCA design-token starters, and CLI-ready React/Vue component packs.</p>
+      </div>
+      <a class="fd-btn fd-btn-primary" href="/pricing/">View Pro Kits</a>
+    </section>
+
+    <section class="fd-faq fd-mt-24 no-print" aria-label="Frequently Asked Questions">
+      <h2 style="font-size:18px;letter-spacing:-0.02em;margin:0 0 4px">Frequently Asked Questions</h2>
       <details>
-        <summary>Does this tool upload my SVG icons or illustrations?</summary>
-        <p>No. Every byte of optimization, JSX conversion, data-URI encoding, and live preview happens locally in your browser.</p>
+        <summary><span>Are uploaded SVGs ever sent to a server?</span><span data-chevron></span></summary>
+        <div>No. Batch optimization, gzip measurement, TSX/Vue generation, CSS data-URI encoding, and PNG rasterization all run strictly in your browser memory.</div>
       </details>
       <details>
-        <summary>Why is the live preview safe for untrusted SVG files?</summary>
-        <p>Browsers block script execution and event handlers when an SVG is loaded via an <code>&lt;img&gt;</code> element backed by a Blob URL. Any detected <code>&lt;script&gt;</code> or <code>on*</code> attributes also trigger a warning.</p>
+        <summary><span>How does the security sanitizer protect against XSS?</span><span data-chevron></span></summary>
+        <div>Both Before and After previews render through isolated <code>blob:</code> URLs inside standard <code>&lt;img&gt;</code> tags so embedded scripts can never execute. Our scanner also warns on <code>&lt;script&gt;</code>, <code>on*</code> event attributes, <code>&lt;foreignObject&gt;</code>, <code>javascript:</code>, and <code>data:text/html</code> URIs.</div>
       </details>
       <details>
-        <summary>Should I strip &lt;title&gt; and &lt;desc&gt; tags?</summary>
-        <p>Keep them enabled for meaningful standalone icons or diagrams that aid screen readers. Only enable stripping for purely decorative SVGs marked with <code>aria-hidden="true"</code>.</p>
+        <summary><span>Why doesn’t PNG rasterization preserve interactive hover styles?</span><span data-chevron></span></summary>
+        <div>PNG is a flat bitmap snapshot rendered at your chosen square preset (32–1024px) preserving aspect ratio inside the canvas. For scalable themeable icons, export the Optimized SVG with <code>currentColor</code> or React TSX / Vue SFC.</div>
       </details>
     </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <span>&copy; 2026 ForgeDesk. Fast, private browser utilities.</span>
-      <div class="footer-links">
-        <a href="/about/">About</a>
-        <a href="/privacy/">Privacy</a>
-        <a href="/terms/">Terms</a>
-        <a href="/contact/">Contact</a>
-      </div>
-    </div>
-  </footer>
+  <div id="fd-footer-slot"></div>
 
   <script type="module">
-    import { optimizeSvg, svgToJsx, svgToDataUri } from "./tool.js";
-    import { downloadTextFile } from "/assets/app.js";
+    import { initShell, initSlidingTabs, bindDropzone, createUndoStack, escapeHtml } from "/assets/shell.js";
+    import { icon } from "/assets/icons.js";
+    import {
+      byteLength,
+      measureGzipBytes,
+      inspectSvgMeta,
+      optimizeSvg,
+      svgToJsx,
+      svgToTsx,
+      svgToVueSfc,
+      svgToDataUriVariants,
+    } from "./tool.js";
 
-    const SAMPLE_SVG = `<?xml version="1.0" encoding="UTF-8"?>
-<!-- Exported demo vector with editor metadata -->
+    const shell = initShell({ toolSlug: "svg-optimizer" });
+    document.getElementById("heroIcon").innerHTML = icon("penTool", "fd-icon-lg");
+    document.getElementById("dropIcon").innerHTML = icon("upload", "fd-icon-lg");
+    document.querySelectorAll("[data-chevron]").forEach((el) => {
+      el.innerHTML = icon("chevronDown", "fd-icon-chevron fd-icon-sm");
+    });
+
+    const PRESETS = {
+      badge: `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Exported demo badge with editor metadata -->
 <svg xmlns="http://www.w3.org/2000/svg"
      xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
      xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
@@ -329,194 +566,465 @@
   </defs>
   <g><g></g></g>
   <rect x="10.004" y="10.002" width="99.996" height="99.996" rx="22.501"
-        fill="#2563eb" inkscape:label="background" />
+        fill="#1d4ed8" inkscape:label="background" />
   <path d="M 35.1234 62.5001 L 52.8765 79.9998 L 86.4321 43.2504"
         fill="none" stroke="#ffffff" stroke-width="10.000"
         stroke-linecap="round" stroke-linejoin="round"
         style="opacity: 0.96; filter: none" />
-</svg>`;
-
-    const els = {
-      input: document.getElementById("svgInput"),
-      dropZone: document.getElementById("dropZone"),
-      fileInput: document.getElementById("fileInput"),
-      optComments: document.getElementById("optComments"),
-      optMetadata: document.getElementById("optMetadata"),
-      optEmpty: document.getElementById("optEmpty"),
-      optWhitespace: document.getElementById("optWhitespace"),
-      optPrecision: document.getElementById("optPrecision"),
-      optTitleDesc: document.getElementById("optTitleDesc"),
-      precision: document.getElementById("precisionInput"),
-      compName: document.getElementById("componentName"),
-      svgOut: document.getElementById("svgOutput"),
-      jsxOut: document.getElementById("jsxOutput"),
-      cssOut: document.getElementById("cssOutput"),
-      outBefore: document.getElementById("outBefore"),
-      outAfter: document.getElementById("outAfter"),
-      outSaved: document.getElementById("outSaved"),
-      detailStats: document.getElementById("detailStats"),
-      warnBox: document.getElementById("warnBox"),
-      previewOrig: document.getElementById("previewOrig"),
-      previewOrigEmpty: document.getElementById("previewOrigEmpty"),
-      previewOpt: document.getElementById("previewOpt"),
-      previewOptEmpty: document.getElementById("previewOptEmpty"),
-      statusMsg: document.getElementById("statusMsg"),
+</svg>`,
+      icon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#09090b" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Clean UI lock icon -->
+  <rect x="4.000" y="11.000" width="16.000" height="10.000" rx="2.000" />
+  <path d="M 8.000 11.000 V 7.000 a 4.000 4.000 0 0 1 8.000 0 v 4.000" />
+</svg>`,
+      security: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" onload="void(0)">
+  <script>/* blocked inside sandboxed img */<\/script>
+  <foreignObject width="20" height="20"></foreignObject>
+  <a href="javascript:void(0)"><circle cx="50" cy="50" r="38" fill="#b45309" /></a>
+  <path d="M50 30v26M50 66h.01" stroke="#ffffff" stroke-width="7" stroke-linecap="round" />
+</svg>`,
     };
 
+    const svgInput = document.getElementById("svgInput");
+    svgInput.value = PRESETS.badge;
+    const undoStack = createUndoStack({ svg: svgInput.value }, 50);
+
+    let activeOutTab = "svg";
+    let reactMode = "tsx";
+    let vueLang = "ts";
+    let uriMode = "utf8";
+    let pngSize = 256;
+    let currentFileName = "badge.svg";
+    let lastOptimized = "";
+    let lastTsx = "";
+    let lastVue = "";
+    let lastCss = "";
+    let lastPngBlob = null;
     let origBlobUrl = null;
     let optBlobUrl = null;
-    let lastOptimized = "";
-    let lastFileName = "optimized.svg";
+    let pngBlobUrl = null;
+    let gzipReqSeq = 0;
+    const batchItems = [];
 
-    function formatBytes(b) {
+    function fmtBytes(b) {
       if (b < 1024) return `${b} B`;
       return `${(b / 1024).toFixed(2)} KB`;
     }
 
-    function setImgBlob(imgEl, emptyEl, svgStr, prevUrl) {
+    function getOpts() {
+      return {
+        stripXmlDecl: document.getElementById("optXmlDecl").checked,
+        stripComments: document.getElementById("optComments").checked,
+        stripMetadata: document.getElementById("optMetadata").checked,
+        removeEmpty: document.getElementById("optEmpty").checked,
+        minifyWhitespace: document.getElementById("optWhitespace").checked,
+        collapsePrecision: document.getElementById("optPrecision").checked,
+        precision: Number(document.getElementById("precisionSlider").value),
+        keepViewBox: document.getElementById("optKeepViewBox").checked,
+        convertToCurrentColor: document.getElementById("optCurrentColor").checked,
+        stripTitleDesc: document.getElementById("optTitleDesc").checked,
+      };
+    }
+
+    function setBlobImg(imgEl, emptyEl, svgStr, prevUrl) {
       if (prevUrl) URL.revokeObjectURL(prevUrl);
-      const trimmed = String(svgStr || "").trim();
-      if (!trimmed || !/<svg\b/i.test(trimmed)) {
+      const t = String(svgStr || "").trim();
+      if (!t || !/<svg\b/i.test(t)) {
         imgEl.removeAttribute("src");
-        imgEl.classList.add("hidden");
-        emptyEl.classList.remove("hidden");
+        imgEl.hidden = true;
+        emptyEl.hidden = false;
         return null;
       }
-      const url = URL.createObjectURL(new Blob([trimmed], { type: "image/svg+xml;charset=utf-8" }));
+      const url = URL.createObjectURL(new Blob([t], { type: "image/svg+xml;charset=utf-8" }));
       imgEl.src = url;
-      imgEl.classList.remove("hidden");
-      emptyEl.classList.add("hidden");
+      imgEl.hidden = false;
+      emptyEl.hidden = true;
       return url;
     }
 
-    function runOptimize() {
-      const raw = els.input.value;
-      const result = optimizeSvg(raw, {
-        stripComments: els.optComments.checked,
-        stripMetadata: els.optMetadata.checked,
-        removeEmpty: els.optEmpty.checked,
-        minifyWhitespace: els.optWhitespace.checked,
-        collapsePrecision: els.optPrecision.checked,
-        precision: Number(els.precision.value),
-        stripTitleDesc: els.optTitleDesc.checked,
-      });
-
-      lastOptimized = result.svg;
-      els.svgOut.value = result.svg;
-      els.jsxOut.value = svgToJsx(result.svg, { componentName: els.compName.value });
-      els.cssOut.value = svgToDataUri(result.svg).css;
-
-      els.outBefore.textContent = formatBytes(result.originalBytes);
-      els.outAfter.textContent = formatBytes(result.optimizedBytes);
-      els.outSaved.textContent = `${result.savedPercent}%`;
-
-      if (result.originalBytes === 0) {
-        els.detailStats.textContent = "Paste or drop an SVG to see cleanup details.";
-      } else {
-        const s = result.stats;
-        els.detailStats.textContent =
-          `Saved ${formatBytes(result.savedBytes)} · Removed ${s.removedComments} comment(s), ` +
-          `${s.removedMetadata} metadata block(s), ${s.removedEditorAttrs} editor attr(s), ${s.removedEmpty} empty container(s).`;
-      }
-
-      if (result.warnings.length) {
-        els.warnBox.textContent = "Security notice: " + result.warnings.join(" ");
-        els.warnBox.classList.remove("hidden");
-      } else {
-        els.warnBox.textContent = "";
-        els.warnBox.classList.add("hidden");
-      }
-
-      origBlobUrl = setImgBlob(els.previewOrig, els.previewOrigEmpty, raw, origBlobUrl);
-      optBlobUrl = setImgBlob(els.previewOpt, els.previewOptEmpty, result.svg, optBlobUrl);
-    }
-
-    async function copyText(text, label) {
-      if (!text) {
-        els.statusMsg.textContent = `Nothing to copy for ${label}.`;
+    function renderPngPreview() {
+      if (!lastOptimized || !/<svg\b/i.test(lastOptimized)) {
+        document.getElementById("pngPreviewImg").hidden = true;
+        document.getElementById("pngSizeInfo").textContent = "Provide a valid SVG to rasterize.";
+        lastPngBlob = null;
         return;
       }
-      try {
-        await navigator.clipboard.writeText(text);
-        els.statusMsg.textContent = `${label} copied to clipboard.`;
-      } catch {
-        els.statusMsg.textContent = `Clipboard unavailable — select and copy ${label} manually.`;
-      }
+      const solidBg = document.getElementById("pngBgSolid").checked;
+      const bgHex = document.getElementById("pngBgColor").value;
+      const size = pngSize;
+      const srcBlob = new Blob([lastOptimized], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(srcBlob);
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        if (solidBg) {
+          ctx.fillStyle = bgHex;
+          ctx.fillRect(0, 0, size, size);
+        } else {
+          ctx.clearRect(0, 0, size, size);
+        }
+        const iw = img.naturalWidth || size;
+        const ih = img.naturalHeight || size;
+        const scale = Math.min(size / iw, size / ih);
+        const dw = iw * scale;
+        const dh = ih * scale;
+        ctx.drawImage(img, (size - dw) / 2, (size - dh) / 2, dw, dh);
+        URL.revokeObjectURL(url);
+        canvas.toBlob((blob) => {
+          if (!blob) return;
+          lastPngBlob = blob;
+          if (pngBlobUrl) URL.revokeObjectURL(pngBlobUrl);
+          pngBlobUrl = URL.createObjectURL(blob);
+          const pImg = document.getElementById("pngPreviewImg");
+          pImg.src = pngBlobUrl;
+          pImg.hidden = false;
+          document.getElementById("pngMetaLabel").textContent = `${size} × ${size} px · PNG`;
+          document.getElementById("pngSizeInfo").textContent = `Binary PNG size: ${fmtBytes(blob.size)}`;
+        }, "image/png");
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        document.getElementById("pngSizeInfo").textContent = "Could not rasterize SVG markup.";
+      };
+      img.src = url;
     }
 
-    // Tabs
-    const tabMap = [
-      ["tabSvg", "panelSvg"],
-      ["tabJsx", "panelJsx"],
-      ["tabCss", "panelCss"],
-    ];
-    tabMap.forEach(([tabId, panelId]) => {
-      document.getElementById(tabId).addEventListener("click", () => {
-        tabMap.forEach(([t, p]) => {
-          document.getElementById(t).setAttribute("aria-selected", t === tabId ? "true" : "false");
-          document.getElementById(p).classList.toggle("hidden", p !== panelId);
+    function runOptimize(pushHistory = false) {
+      const raw = svgInput.value;
+      if (pushHistory) undoStack.push({ svg: raw });
+      document.getElementById("btnUndo").disabled = !undoStack.canUndo();
+      document.getElementById("btnRedo").disabled = !undoStack.canRedo();
+
+      const opts = getOpts();
+      document.getElementById("precisionVal").textContent = `${opts.precision} dp`;
+      const res = optimizeSvg(raw, opts);
+      const origMeta = inspectSvgMeta(raw);
+      lastOptimized = res.svg;
+
+      // Update outputs
+      document.getElementById("outSvg").value = res.svg;
+      const compName = document.getElementById("compName").value || "ForgeIcon";
+      const spreadProps = document.getElementById("optSpreadProps").checked;
+      lastTsx = reactMode === "tsx"
+        ? svgToTsx(res.svg, { componentName: compName, spreadProps })
+        : svgToJsx(res.svg, { componentName: compName, spreadProps });
+      document.getElementById("outTsx").value = lastTsx;
+      lastVue = svgToVueSfc(res.svg, { componentName: compName, lang: vueLang });
+      document.getElementById("outVue").value = lastVue;
+
+      const variants = svgToDataUriVariants(res.svg);
+      const activeUri = variants[uriMode] || variants.utf8;
+      lastCss = activeUri.css;
+      document.getElementById("outCss").value = lastCss;
+      document.getElementById("uriSizeMeta").textContent = fmtBytes(byteLength(activeUri.dataUri));
+
+      // Metrics & savings bar
+      document.getElementById("origMetaBadge").textContent = fmtBytes(res.originalBytes);
+      document.getElementById("statBefore").textContent = fmtBytes(res.originalBytes);
+      document.getElementById("statAfter").textContent = fmtBytes(res.optimizedBytes);
+      document.getElementById("statSaved").textContent = `${res.savedPercent}%`;
+      document.getElementById("savedPill").textContent = `${res.savedPercent}% saved`;
+      document.getElementById("statGzip").textContent = `~${fmtBytes(res.gzipBytes)}`;
+      document.getElementById("savingsBar").style.width = `${Math.max(0, Math.min(100, res.savedPercent))}%`;
+
+      const seq = ++gzipReqSeq;
+      if (res.svg) {
+        measureGzipBytes(res.svg).then((gz) => {
+          if (seq === gzipReqSeq) {
+            document.getElementById("statGzip").textContent = fmtBytes(gz);
+          }
         });
+      }
+
+      const s = res.stats;
+      document.getElementById("detailStats").textContent = res.originalBytes === 0
+        ? "Paste or drop SVG files to inspect cleanup savings."
+        : `Saved ${fmtBytes(res.savedBytes)} · Removed ${s.removedXmlDecl} XML/DOCTYPE, ${s.removedComments} comment(s), ${s.removedMetadata} metadata, ${s.removedEditorAttrs} attr(s), ${s.removedEmpty} empty node(s)` +
+          (s.convertedCurrentColor ? `, converted ${s.convertedCurrentColor} paint attr(s) to currentColor.` : ".");
+
+      // Geometry badges
+      document.getElementById("origViewBox").textContent = origMeta.viewBox ? `viewBox="${origMeta.viewBox}"` : "";
+      document.getElementById("optNodes").textContent = res.meta.valid ? `${res.meta.elementCount} el` : "";
+      document.getElementById("svgGeoMeta").textContent = res.meta.valid
+        ? `Elements: ${origMeta.elementCount} → ${res.meta.elementCount} · Nodes: ${origMeta.nodeCount} → ${res.meta.nodeCount} · Paths: ${res.meta.pathCount} · viewBox: ${res.meta.viewBox || "none"}`
+        : "No valid <svg> element detected.";
+
+      // Security warnings
+      const warnWrap = document.getElementById("securityWarnings");
+      warnWrap.innerHTML = "";
+      if (res.warningDetails.length) {
+        warnWrap.hidden = false;
+        res.warningDetails.forEach((d) => {
+          const row = document.createElement("div");
+          row.className = `so-warn-row ${d.severity}`;
+          row.innerHTML = `<span class="fd-badge ${d.severity === "critical" ? "fd-badge-danger" : "fd-badge-warning"}">${escapeHtml(d.rule)}</span><span>${escapeHtml(d.message)}</span>`;
+          warnWrap.appendChild(row);
+        });
+      } else {
+        warnWrap.hidden = true;
+      }
+
+      // Sandboxed blob previews
+      origBlobUrl = setBlobImg(document.getElementById("imgOrig"), document.getElementById("emptyOrig"), raw, origBlobUrl);
+      optBlobUrl = setBlobImg(document.getElementById("imgOpt"), document.getElementById("emptyOpt"), res.svg, optBlobUrl);
+
+      // Update PNG if visible
+      if (activeOutTab === "png") renderPngPreview();
+    }
+
+    function renderBatchQueue() {
+      const wrap = document.getElementById("batchQueueWrap");
+      const list = document.getElementById("batchList");
+      if (!batchItems.length) {
+        wrap.hidden = true;
+        return;
+      }
+      wrap.hidden = false;
+      const opts = getOpts();
+      let totOrig = 0;
+      let totOpt = 0;
+      list.innerHTML = "";
+
+      batchItems.forEach((item, idx) => {
+        const res = optimizeSvg(item.raw, opts);
+        totOrig += res.originalBytes;
+        totOpt += res.optimizedBytes;
+        const row = document.createElement("div");
+        row.className = "so-batch-item" + (item.name === currentFileName ? " is-active" : "");
+        row.innerHTML = `
+          <span class="so-batch-name">${escapeHtml(item.name)}</span>
+          <span class="fd-row" style="gap:8px;flex-shrink:0">
+            <span class="fd-small fd-muted mono tabular">${fmtBytes(res.originalBytes)} → ${fmtBytes(res.optimizedBytes)}</span>
+            <span class="fd-badge fd-badge-success tabular">-${res.savedPercent}%</span>
+            <button type="button" class="fd-icon-btn" style="width:24px;height:24px" data-rm="${idx}" aria-label="Remove ${escapeHtml(item.name)}">${icon("x", "fd-icon-sm")}</button>
+          </span>
+        `;
+        row.addEventListener("click", (e) => {
+          if (e.target.closest("[data-rm]")) {
+            batchItems.splice(idx, 1);
+            renderBatchQueue();
+            return;
+          }
+          currentFileName = item.name;
+          svgInput.value = item.raw;
+          runOptimize(true);
+          renderBatchQueue();
+        });
+        list.appendChild(row);
+      });
+
+      const pct = totOrig > 0 ? Math.round(((totOrig - totOpt) / totOrig) * 1000) / 10 : 0;
+      document.getElementById("batchSummary").textContent = `${batchItems.length} file(s) · ${fmtBytes(totOrig)} → ${fmtBytes(totOpt)} (${pct}% total saved)`;
+    }
+
+    // Bind tabs
+    initSlidingTabs(document.getElementById("outTabs"), (tabId) => {
+      activeOutTab = tabId;
+      ["svg", "tsx", "vue", "css", "png"].forEach((t) => {
+        document.getElementById(`outPanel-${t}`).hidden = t !== tabId;
+      });
+      if (tabId === "png") renderPngPreview();
+    });
+
+    function setActivePill(containerId, attr, val) {
+      document.querySelectorAll(`#${containerId} .so-pill-btn`).forEach((b) => {
+        const on = b.getAttribute(attr) === val;
+        b.classList.toggle("is-active", on);
+        b.setAttribute("aria-checked", String(on));
+      });
+    }
+
+    // Backdrop & Zoom controls
+    document.getElementById("backdropPills").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-bg]");
+      if (!btn) return;
+      const mode = btn.dataset.bg;
+      setActivePill("backdropPills", "data-bg", mode);
+      ["stageOrig", "stageOpt"].forEach((id) => {
+        const el = document.getElementById(id);
+        el.classList.remove("fd-checker", "bg-light", "bg-dark");
+        el.classList.add(mode === "checker" ? "fd-checker" : mode === "dark" ? "bg-dark" : "bg-light");
       });
     });
 
-    // Events
-    [
-      els.input, els.optComments, els.optMetadata, els.optEmpty,
-      els.optWhitespace, els.optPrecision, els.optTitleDesc,
-      els.precision, els.compName,
-    ].forEach((el) => el.addEventListener("input", runOptimize));
-
-    function loadFile(file) {
-      if (!file) return;
-      lastFileName = file.name.replace(/\.svg$/i, "") + ".min.svg";
-      const reader = new FileReader();
-      reader.onload = () => {
-        els.input.value = String(reader.result || "");
-        els.statusMsg.textContent = `Loaded ${file.name} locally.`;
-        runOptimize();
-      };
-      reader.readAsText(file);
+    function applyZoom(val) {
+      const z = Math.min(400, Math.max(50, Number(val) || 100));
+      document.getElementById("zoomSlider").value = String(z);
+      document.getElementById("zoomVal").textContent = `${z}%`;
+      const scale = z / 100;
+      document.getElementById("imgOrig").style.transform = `scale(${scale})`;
+      document.getElementById("imgOpt").style.transform = `scale(${scale})`;
     }
+    document.getElementById("zoomSlider").addEventListener("input", (e) => applyZoom(e.target.value));
+    document.getElementById("btnResetZoom").addEventListener("click", () => applyZoom(100));
 
-    els.fileInput.addEventListener("change", (e) => loadFile(e.target.files?.[0]));
-    els.dropZone.addEventListener("dragover", (e) => {
-      e.preventDefault();
-      els.dropZone.classList.add("drag-over");
+    // Format sub-toggles
+    document.getElementById("reactModePills").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-react]");
+      if (!btn) return;
+      reactMode = btn.dataset.react;
+      setActivePill("reactModePills", "data-react", reactMode);
+      runOptimize(false);
     });
-    els.dropZone.addEventListener("dragleave", () => els.dropZone.classList.remove("drag-over"));
-    els.dropZone.addEventListener("drop", (e) => {
-      e.preventDefault();
-      els.dropZone.classList.remove("drag-over");
-      loadFile(e.dataTransfer?.files?.[0]);
+    document.getElementById("vueLangPills").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-vue]");
+      if (!btn) return;
+      vueLang = btn.dataset.vue;
+      setActivePill("vueLangPills", "data-vue", vueLang);
+      runOptimize(false);
+    });
+    document.getElementById("uriModePills").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-uri]");
+      if (!btn) return;
+      uriMode = btn.dataset.uri;
+      setActivePill("uriModePills", "data-uri", uriMode);
+      runOptimize(false);
+    });
+    document.getElementById("pngSizePills").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-px]");
+      if (!btn) return;
+      pngSize = Number(btn.dataset.px) || 256;
+      setActivePill("pngSizePills", "data-px", String(pngSize));
+      renderPngPreview();
+    });
+    document.getElementById("pngBgSolid").addEventListener("change", renderPngPreview);
+    document.getElementById("pngBgColor").addEventListener("input", renderPngPreview);
+
+    // Input & Options Events
+    svgInput.addEventListener("input", () => runOptimize(true));
+    [
+      "optXmlDecl", "optComments", "optMetadata", "optEmpty",
+      "optWhitespace", "optKeepViewBox", "optCurrentColor",
+      "optTitleDesc", "optPrecision", "precisionSlider",
+      "compName", "optSpreadProps",
+    ].forEach((id) => {
+      document.getElementById(id).addEventListener("input", () => {
+        runOptimize(false);
+        if (batchItems.length) renderBatchQueue();
+      });
     });
 
-    document.getElementById("sampleBtn").addEventListener("click", () => {
-      els.input.value = SAMPLE_SVG;
-      lastFileName = "sample.min.svg";
-      els.statusMsg.textContent = "Sample SVG loaded.";
-      runOptimize();
+    document.getElementById("presetSelect").addEventListener("change", (e) => {
+      const k = e.target.value;
+      if (PRESETS[k]) {
+        svgInput.value = PRESETS[k];
+        currentFileName = `${k}.svg`;
+        runOptimize(true);
+      }
     });
-    document.getElementById("clearBtn").addEventListener("click", () => {
-      els.input.value = "";
-      els.statusMsg.textContent = "Cleared.";
-      runOptimize();
+    document.getElementById("btnClearSvg").addEventListener("click", () => {
+      svgInput.value = "";
+      runOptimize(true);
     });
-    document.getElementById("downloadSvgBtn").addEventListener("click", () => {
-      if (!lastOptimized) return;
-      downloadTextFile(lastFileName, lastOptimized, "image/svg+xml;charset=utf-8");
-      els.statusMsg.textContent = `Downloaded ${lastFileName}.`;
+    document.getElementById("btnResetOpts").addEventListener("click", () => {
+      document.getElementById("optXmlDecl").checked = true;
+      document.getElementById("optComments").checked = true;
+      document.getElementById("optMetadata").checked = true;
+      document.getElementById("optEmpty").checked = true;
+      document.getElementById("optWhitespace").checked = true;
+      document.getElementById("optKeepViewBox").checked = true;
+      document.getElementById("optCurrentColor").checked = false;
+      document.getElementById("optTitleDesc").checked = false;
+      document.getElementById("optPrecision").checked = true;
+      document.getElementById("precisionSlider").value = "2";
+      runOptimize(false);
+      if (batchItems.length) renderBatchQueue();
+      shell.showToast("Optimization defaults restored", "info");
     });
-    document.getElementById("copySvgBtn").addEventListener("click", () => copyText(els.svgOut.value, "Optimized SVG"));
-    document.getElementById("copyJsxBtn").addEventListener("click", () => copyText(els.jsxOut.value, "React JSX"));
-    document.getElementById("copyCssBtn").addEventListener("click", () => copyText(els.cssOut.value, "CSS Data-URI"));
+
+    // Undo / Redo
+    document.getElementById("btnUndo").addEventListener("click", () => {
+      const s = undoStack.undo();
+      if (s) { svgInput.value = s.svg; runOptimize(false); }
+    });
+    document.getElementById("btnRedo").addEventListener("click", () => {
+      const s = undoStack.redo();
+      if (s) { svgInput.value = s.svg; runOptimize(false); }
+    });
+
+    // Multi-file Drag & Drop
+    bindDropzone(
+      document.getElementById("svgDropzone"),
+      async (files) => {
+        const svgs = files.filter((f) => /\.svg$/i.test(f.name) || f.type === "image/svg+xml");
+        if (!svgs.length) {
+          shell.showToast("Please drop .svg files only", "warn");
+          return;
+        }
+        for (const f of svgs) {
+          const text = await f.text();
+          const existingIdx = batchItems.findIndex((b) => b.name === f.name);
+          if (existingIdx !== -1) batchItems[existingIdx].raw = text;
+          else batchItems.push({ name: f.name, raw: text });
+        }
+        currentFileName = svgs[0].name;
+        svgInput.value = batchItems.find((b) => b.name === currentFileName).raw;
+        runOptimize(true);
+        renderBatchQueue();
+        shell.showToast(`Added ${svgs.length} SVG file(s) to queue`, "ok");
+      },
+      { maxBytes: 5 * 1024 * 1024 }
+    );
+
+    document.getElementById("btnDownloadAllBatch").addEventListener("click", () => {
+      const opts = getOpts();
+      batchItems.forEach((item, i) => {
+        const res = optimizeSvg(item.raw, opts);
+        const outName = item.name.replace(/\.svg$/i, "") + ".min.svg";
+        setTimeout(() => shell.downloadBlob(outName, new Blob([res.svg], { type: "image/svg+xml;charset=utf-8" })), i * 160);
+      });
+      shell.showToast(`Downloading ${batchItems.length} optimized SVG(s)`, "ok");
+    });
+    document.getElementById("btnClearBatch").addEventListener("click", () => {
+      batchItems.length = 0;
+      renderBatchQueue();
+    });
+
+    // Copy & Download Active Tab
+    const baseName = () => currentFileName.replace(/\.svg$/i, "") || "optimized";
+    const downloadSvg = () => {
+      if (lastOptimized) shell.downloadFile(`${baseName()}.min.svg`, lastOptimized, "image/svg+xml;charset=utf-8");
+    };
+    const downloadPng = () => {
+      if (!lastPngBlob) {
+        renderPngPreview();
+        shell.showToast("Preparing PNG export…", "info");
+        return;
+      }
+      shell.downloadBlob(`${baseName()}-${pngSize}px.png`, lastPngBlob);
+      shell.showToast(`Downloaded ${baseName()}-${pngSize}px.png`, "ok");
+    };
+
+    document.getElementById("btnDownloadSvg").addEventListener("click", downloadSvg);
+    document.getElementById("btnDownloadPng").addEventListener("click", downloadPng);
+
+    document.getElementById("btnCopyActive").addEventListener("click", () => {
+      if (activeOutTab === "svg" && lastOptimized) shell.copyText(lastOptimized, "Optimized SVG copied");
+      else if (activeOutTab === "tsx" && lastTsx) shell.copyText(lastTsx, `React ${reactMode.toUpperCase()} copied`);
+      else if (activeOutTab === "vue" && lastVue) shell.copyText(lastVue, "Vue SFC copied");
+      else if (activeOutTab === "css" && lastCss) shell.copyText(lastCss, "CSS data-URI copied");
+      else if (activeOutTab === "png") shell.showToast("Use Download .png to save binary PNG image", "info");
+    });
+
+    document.getElementById("btnDownloadActive").addEventListener("click", () => {
+      const comp = (document.getElementById("compName").value || "ForgeIcon").replace(/[^A-Za-z0-9_]/g, "") || "ForgeIcon";
+      if (activeOutTab === "svg") downloadSvg();
+      else if (activeOutTab === "tsx" && lastTsx) shell.downloadFile(`${comp}.${reactMode}`, lastTsx);
+      else if (activeOutTab === "vue" && lastVue) shell.downloadFile(`${comp}.vue`, lastVue);
+      else if (activeOutTab === "css" && lastCss) shell.downloadFile(`${baseName()}.css`, `.icon {\n  ${lastCss}\n}\n`, "text/css;charset=utf-8");
+      else if (activeOutTab === "png") downloadPng();
+    });
 
     window.addEventListener("beforeunload", () => {
       if (origBlobUrl) URL.revokeObjectURL(origBlobUrl);
       if (optBlobUrl) URL.revokeObjectURL(optBlobUrl);
+      if (pngBlobUrl) URL.revokeObjectURL(pngBlobUrl);
     });
 
-    els.input.value = SAMPLE_SVG;
-    runOptimize();
+    runOptimize(false);
   </script>
 </body>
 </html>

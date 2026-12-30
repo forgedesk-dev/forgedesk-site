@@ -3,13 +3,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Free YouTube, Shorts, Reels &amp; TikTok Safe-Zone Previewer — ForgeDesk</title>
-  <meta name="description" content="Preview thumbnails and vertical videos against YouTube 16:9 timestamp corners, Shorts, Instagram Reels, and TikTok UI chrome safe zones. Drag-and-drop locally with zoom/pan and download cropped PNG." />
+  <title>Multi-Platform Safe-Zone &amp; Asset Crop Studio — ForgeDesk</title>
+  <meta name="description" content="Preview images simultaneously across YouTube Thumbnail (16:9 w/ 168px mini-feed check), Shorts (9:16), Instagram Reels (9:16 + 4:5 crop), TikTok (9:16), X/OG Card (1200×630), and Square (1:1). Pan, zoom, rotate, flip, adjust contrast, and export clean PNG, WebP, or JPEG locally." />
   <link rel="canonical" href="https://forgedesk-7pd.pages.dev/tools/safe-zone-preview/" />
-  <meta property="og:title" content="Free YouTube, Shorts, Reels & TikTok Safe-Zone Previewer — ForgeDesk" />
-  <meta property="og:description" content="Check YouTube 16:9, Shorts, Instagram Reels, and TikTok safe zones privately in your browser. Zero upload, pan/zoom framing, and PNG export." />
+  <meta property="og:title" content="Multi-Platform Safe-Zone & Asset Crop Studio — ForgeDesk" />
+  <meta property="og:description" content="6-platform safe-zone preview grid, 168px YouTube mini-feed readability check, rotate/flip/tone controls, and local PNG/WebP/JPEG exports." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://forgedesk-7pd.pages.dev/tools/safe-zone-preview/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/styles.css" />
   <script type="application/ld+json">
   {
@@ -17,7 +20,7 @@
     "@graph": [
       {
         "@type": "SoftwareApplication",
-        "name": "ForgeDesk Thumbnail & Safe-Zone Previewer",
+        "name": "ForgeDesk Multi-Platform Safe-Zone & Asset Crop Studio",
         "applicationCategory": "MultimediaApplication",
         "operatingSystem": "Web Browser",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -28,18 +31,26 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "Are my thumbnails or video frames uploaded anywhere?",
+            "name": "Are my thumbnails or photos uploaded to a server?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. Images stay strictly in your browser memory via HTML5 Canvas. Cropping and PNG export run 100% locally with zero uploads."
+              "text": "No. Images stay strictly in your browser memory via HTML5 Canvas. Cropping, filters, multi-platform previews, and PNG/WebP/JPEG encoding run 100% locally."
             }
           },
           {
             "@type": "Question",
-            "name": "Does the downloaded PNG include the red safe-zone overlays?",
+            "name": "What is the 168px YouTube mini-feed readability check?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Download Cropped PNG exports your clean cropped image only at the platform's target resolution (e.g., 1280×720 or 1080×1920). Use Download Overlay Proof if you want a guide image for team review."
+              "text": "In YouTube mobile feeds and sidebar recommendations, thumbnails render as small as 168×94 pixels with a duration badge over the bottom-right corner. The live mini-feed card lets you verify headlines stay legible at real viewing scale."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does Download Clean Crop include safe-zone guides?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Clean Crop exports only your transformed, filtered image at the exact target resolution in PNG, WebP, or JPEG. Use Download Overlay Proof to share an annotated safe-zone review image."
             }
           }
         ]
@@ -48,29 +59,31 @@
   }
   </script>
   <style>
-    .drop-zone {
-      border: 1.5px dashed var(--border);
-      border-radius: 10px;
-      padding: 12px 14px;
-      background: var(--bg);
+    [hidden] { display: none !important; }
+    .sz-plat-strip {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
+      gap: 6px;
       flex-wrap: wrap;
-      margin-bottom: 14px;
     }
-    .drop-zone.drag-over { border-color: var(--accent); background: rgba(59, 130, 246, 0.08); }
-    .platform-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
-    .plat-btn[aria-pressed="true"] {
-      background: var(--accent-strong);
-      border-color: var(--accent-strong);
-      color: #fff;
+    .sz-plat-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
-    .canvas-wrap {
-      background: var(--bg);
+    .sz-plat-btn.is-active {
+      background: var(--text);
+      border-color: var(--text);
+      color: var(--text-inverse);
+    }
+    .sz-plat-btn .ratio {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      opacity: 0.72;
+    }
+    .sz-stage {
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: var(--r-md);
+      background: var(--surface-code);
       padding: 16px;
       display: grid;
       place-items: center;
@@ -80,466 +93,975 @@
     #previewCanvas {
       display: block;
       max-width: 100%;
+      height: auto;
       border-radius: 8px;
       cursor: grab;
       touch-action: none;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      box-shadow: var(--shadow-md);
     }
     #previewCanvas:active { cursor: grabbing; }
-    .check-label {
+    .sz-legend {
       display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.9rem;
-      color: var(--text);
-      margin-bottom: 8px;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .sz-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      vertical-align: middle;
+      margin-right: 4px;
+    }
+    .sz-mini-feed {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      background: var(--surface-subtle);
+      flex-wrap: wrap;
+    }
+    .sz-mini-thumb-wrap {
+      position: relative;
+      width: 168px;
+      height: 94px;
+      border-radius: 6px;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 1px solid var(--border-strong);
+      background: #09090b;
+    }
+    #miniFeedCanvas { display: block; width: 168px; height: 94px; }
+    .sz-mini-time {
+      position: absolute;
+      right: 4px;
+      bottom: 4px;
+      background: rgba(9, 9, 11, 0.88);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+    .sz-multi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 1080px) { .sz-multi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 620px) { .sz-multi-grid { grid-template-columns: minmax(0, 1fr); } }
+    .sz-grid-card {
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      background: var(--surface);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-xs);
+    }
+    .sz-grid-preview {
+      flex: 1 1 auto;
+      padding: 14px;
+      background: var(--surface-code);
+      display: grid;
+      place-items: center;
+      min-height: 220px;
       cursor: pointer;
     }
-    .check-label input[type="checkbox"] { width: auto; accent-color: var(--accent-strong); }
-    input[type="range"] { padding: 0; border: none; background: transparent; accent-color: var(--accent-strong); }
-    .legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; font-size: 0.8rem; color: var(--muted); }
-    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: middle; }
+    .sz-grid-preview canvas {
+      display: block;
+      max-width: 100%;
+      max-height: 230px;
+      width: auto;
+      height: auto;
+      border-radius: 6px;
+      box-shadow: var(--shadow-sm);
+    }
+    .sz-grid-foot {
+      padding: 12px 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .sz-adj-row { display: flex; flex-direction: column; gap: 4px; }
+    .sz-checks { display: flex; flex-direction: column; gap: 8px; }
+    .sz-export-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 8px;
+    }
+    .sz-summary-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+    .sz-summary-line:last-child { border-bottom: 0; }
+    .sz-flip-v svg { transform: rotate(90deg); }
   </style>
 </head>
 <body>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="/"><span class="brand-mark">FD</span>ForgeDesk</a>
-      <nav class="nav" aria-label="Primary">
-        <a href="/">All Tools</a>
-        <a href="/tools/invoice-calculator/">Invoice Calc</a>
-        <a href="/about/">About</a>
-        <a href="/contact/">Contact</a>
-      </nav>
+  <div id="fd-header-slot"></div>
+
+  <main class="fd-container fd-wb-main">
+    <section class="fd-tool-hero fd-enter">
+      <div class="fd-tool-hero-top">
+        <div>
+          <div class="fd-tool-title-row">
+            <span class="fd-tool-icon-tile" id="heroIcon"></span>
+            <h1>Multi-Platform Safe-Zone &amp; Asset Crop Studio</h1>
+          </div>
+          <p class="fd-tool-sub">Check thumbnails, vertical reels, and OG cards across 6 platform overlays simultaneously. Drag to pan, scroll to zoom, rotate, flip, adjust tone, run the 168px YouTube readability test, and export clean PNG, WebP, or JPEG locally.</p>
+        </div>
+        <div class="fd-row">
+          <button type="button" class="fd-btn fd-btn-sm" id="undoBtn" disabled title="Undo (Ctrl+Z)"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="redoBtn" disabled title="Redo (Ctrl+Shift+Z)"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="demoBtn">Demo Artwork</button>
+          <button type="button" class="fd-btn fd-btn-sm" id="resetBtn">Reset</button>
+        </div>
+      </div>
+      <div class="fd-tool-meta-bar">
+        <span class="fd-badge fd-badge-success"><span class="fd-pulse-dot"></span> Zero Upload · Canvas Local</span>
+        <span class="fd-badge">6 Platforms · PNG / WebP / JPEG</span>
+        <span class="fd-small fd-muted"><kbd class="fd-kbd">R</kbd> Rotate 90°</span>
+        <span class="fd-small fd-muted"><kbd class="fd-kbd">Ctrl+Z</kbd> Undo</span>
+        <span class="fd-small fd-muted"><kbd class="fd-kbd">⌘K</kbd> Tools</span>
+      </div>
+    </section>
+
+    <div class="fd-row-between fd-mb-12 fd-enter fd-enter-d1">
+      <div class="fd-tabs" id="viewTabs" role="tablist" aria-label="Workspace view">
+        <button type="button" class="fd-tab is-active" data-tab="single" role="tab" aria-selected="true">Single Studio</button>
+        <button type="button" class="fd-tab" data-tab="grid" role="tab" aria-selected="false">All 6 Platforms Grid</button>
+      </div>
+      <div class="fd-row" style="gap:6px">
+        <span class="fd-badge mono tabular" id="sourceDimBadge">Demo 1600×1000</span>
+      </div>
     </div>
-  </header>
 
-  <main class="container tool-shell">
-    <span class="badge">100% Browser-Side · Zero Image Upload · PNG Export</span>
-    <h1>YouTube, Shorts, Reels &amp; TikTok Safe-Zone Previewer</h1>
-    <p class="lead">Drop a thumbnail or vertical frame locally to inspect UI chrome zones, duration timestamps, and Instagram 4:5 grid crops. Drag or slide to reframe and export a clean, platform-sized PNG.</p>
+    <!-- Local Dropzone -->
+    <div class="fd-dropzone fd-mb-12 fd-enter fd-enter-d1" id="dropZone" role="region" aria-label="Local image drop zone" style="flex-direction:row;justify-content:space-between;flex-wrap:wrap;padding:12px 16px;text-align:left">
+      <div class="fd-row" style="gap:10px">
+        <span id="dropIcon" style="display:inline-flex;color:var(--accent)"></span>
+        <div>
+          <strong style="font-size:13px;color:var(--text)">Drop PNG, JPG, or WebP here</strong>
+          <span class="fd-small fd-muted" style="margin-left:8px">Max 25 MB · Processed strictly in browser memory</span>
+        </div>
+      </div>
+      <div class="fd-row" style="gap:6px">
+        <button type="button" class="fd-btn fd-btn-sm" id="chooseFileBtn">Choose Image</button>
+        <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp" class="fd-sr-only" />
+      </div>
+    </div>
 
-    <div class="tool-grid">
-      <section class="card" aria-label="Canvas preview and image drop zone">
-        <div class="drop-zone" id="dropZone">
-          <div>
-            <strong>Drop an image here (PNG / JPG / WebP)</strong>
-            <div class="small muted">Stays 100% local in browser memory</div>
+    <!-- SINGLE STUDIO VIEW -->
+    <section id="view-single" class="fd-split-wide fd-panel-swap" aria-label="Single platform crop studio">
+      <div class="fd-panel">
+        <div class="fd-panel-header">
+          <div class="sz-plat-strip" role="group" aria-label="Platform preset" id="platformBtns"></div>
+        </div>
+        <div class="fd-panel-pad fd-stack">
+          <div class="sz-stage">
+            <canvas id="previewCanvas" width="640" height="360" aria-label="Safe-zone preview canvas. Drag to pan image, scroll to zoom."></canvas>
           </div>
-          <div class="actions" style="margin-top:0;">
-            <label class="btn btn-sm" for="fileInput" style="margin:0;color:var(--text);">Choose Image</label>
-            <input id="fileInput" type="file" accept="image/*" class="sr-only" />
-            <button type="button" class="btn btn-sm" id="sampleBtn">Load Sample</button>
+
+          <div class="fd-row-between">
+            <div class="sz-legend">
+              <span><span class="sz-dot" style="background:rgba(220,38,38,0.65)"></span>UI Chrome / Badge</span>
+              <span><span class="sz-dot" style="border:2px dashed #10b981;background:transparent"></span>Safe Area (<span id="safePctOut">76%</span>)</span>
+              <span><span class="sz-dot" style="border:2px dashed #3b82f6;background:transparent"></span>IG 4:5 Crop</span>
+            </div>
+            <div class="fd-row" style="gap:6px">
+              <button type="button" class="fd-btn fd-btn-sm" id="rotBtn" title="Rotate 90° clockwise (R)"></button>
+              <button type="button" class="fd-btn fd-btn-sm" id="flipHBtn" title="Flip horizontal"></button>
+              <button type="button" class="fd-btn fd-btn-sm sz-flip-v" id="flipVBtn" title="Flip vertical"></button>
+              <button type="button" class="fd-btn fd-btn-sm" id="centerBtn">Center</button>
+            </div>
           </div>
-        </div>
 
-        <div class="platform-btns" role="group" aria-label="Platform preset" id="platformBtns"></div>
-
-        <div class="canvas-wrap">
-          <canvas id="previewCanvas" width="640" height="360" aria-label="Safe-zone thumbnail preview canvas. Drag to pan image."></canvas>
-        </div>
-        <div class="legend">
-          <span><span class="dot" style="background:rgba(239,68,68,0.6);"></span>Platform UI chrome / timestamp</span>
-          <span><span class="dot" style="border:2px dashed #34d399;background:transparent;"></span>Recommended safe text area</span>
-          <span><span class="dot" style="border:2px dashed #60a5fa;background:transparent;"></span>IG 4:5 profile grid crop</span>
-        </div>
-        <p class="small muted mt-12" id="frameInfo" role="status" aria-live="polite">Drag directly on the preview canvas to pan, or scroll to zoom.</p>
-      </section>
-
-      <aside class="card summary-box" aria-label="Framing controls and export">
-        <h2 style="margin-top:0;">Framing &amp; Overlays</h2>
-
-        <label class="check-label"><input type="checkbox" id="togChrome" checked /> Show platform UI zones</label>
-        <label class="check-label"><input type="checkbox" id="togSafe" checked /> Show safe-zone outline</label>
-        <label class="check-label"><input type="checkbox" id="togGrid" /> Show rule-of-thirds grid</label>
-        <label class="check-label"><input type="checkbox" id="togIgGrid" checked /> Show IG 4:5 profile crop (Reels)</label>
-
-        <div class="mt-12">
-          <label for="zoomRange">Zoom: <strong id="zoomVal">1.00×</strong></label>
-          <input id="zoomRange" type="range" min="1" max="3" step="0.02" value="1" />
-        </div>
-        <div class="mt-12">
-          <label for="panXRange">Horizontal Pan: <strong id="panXVal">0%</strong></label>
-          <input id="panXRange" type="range" min="-1" max="1" step="0.01" value="0" />
-        </div>
-        <div class="mt-12">
-          <label for="panYRange">Vertical Pan: <strong id="panYVal">0%</strong></label>
-          <input id="panYRange" type="range" min="-1" max="1" step="0.01" value="0" />
-        </div>
-
-        <div class="actions">
-          <button type="button" class="btn btn-sm" id="resetFrameBtn">Reset Framing</button>
-        </div>
-
-        <div style="border-top:1px solid var(--border);margin-top:16px;padding-top:14px;">
-          <div class="summary-line">
-            <span class="muted">Export Target</span>
-            <strong id="outTarget">1280 × 720 px</strong>
-          </div>
-          <div class="summary-line">
-            <span class="muted">Source Image</span>
-            <span id="outSource">Sample graphic</span>
-          </div>
-          <div class="summary-line" style="border-bottom:none;">
-            <span class="muted">Crop Region</span>
-            <span id="outCrop" class="small">—</span>
+          <!-- 168px YouTube Mini-Feed Readability Check -->
+          <div class="sz-mini-feed" id="miniFeedCard">
+            <div class="sz-mini-thumb-wrap">
+              <canvas id="miniFeedCanvas" width="168" height="94" aria-label="168px YouTube mini-feed thumbnail readability preview"></canvas>
+              <span class="sz-mini-time">12:34</span>
+            </div>
+            <div style="flex:1;min-width:180px">
+              <div class="fd-row" style="gap:6px;margin-bottom:4px">
+                <span class="fd-badge fd-badge-accent">168px Mini-Feed Check</span>
+                <span class="fd-badge" id="miniContrastTag">Normal glare</span>
+              </div>
+              <div style="font-size:13.5px;font-weight:600;line-height:1.3;color:var(--text)">How to Keep Headlines Legible at Real Sidebar Scale</div>
+              <div class="fd-small fd-muted" style="margin-top:2px">ForgeDesk Studio · 48K views · 2 hours ago</div>
+            </div>
           </div>
         </div>
+      </div>
 
-        <div class="actions">
-          <button type="button" class="btn btn-primary" id="dlCleanBtn">Download Cropped PNG</button>
-          <button type="button" class="btn" id="dlProofBtn">Download Overlay Proof</button>
+      <!-- Right Inspector -->
+      <aside class="fd-panel" aria-label="Transform, overlays, and export settings">
+        <div class="fd-panel-header">
+          <span class="fd-panel-title" id="inspectorTitle">Framing &amp; Export</span>
+          <span class="fd-badge mono tabular" id="rotBadge">0°</span>
+        </div>
+        <div class="fd-panel-pad fd-stack">
+          <div class="sz-checks">
+            <label class="fd-check"><input type="checkbox" id="togChrome" checked /> Show platform UI zones</label>
+            <label class="fd-check"><input type="checkbox" id="togSafe" checked /> Show safe-zone outline</label>
+            <label class="fd-check"><input type="checkbox" id="togGrid" /> Show rule-of-thirds grid</label>
+            <label class="fd-check"><input type="checkbox" id="togIgGrid" checked /> Show IG 4:5 profile crop (Reels)</label>
+            <label class="fd-check"><input type="checkbox" id="togLowContrast" /> Low-contrast readability check (glare sim)</label>
+          </div>
+
+          <div style="border-top:1px solid var(--border);padding-top:12px" class="fd-stack">
+            <div class="sz-adj-row">
+              <label class="fd-label" for="zoomRange"><span>Zoom</span><span class="mono tabular" id="zoomVal">1.00×</span></label>
+              <input id="zoomRange" class="fd-range" type="range" min="1" max="4" step="0.02" value="1" />
+            </div>
+            <div class="sz-adj-row">
+              <label class="fd-label" for="panXRange"><span>Horizontal Pan</span><span class="mono tabular" id="panXVal">0%</span></label>
+              <input id="panXRange" class="fd-range" type="range" min="-1" max="1" step="0.01" value="0" />
+            </div>
+            <div class="sz-adj-row">
+              <label class="fd-label" for="panYRange"><span>Vertical Pan</span><span class="mono tabular" id="panYVal">0%</span></label>
+              <input id="panYRange" class="fd-range" type="range" min="-1" max="1" step="0.01" value="0" />
+            </div>
+            <div class="sz-adj-row">
+              <label class="fd-label" for="brightnessRange"><span>Brightness</span><span class="mono tabular" id="brightVal">100%</span></label>
+              <input id="brightnessRange" class="fd-range" type="range" min="50" max="150" step="1" value="100" />
+            </div>
+            <div class="sz-adj-row">
+              <label class="fd-label" for="contrastRange"><span>Contrast</span><span class="mono tabular" id="contrastVal">100%</span></label>
+              <input id="contrastRange" class="fd-range" type="range" min="50" max="150" step="1" value="100" />
+            </div>
+            <div class="fd-row" style="gap:6px">
+              <button type="button" class="fd-btn fd-btn-sm" id="resetToneBtn">Reset Tone</button>
+              <button type="button" class="fd-btn fd-btn-sm" id="resetFrameBtn">Reset Framing</button>
+            </div>
+          </div>
+
+          <div style="border-top:1px solid var(--border);padding-top:12px" class="fd-stack">
+            <div class="fd-form-grid">
+              <div>
+                <label class="fd-label" for="exportFormat">Format</label>
+                <select id="exportFormat" class="fd-select">
+                  <option value="image/png" selected>PNG (Lossless)</option>
+                  <option value="image/webp">WebP (Compact)</option>
+                  <option value="image/jpeg">JPEG (Universal)</option>
+                </select>
+              </div>
+              <div>
+                <label class="fd-label" for="qualityRange"><span>Quality</span><span class="mono tabular" id="qualityVal">90%</span></label>
+                <input id="qualityRange" class="fd-range" type="range" min="10" max="100" step="1" value="90" style="margin-top:12px" disabled />
+              </div>
+            </div>
+
+            <div>
+              <div class="sz-summary-line"><span class="fd-muted">Target Size</span><strong class="mono tabular" id="outTarget">1280 × 720 px</strong></div>
+              <div class="sz-summary-line"><span class="fd-muted">Source Crop</span><span class="mono tabular fd-small" id="outCrop">—</span></div>
+              <div class="sz-summary-line"><span class="fd-muted">Est. Export Size</span><strong class="mono tabular" id="outBytes" style="color:var(--accent)">Calculating…</strong></div>
+            </div>
+
+            <div class="sz-export-row">
+              <button type="button" class="fd-btn fd-btn-primary" id="dlCleanBtn">Clean Crop</button>
+              <button type="button" class="fd-btn" id="dlProofBtn">Overlay Proof</button>
+            </div>
+          </div>
         </div>
       </aside>
-    </div>
+    </section>
 
-    <section class="faq">
-      <h2>Frequently Asked Questions</h2>
-      <details>
-        <summary>Why do creators check safe zones on Shorts, Reels, and TikTok?</summary>
-        <p>Right-hand action rails, bottom caption/audio bars, and top headers cover up to 35% of a 9:16 vertical frame. Keeping faces and captions inside the green safe box prevents hidden text.</p>
-      </details>
-      <details>
-        <summary>What is the YouTube 16:9 thumbnail timestamp zone?</summary>
-        <p>YouTube overlays a dark video duration badge in the bottom-right corner of every thumbnail. Avoid placing numbers, logos, or key words inside that shaded rectangle.</p>
-      </details>
+    <!-- SIMULTANEOUS 6-PLATFORM GRID VIEW -->
+    <section id="view-grid" class="fd-panel-swap" hidden aria-label="Simultaneous 6-platform preview grid">
+      <div class="sz-multi-grid" id="multiGrid"></div>
+    </section>
+
+    <section class="fd-mt-24" id="fd-related-slot"></section>
+
+    <section class="fd-mt-24" aria-label="Frequently asked questions">
+      <h2 style="font-size:17px;letter-spacing:-0.02em;margin:0 0 12px">Frequently Asked Questions</h2>
+      <div class="fd-faq">
+        <details>
+          <summary><span>How do I check all 6 platforms at once?</span><span class="fd-faq-chev"></span></summary>
+          <div>Switch to the <strong>All 6 Platforms Grid</strong> tab above. Every platform canvas updates live with your uploaded photo, framing, rotation, flips, tone sliders, and overlay toggles. Click any preview card to open it in the Single Studio.</div>
+        </details>
+        <details>
+          <summary><span>Why test with the Low-Contrast Readability Check?</span><span class="fd-faq-chev"></span></summary>
+          <div>Outdoor glare, dimmed phone displays, and compressed video thumbnails reduce effective contrast. The simulation washes out saturation and contrast so you can catch weak text before publishing.</div>
+        </details>
+        <details>
+          <summary><span>Which export format gives the smallest file size?</span><span class="fd-faq-chev"></span></summary>
+          <div>WebP usually achieves 25–40% smaller files than JPEG at equivalent quality, while PNG stays lossless for sharp UI text and crisp graphics. Live byte size updates automatically as you adjust format or quality.</div>
+        </details>
+      </div>
+    </section>
+
+    <section class="fd-pro-banner fd-mt-24">
+      <div>
+        <h3>Delivering social packs or client brand assets?</h3>
+        <p>Keep this safe-zone studio free forever. Grab the Freelance Client Ops Kit for offline proposal, invoice, and asset handoff templates.</p>
+      </div>
+      <a class="fd-btn fd-btn-primary" href="/pricing/">Explore Pro Kits</a>
     </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <span>&copy; 2026 ForgeDesk. Fast, private browser utilities.</span>
-      <div class="footer-links">
-        <a href="/about/">About</a>
-        <a href="/privacy/">Privacy</a>
-        <a href="/terms/">Terms</a>
-        <a href="/contact/">Contact</a>
-      </div>
-    </div>
-  </footer>
+  <div id="fd-footer-slot"></div>
 
   <script type="module">
+    import { initShell, createUndoStack, initSlidingTabs, bindDropzone, escapeHtml } from "/assets/shell.js";
+    import { icon } from "/assets/icons.js";
     import {
       listPlatforms,
       getPlatform,
+      getExportFormat,
       computeFitRect,
       computeCoverTransform,
       resolveOverlayPixels,
+      buildCanvasFilter,
+      estimateExportBytes,
+      formatBytes,
+      safeBaseFilename,
     } from "./tool.js";
 
-    const canvas = document.getElementById("previewCanvas");
-    const ctx = canvas.getContext("2d");
+    const shell = initShell({ toolSlug: "safe-zone-preview" });
 
-    const els = {
-      dropZone: document.getElementById("dropZone"),
-      fileInput: document.getElementById("fileInput"),
-      platformBtns: document.getElementById("platformBtns"),
-      togChrome: document.getElementById("togChrome"),
-      togSafe: document.getElementById("togSafe"),
-      togGrid: document.getElementById("togGrid"),
-      togIgGrid: document.getElementById("togIgGrid"),
-      zoom: document.getElementById("zoomRange"),
-      panX: document.getElementById("panXRange"),
-      panY: document.getElementById("panYRange"),
-      zoomVal: document.getElementById("zoomVal"),
-      panXVal: document.getElementById("panXVal"),
-      panYVal: document.getElementById("panYVal"),
-      outTarget: document.getElementById("outTarget"),
-      outSource: document.getElementById("outSource"),
-      outCrop: document.getElementById("outCrop"),
-      frameInfo: document.getElementById("frameInfo"),
-    };
-
-    const state = {
+    const DEFAULT_STATE = {
+      view: "single",
       platformId: "youtube-thumb",
       zoom: 1,
       panX: 0,
       panY: 0,
-      source: null, // HTMLImageElement or HTMLCanvasElement
-      sourceW: 1600,
-      sourceH: 1000,
-      sourceName: "sample",
+      rotation: 0,
+      flipH: false,
+      flipV: false,
+      brightness: 100,
+      contrast: 100,
+      showChrome: true,
+      showSafe: true,
+      showGrid: false,
+      showIgGrid: true,
+      lowContrast: false,
+      format: "image/png",
+      quality: 90,
     };
 
-    function createSampleCanvas() {
+    let state = { ...DEFAULT_STATE };
+    const undoStack = createUndoStack(state, 60);
+    let histTimer = null;
+    let byteTimer = null;
+
+    let sourceEl = null; // HTMLImageElement | HTMLCanvasElement
+    let sourceW = 1600;
+    let sourceH = 1000;
+    let sourceName = "forgedesk-demo";
+
+    const $ = (id) => document.getElementById(id);
+    const canvas = $("previewCanvas");
+    const ctx = canvas.getContext("2d");
+    const miniCanvas = $("miniFeedCanvas");
+    const miniCtx = miniCanvas.getContext("2d");
+
+    // Populate icons
+    $("heroIcon").innerHTML = icon("crop", "fd-icon-lg");
+    $("undoBtn").innerHTML = `${icon("undo", "fd-icon-sm")} Undo`;
+    $("redoBtn").innerHTML = `${icon("redo", "fd-icon-sm")} Redo`;
+    $("dropIcon").innerHTML = icon("upload", "fd-icon-lg");
+    $("rotBtn").innerHTML = `${icon("rotateCw", "fd-icon-sm")} 90°`;
+    $("flipHBtn").innerHTML = `${icon("flipH", "fd-icon-sm")} Flip H`;
+    $("flipVBtn").innerHTML = `${icon("flipH", "fd-icon-sm")} Flip V`;
+    $("dlCleanBtn").innerHTML = `${icon("download", "fd-icon-sm")} Clean Crop`;
+    $("dlProofBtn").innerHTML = `${icon("eye", "fd-icon-sm")} Overlay Proof`;
+    document.querySelectorAll(".fd-faq-chev").forEach((el) => { el.innerHTML = icon("chevronDown", "fd-icon-sm fd-icon-chevron"); });
+
+    // Swiss Editorial Built-in Demo Artwork (Signal Cobalt & Obsidian palette)
+    function createDemoArtwork() {
       const off = document.createElement("canvas");
       off.width = 1600;
-      off.height = 1600;
+      off.height = 1000;
       const g = off.getContext("2d");
-      const grad = g.createLinearGradient(0, 0, 1600, 1600);
-      grad.addColorStop(0, "#1e3a8a");
-      grad.addColorStop(0.5, "#3b82f6");
-      grad.addColorStop(1, "#7c3aed");
+
+      // Crisp dark slate background with subtle technical grid
+      g.fillStyle = "#0b1120";
+      g.fillRect(0, 0, 1600, 1000);
+
+      // Clean cobalt diagonal accent plane
+      const grad = g.createLinearGradient(0, 0, 1600, 1000);
+      grad.addColorStop(0, "rgba(29, 78, 216, 0.34)");
+      grad.addColorStop(0.6, "rgba(15, 23, 42, 0.10)");
+      grad.addColorStop(1, "rgba(4, 120, 87, 0.28)");
       g.fillStyle = grad;
-      g.fillRect(0, 0, 1600, 1600);
+      g.fillRect(0, 0, 1600, 1000);
 
-      // Subtle decorative circles
-      g.fillStyle = "rgba(255,255,255,0.09)";
-      g.beginPath(); g.arc(360, 420, 260, 0, Math.PI * 2); g.fill();
-      g.beginPath(); g.arc(1280, 1180, 320, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = "rgba(255,255,255,0.06)";
+      g.lineWidth = 2;
+      for (let x = 80; x < 1600; x += 80) {
+        g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 1000); g.stroke();
+      }
+      for (let y = 80; y < 1000; y += 80) {
+        g.beginPath(); g.moveTo(0, y); g.lineTo(1600, y); g.stroke();
+      }
 
-      // Focal card
-      g.fillStyle = "rgba(11,16,32,0.52)";
-      g.fillRect(300, 620, 1000, 360);
-      g.strokeStyle = "rgba(255,255,255,0.45)";
-      g.lineWidth = 6;
-      g.strokeRect(300, 620, 1000, 360);
+      // Geometric accent rings
+      g.strokeStyle = "rgba(59,130,246,0.45)";
+      g.lineWidth = 4;
+      g.beginPath(); g.arc(1240, 290, 210, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = "rgba(59,130,246,0.16)";
+      g.beginPath(); g.arc(1240, 290, 140, 0, Math.PI * 2); g.fill();
 
+      // Focal safe-zone subject frame
+      g.fillStyle = "#111827";
+      g.fillRect(260, 250, 1080, 480);
+      g.strokeStyle = "rgba(255,255,255,0.22)";
+      g.lineWidth = 4;
+      g.strokeRect(260, 250, 1080, 480);
+
+      // Pill badge
+      g.fillStyle = "#1d4ed8";
+      g.fillRect(340, 326, 232, 50);
       g.fillStyle = "#ffffff";
-      g.textAlign = "center";
+      g.font = "700 22px Inter, system-ui, sans-serif";
+      g.textAlign = "left";
       g.textBaseline = "middle";
-      g.font = "800 92px system-ui, -apple-system, sans-serif";
-      g.fillText("SAFE-ZONE TEST", 800, 755);
-      g.font = "600 42px system-ui, -apple-system, sans-serif";
-      g.fillStyle = "#dbeafe";
-      g.fillText("Drop your image or drag to reframe", 800, 865);
+      g.fillText("STUDIO BENCHMARK", 362, 351);
+
+      // Bold headline
+      g.fillStyle = "#f4f4f5";
+      g.font = "700 92px Inter, system-ui, sans-serif";
+      g.fillText("SHIP CLEAN", 340, 466);
+      g.fillStyle = "#60a5fa";
+      g.fillText("SAFE CROPS", 340, 566);
+
+      g.fillStyle = "#94a3b8";
+      g.font = "500 32px JetBrains Mono, monospace";
+      g.fillText("Check UI rails, 4:5 grid & 168px legibility", 340, 650);
+
+      // Corner test marker (to reveal timestamp overlap!)
+      g.fillStyle = "#f59e0b";
+      g.fillRect(1360, 826, 178, 72);
+      g.fillStyle = "#09090b";
+      g.font = "700 24px JetBrains Mono, monospace";
+      g.textAlign = "center";
+      g.fillText("CORNER", 1449, 862);
+
       return off;
+    }
+
+    function drawTransformedImage(targetCtx, w, h) {
+      const t = computeCoverTransform({
+        imgW: sourceW,
+        imgH: sourceH,
+        boxW: w,
+        boxH: h,
+        zoom: state.zoom,
+        panX: state.panX,
+        panY: state.panY,
+        rotation: state.rotation,
+        flipH: state.flipH,
+        flipV: state.flipV,
+      });
+
+      targetCtx.save();
+      targetCtx.clearRect(0, 0, w, h);
+      targetCtx.fillStyle = "#09090b";
+      targetCtx.fillRect(0, 0, w, h);
+
+      if (sourceEl) {
+        const filterStr = buildCanvasFilter({
+          brightness: state.brightness,
+          contrast: state.contrast,
+          lowContrastCheck: state.lowContrast,
+        });
+        targetCtx.filter = filterStr;
+        targetCtx.translate(t.centerX, t.centerY);
+        targetCtx.rotate((t.rotation * Math.PI) / 180);
+        targetCtx.scale(t.flipH ? -1 : 1, t.flipV ? -1 : 1);
+        const origDrawW = sourceW * t.scale;
+        const origDrawH = sourceH * t.scale;
+        targetCtx.drawImage(sourceEl, -origDrawW / 2, -origDrawH / 2, origDrawW, origDrawH);
+      }
+      targetCtx.restore();
+      return t;
     }
 
     function drawOverlays(targetCtx, plat, w, h) {
       const ov = resolveOverlayPixels(plat, w, h);
 
-      if (els.togGrid.checked) {
+      if (state.showGrid) {
         targetCtx.save();
-        targetCtx.strokeStyle = "rgba(255,255,255,0.38)";
+        targetCtx.strokeStyle = "rgba(255,255,255,0.42)";
         targetCtx.lineWidth = Math.max(1, w / 640);
         targetCtx.setLineDash([6, 6]);
         for (let i = 1; i <= 2; i += 1) {
-          targetCtx.beginPath();
-          targetCtx.moveTo((w * i) / 3, 0);
-          targetCtx.lineTo((w * i) / 3, h);
-          targetCtx.stroke();
-          targetCtx.beginPath();
-          targetCtx.moveTo(0, (h * i) / 3);
-          targetCtx.lineTo(w, (h * i) / 3);
-          targetCtx.stroke();
+          targetCtx.beginPath(); targetCtx.moveTo((w * i) / 3, 0); targetCtx.lineTo((w * i) / 3, h); targetCtx.stroke();
+          targetCtx.beginPath(); targetCtx.moveTo(0, (h * i) / 3); targetCtx.lineTo(w, (h * i) / 3); targetCtx.stroke();
         }
         targetCtx.restore();
       }
 
-      if (els.togChrome.checked) {
+      if (state.showChrome) {
         ov.zones.forEach((z) => {
           targetCtx.save();
-          targetCtx.fillStyle = z.kind === "badge" ? "rgba(15,23,42,0.82)" : "rgba(239,68,68,0.32)";
+          targetCtx.fillStyle = z.kind === "badge" ? "rgba(9,9,11,0.86)" : "rgba(220,38,38,0.34)";
           targetCtx.fillRect(z.px, z.py, z.pw, z.ph);
-          targetCtx.strokeStyle = "rgba(248,113,113,0.9)";
-          targetCtx.lineWidth = Math.max(1.5, w / 480);
+          targetCtx.strokeStyle = "rgba(248,113,113,0.92)";
+          targetCtx.lineWidth = Math.max(1.25, w / 520);
           targetCtx.strokeRect(z.px, z.py, z.pw, z.ph);
 
-          targetCtx.fillStyle = "#fff";
-          targetCtx.textAlign = "center";
-          targetCtx.textBaseline = "middle";
-          const fontSize = Math.max(10, Math.round(Math.min(w, h) * 0.032));
-          targetCtx.font = `700 ${fontSize}px system-ui, sans-serif`;
-          const text = z.kind === "badge" ? "12:34" : z.label;
-          if (z.pw > 60 && z.ph > 18) {
-            targetCtx.fillText(text, z.px + z.pw / 2, z.py + z.ph / 2, Math.max(20, z.pw - 8));
+          if (z.pw > 52 && z.ph > 16) {
+            targetCtx.fillStyle = "#ffffff";
+            targetCtx.textAlign = "center";
+            targetCtx.textBaseline = "middle";
+            const fontSize = Math.max(9, Math.round(Math.min(w, h) * 0.032));
+            targetCtx.font = `700 ${fontSize}px Inter, system-ui, sans-serif`;
+            targetCtx.fillText(z.badgeText || z.label, z.px + z.pw / 2, z.py + z.ph / 2, Math.max(18, z.pw - 8));
           }
           targetCtx.restore();
         });
       }
 
-      if (els.togIgGrid.checked && ov.profileGridRect) {
+      if (state.showIgGrid && ov.profileGridRect) {
         const g = ov.profileGridRect;
         targetCtx.save();
-        targetCtx.strokeStyle = "#60a5fa";
+        targetCtx.strokeStyle = "#3b82f6";
         targetCtx.lineWidth = Math.max(2, w / 360);
         targetCtx.setLineDash([8, 6]);
         targetCtx.strokeRect(g.px, g.py, g.pw, g.ph);
         targetCtx.restore();
       }
 
-      if (els.togSafe.checked) {
+      if (state.showSafe) {
         const s = ov.safeRect;
         targetCtx.save();
-        targetCtx.strokeStyle = "#34d399";
-        targetCtx.lineWidth = Math.max(2, w / 320);
-        targetCtx.setLineDash([10, 6]);
+        targetCtx.strokeStyle = "#10b981";
+        targetCtx.lineWidth = Math.max(2, w / 340);
+        targetCtx.setLineDash([9, 5]);
         targetCtx.strokeRect(s.px, s.py, s.pw, s.ph);
         targetCtx.restore();
       }
+
+      return ov;
     }
 
-    function render() {
+    function syncUndoUi() {
+      $("undoBtn").disabled = !undoStack.canUndo();
+      $("redoBtn").disabled = !undoStack.canRedo();
+    }
+
+    function pushHistory(immediate = false) {
+      clearTimeout(histTimer);
+      if (immediate) {
+        undoStack.push(state);
+        syncUndoUi();
+        return;
+      }
+      histTimer = setTimeout(() => {
+        undoStack.push(state);
+        syncUndoUi();
+      }, 240);
+    }
+
+    function syncControls() {
+      $("togChrome").checked = state.showChrome;
+      $("togSafe").checked = state.showSafe;
+      $("togGrid").checked = state.showGrid;
+      $("togIgGrid").checked = state.showIgGrid;
+      $("togLowContrast").checked = state.lowContrast;
+      $("zoomRange").value = state.zoom;
+      $("panXRange").value = state.panX;
+      $("panYRange").value = state.panY;
+      $("brightnessRange").value = state.brightness;
+      $("contrastRange").value = state.contrast;
+      $("exportFormat").value = state.format;
+      $("qualityRange").value = state.quality;
+      const fmt = getExportFormat(state.format);
+      $("qualityRange").disabled = !fmt.supportsQuality;
+      $("qualityVal").textContent = fmt.supportsQuality ? `${state.quality}%` : "Lossless";
+      $("zoomVal").textContent = `${Number(state.zoom).toFixed(2)}×`;
+      $("panXVal").textContent = `${Math.round(state.panX * 100)}%`;
+      $("panYVal").textContent = `${Math.round(state.panY * 100)}%`;
+      $("brightVal").textContent = `${state.brightness}%`;
+      $("contrastVal").textContent = `${state.contrast}%`;
+      $("rotBadge").textContent = `${state.rotation}°${state.flipH ? " · H" : ""}${state.flipV ? " · V" : ""}`;
+      $("miniContrastTag").textContent = state.lowContrast ? "Low-contrast glare" : "Normal glare";
+      $("miniContrastTag").className = `fd-badge ${state.lowContrast ? "fd-badge-warning" : ""}`;
+    }
+
+    function buildPlatformButtons() {
+      $("platformBtns").innerHTML = listPlatforms()
+        .map(
+          (p) => `<button type="button" class="fd-btn fd-btn-sm sz-plat-btn ${p.id === state.platformId ? "is-active" : ""}" data-plat="${p.id}" aria-pressed="${p.id === state.platformId}">
+            <span>${escapeHtml(p.shortLabel)}</span>
+            <span class="ratio">${escapeHtml(p.ratioLabel)}</span>
+          </button>`
+        )
+        .join("");
+
+      $("platformBtns").querySelectorAll("[data-plat]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.platformId = btn.dataset.plat;
+          buildPlatformButtons();
+          render();
+          pushHistory(true);
+        });
+      });
+    }
+
+    function scheduleLiveByteEstimate(plat) {
+      const fallback = estimateExportBytes({
+        width: plat.width,
+        height: plat.height,
+        mimeType: state.format,
+        quality: state.quality / 100,
+      });
+      $("outBytes").textContent = `~${formatBytes(fallback)}`;
+      clearTimeout(byteTimer);
+      byteTimer = setTimeout(() => {
+        const off = document.createElement("canvas");
+        off.width = Math.min(plat.width, 640);
+        off.height = Math.round((off.width * plat.height) / plat.width);
+        const octx = off.getContext("2d");
+        drawTransformedImage(octx, off.width, off.height);
+        const scaleArea = (plat.width * plat.height) / (off.width * off.height);
+        off.toBlob(
+          (blob) => {
+            if (!blob) return;
+            const est = Math.round(blob.size * (state.format === "image/png" ? scaleArea * 0.88 : scaleArea * 0.82));
+            $("outBytes").textContent = `~${formatBytes(est)}`;
+          },
+          state.format,
+          state.quality / 100
+        );
+      }, 180);
+    }
+
+    function renderSingle() {
       const plat = getPlatform(state.platformId);
-      const fit = computeFitRect({ aspectW: plat.aspectW, aspectH: plat.aspectH, maxW: 640, maxH: 540 });
+      const fit = computeFitRect({ aspectW: plat.aspectW, aspectH: plat.aspectH, maxW: 660, maxH: 520 });
       canvas.width = fit.width;
       canvas.height = fit.height;
 
-      const t = computeCoverTransform({
-        imgW: state.sourceW,
-        imgH: state.sourceH,
-        boxW: canvas.width,
-        boxH: canvas.height,
-        zoom: state.zoom,
-        panX: state.panX,
-        panY: state.panY,
-      });
+      const t = drawTransformedImage(ctx, canvas.width, canvas.height);
+      const ov = drawOverlays(ctx, plat, canvas.width, canvas.height);
 
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      if (state.source) {
-        ctx.drawImage(state.source, t.dx, t.dy, t.drawW, t.drawH);
-      }
-      drawOverlays(ctx, plat, canvas.width, canvas.height);
+      // Always update 168px YouTube mini-feed preview using 16:9 clean crop
+      drawTransformedImage(miniCtx, 168, 94);
 
-      els.zoomVal.textContent = `${t.zoom.toFixed(2)}×`;
-      els.panXVal.textContent = `${Math.round(t.panX * 100)}%`;
-      els.panYVal.textContent = `${Math.round(t.panY * 100)}%`;
-      els.outTarget.textContent = `${plat.width} × ${plat.height} px`;
-      els.outSource.textContent = `${state.sourceW} × ${state.sourceH} px`;
-      els.outCrop.textContent =
-        `${Math.round(t.cropW)}×${Math.round(t.cropH)} @ (${Math.round(t.cropX)}, ${Math.round(t.cropY)})`;
+      $("miniFeedCard").hidden = plat.id !== "youtube-thumb";
+      $("safePctOut").textContent = `${ov.safeCoveragePct}%`;
+      $("outTarget").textContent = `${plat.width} × ${plat.height} px`;
+      $("sourceDimBadge").textContent = `${sourceName} · ${sourceW}×${sourceH}`;
+      $("outCrop").textContent = `${Math.round(t.cropW)}×${Math.round(t.cropH)} @ (${Math.round(t.cropX)}, ${Math.round(t.cropY)})`;
+      scheduleLiveByteEstimate(plat);
     }
 
-    function exportPng(includeOverlays) {
-      const plat = getPlatform(state.platformId);
+    function renderMultiGrid() {
+      const grid = $("multiGrid");
+      const plats = listPlatforms();
+      if (!grid.children.length) {
+        grid.innerHTML = plats
+          .map(
+            (p) => `<article class="sz-grid-card">
+              <div class="sz-grid-preview" data-open-plat="${p.id}" title="Click to open ${escapeHtml(p.label)} in Single Studio">
+                <canvas id="gridCanvas-${p.id}" width="320" height="180" aria-label="${escapeHtml(p.label)} preview"></canvas>
+              </div>
+              <div class="sz-grid-foot">
+                <div>
+                  <strong style="font-size:13px">${escapeHtml(p.shortLabel)}</strong>
+                  <div class="fd-small fd-muted mono tabular">${p.width}×${p.height} · ${escapeHtml(p.ratioLabel)}</div>
+                </div>
+                <div class="fd-row" style="gap:5px">
+                  <button type="button" class="fd-btn fd-btn-sm" data-open-plat="${p.id}">Inspect</button>
+                  <button type="button" class="fd-btn fd-btn-sm fd-btn-primary" data-dl-plat="${p.id}">${icon("download", "fd-icon-sm")}</button>
+                </div>
+              </div>
+            </article>`
+          )
+          .join("");
+
+        grid.querySelectorAll("[data-open-plat]").forEach((el) => {
+          el.addEventListener("click", () => {
+            state.platformId = el.dataset.openPlat;
+            state.view = "single";
+            buildPlatformButtons();
+            viewTabs.activateById("single");
+            render();
+          });
+        });
+        grid.querySelectorAll("[data-dl-plat]").forEach((btn) => {
+          btn.addEventListener("click", () => exportAsset(btn.dataset.dlPlat, false));
+        });
+      }
+
+      plats.forEach((p) => {
+        const c = $(`gridCanvas-${p.id}`);
+        if (!c) return;
+        const fit = computeFitRect({ aspectW: p.aspectW, aspectH: p.aspectH, maxW: 320, maxH: 220 });
+        c.width = fit.width;
+        c.height = fit.height;
+        const cctx = c.getContext("2d");
+        drawTransformedImage(cctx, fit.width, fit.height);
+        drawOverlays(cctx, p, fit.width, fit.height);
+      });
+    }
+
+    function render() {
+      syncControls();
+      renderSingle();
+      if (state.view === "grid") renderMultiGrid();
+    }
+
+    function exportAsset(platformId, includeOverlays) {
+      const plat = getPlatform(platformId);
+      const fmt = getExportFormat(state.format);
       const out = document.createElement("canvas");
       out.width = plat.width;
       out.height = plat.height;
       const g = out.getContext("2d");
 
-      const t = computeCoverTransform({
-        imgW: state.sourceW,
-        imgH: state.sourceH,
-        boxW: plat.width,
-        boxH: plat.height,
-        zoom: state.zoom,
-        panX: state.panX,
-        panY: state.panY,
-      });
-
-      if (state.source) {
-        g.drawImage(state.source, t.dx, t.dy, t.drawW, t.drawH);
-      }
+      drawTransformedImage(g, plat.width, plat.height);
       if (includeOverlays) {
         drawOverlays(g, plat, plat.width, plat.height);
       }
 
-      const suffix = includeOverlays ? "proof" : "cropped";
-      const fileName = `${state.sourceName}-${plat.id}-${plat.width}x${plat.height}-${suffix}.png`;
-      out.toBlob((blob) => {
-        if (!blob) return;
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = fileName;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 500);
-        els.frameInfo.textContent = `Downloaded ${fileName}.`;
-      }, "image/png");
+      const suffix = includeOverlays ? "proof" : "clean";
+      const fileName = `${safeBaseFilename(sourceName)}-${plat.id}-${plat.width}x${plat.height}-${suffix}.${fmt.ext}`;
+      out.toBlob(
+        (blob) => {
+          if (!blob) {
+            shell.showToast("Export failed for selected format", "err");
+            return;
+          }
+          shell.downloadBlob(fileName, blob);
+          shell.showToast(`Downloaded ${fileName} (${formatBytes(blob.size)})`, "ok");
+        },
+        fmt.id,
+        fmt.supportsQuality ? state.quality / 100 : undefined
+      );
     }
 
-    function buildPlatformButtons() {
-      els.platformBtns.innerHTML = "";
-      listPlatforms().forEach((plat) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "btn btn-sm plat-btn";
-        btn.textContent = plat.label;
-        btn.setAttribute("aria-pressed", plat.id === state.platformId ? "true" : "false");
-        btn.addEventListener("click", () => {
-          state.platformId = plat.id;
-          buildPlatformButtons();
-          render();
-        });
-        els.platformBtns.appendChild(btn);
-      });
+    function applySnapshot(snap) {
+      if (!snap) return;
+      state = { ...snap };
+      buildPlatformButtons();
+      viewTabs.activateById(state.view);
+      render();
+      syncUndoUi();
     }
 
     function loadImageFile(file) {
-      if (!file || !file.type.startsWith("image/")) return;
+      if (!file) return;
+      if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+        shell.showToast("Unsupported format — upload PNG, JPG, or WebP", "err");
+        return;
+      }
       const url = URL.createObjectURL(file);
       const img = new Image();
       img.onload = () => {
-        state.source = img;
-        state.sourceW = img.naturalWidth;
-        state.sourceH = img.naturalHeight;
-        state.sourceName = file.name.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9_-]/g, "_") || "image";
-        state.zoom = 1; state.panX = 0; state.panY = 0;
-        els.zoom.value = "1"; els.panX.value = "0"; els.panY.value = "0";
-        els.frameInfo.textContent = `Loaded ${file.name} locally (${img.naturalWidth}×${img.naturalHeight}).`;
+        sourceEl = img;
+        sourceW = img.naturalWidth;
+        sourceH = img.naturalHeight;
+        sourceName = safeBaseFilename(file.name);
+        state.zoom = 1;
+        state.panX = 0;
+        state.panY = 0;
+        state.rotation = 0;
+        state.flipH = false;
+        state.flipV = false;
         URL.revokeObjectURL(url);
         render();
+        pushHistory(true);
+        shell.showToast(`Loaded ${file.name} (${sourceW}×${sourceH})`, "ok");
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        shell.showToast("Could not decode image file", "err");
       };
       img.src = url;
     }
 
-    // Drag to pan on canvas
+    const viewTabs = initSlidingTabs($("viewTabs"), (tabId) => {
+      state.view = tabId;
+      $("view-single").hidden = tabId !== "single";
+      $("view-grid").hidden = tabId !== "grid";
+      if (tabId === "grid") renderMultiGrid();
+    });
+
+    bindDropzone($("dropZone"), (files) => loadImageFile(files[0]), { maxBytes: 25 * 1024 * 1024 });
+
+    // Drag to pan on single canvas
     let dragging = false;
     let startX = 0, startY = 0, startPanX = 0, startPanY = 0;
     canvas.addEventListener("pointerdown", (e) => {
       dragging = true;
-      startX = e.clientX; startY = e.clientY;
-      startPanX = state.panX; startPanY = state.panY;
+      startX = e.clientX;
+      startY = e.clientY;
+      startPanX = state.panX;
+      startPanY = state.panY;
       canvas.setPointerCapture(e.pointerId);
     });
     canvas.addEventListener("pointermove", (e) => {
       if (!dragging) return;
       const t = computeCoverTransform({
-        imgW: state.sourceW, imgH: state.sourceH,
-        boxW: canvas.width, boxH: canvas.height,
-        zoom: state.zoom, panX: 0, panY: 0,
+        imgW: sourceW,
+        imgH: sourceH,
+        boxW: canvas.width,
+        boxH: canvas.height,
+        zoom: state.zoom,
+        panX: 0,
+        panY: 0,
+        rotation: state.rotation,
       });
       if (t.maxOffsetX > 0) {
         state.panX = Math.max(-1, Math.min(1, startPanX + (e.clientX - startX) / t.maxOffsetX));
-        els.panX.value = state.panX.toFixed(2);
       }
       if (t.maxOffsetY > 0) {
         state.panY = Math.max(-1, Math.min(1, startPanY + (e.clientY - startY) / t.maxOffsetY));
-        els.panY.value = state.panY.toFixed(2);
       }
       render();
     });
-    const endDrag = () => { dragging = false; };
+    const endDrag = () => {
+      if (dragging) {
+        dragging = false;
+        pushHistory();
+      }
+    };
     canvas.addEventListener("pointerup", endDrag);
     canvas.addEventListener("pointercancel", endDrag);
+    canvas.addEventListener("dblclick", () => {
+      state.panX = 0;
+      state.panY = 0;
+      render();
+      pushHistory(true);
+    });
     canvas.addEventListener("wheel", (e) => {
       e.preventDefault();
-      state.zoom = Math.max(1, Math.min(3, state.zoom - e.deltaY * 0.001));
-      els.zoom.value = state.zoom.toFixed(2);
+      state.zoom = Math.max(1, Math.min(4, Number((state.zoom - e.deltaY * 0.0012).toFixed(2))));
       render();
+      pushHistory();
     }, { passive: false });
 
-    // UI events
-    els.fileInput.addEventListener("change", (e) => loadImageFile(e.target.files?.[0]));
-    els.dropZone.addEventListener("dragover", (e) => { e.preventDefault(); els.dropZone.classList.add("drag-over"); });
-    els.dropZone.addEventListener("dragleave", () => els.dropZone.classList.remove("drag-over"));
-    els.dropZone.addEventListener("drop", (e) => {
-      e.preventDefault();
-      els.dropZone.classList.remove("drag-over");
-      loadImageFile(e.dataTransfer?.files?.[0]);
-    });
+    // Controls
+    const bindToggle = (id, key) => {
+      $(id).addEventListener("change", () => {
+        state[key] = $(id).checked;
+        render();
+        pushHistory(true);
+      });
+    };
+    bindToggle("togChrome", "showChrome");
+    bindToggle("togSafe", "showSafe");
+    bindToggle("togGrid", "showGrid");
+    bindToggle("togIgGrid", "showIgGrid");
+    bindToggle("togLowContrast", "lowContrast");
 
-    document.getElementById("sampleBtn").addEventListener("click", () => {
-      const sample = createSampleCanvas();
-      state.source = sample;
-      state.sourceW = sample.width;
-      state.sourceH = sample.height;
-      state.sourceName = "sample";
-      state.zoom = 1; state.panX = 0; state.panY = 0;
-      els.zoom.value = "1"; els.panX.value = "0"; els.panY.value = "0";
-      els.frameInfo.textContent = "Loaded built-in sample graphic.";
+    const bindRange = (id, key) => {
+      $(id).addEventListener("input", () => {
+        state[key] = Number($(id).value);
+        render();
+        pushHistory();
+      });
+    };
+    bindRange("zoomRange", "zoom");
+    bindRange("panXRange", "panX");
+    bindRange("panYRange", "panY");
+    bindRange("brightnessRange", "brightness");
+    bindRange("contrastRange", "contrast");
+    bindRange("qualityRange", "quality");
+
+    $("exportFormat").addEventListener("change", () => {
+      state.format = $("exportFormat").value;
       render();
+      pushHistory(true);
     });
 
-    [els.togChrome, els.togSafe, els.togGrid, els.togIgGrid].forEach((el) => el.addEventListener("change", render));
-    els.zoom.addEventListener("input", () => { state.zoom = Number(els.zoom.value); render(); });
-    els.panX.addEventListener("input", () => { state.panX = Number(els.panX.value); render(); });
-    els.panY.addEventListener("input", () => { state.panY = Number(els.panY.value); render(); });
-    document.getElementById("resetFrameBtn").addEventListener("click", () => {
-      state.zoom = 1; state.panX = 0; state.panY = 0;
-      els.zoom.value = "1"; els.panX.value = "0"; els.panY.value = "0";
+    const rotate90 = () => {
+      state.rotation = (state.rotation + 90) % 360;
       render();
+      pushHistory(true);
+    };
+    $("rotBtn").addEventListener("click", rotate90);
+    $("flipHBtn").addEventListener("click", () => { state.flipH = !state.flipH; render(); pushHistory(true); });
+    $("flipVBtn").addEventListener("click", () => { state.flipV = !state.flipV; render(); pushHistory(true); });
+    $("centerBtn").addEventListener("click", () => { state.panX = 0; state.panY = 0; render(); pushHistory(true); });
+    $("resetToneBtn").addEventListener("click", () => {
+      state.brightness = 100;
+      state.contrast = 100;
+      state.lowContrast = false;
+      render();
+      pushHistory(true);
+    });
+    $("resetFrameBtn").addEventListener("click", () => {
+      state.zoom = 1;
+      state.panX = 0;
+      state.panY = 0;
+      state.rotation = 0;
+      state.flipH = false;
+      state.flipV = false;
+      render();
+      pushHistory(true);
     });
 
-    document.getElementById("dlCleanBtn").addEventListener("click", () => exportPng(false));
-    document.getElementById("dlProofBtn").addEventListener("click", () => exportPng(true));
+    $("demoBtn").addEventListener("click", () => {
+      const demo = createDemoArtwork();
+      sourceEl = demo;
+      sourceW = demo.width;
+      sourceH = demo.height;
+      sourceName = "forgedesk-demo";
+      state.zoom = 1; state.panX = 0; state.panY = 0; state.rotation = 0; state.flipH = false; state.flipV = false;
+      render();
+      pushHistory(true);
+      shell.showToast("Loaded demo artwork", "info");
+    });
 
-    state.source = createSampleCanvas();
+    $("undoBtn").addEventListener("click", () => applySnapshot(undoStack.undo()));
+    $("redoBtn").addEventListener("click", () => applySnapshot(undoStack.redo()));
+    $("resetBtn").addEventListener("click", () => {
+      const prev = { ...state };
+      state = { ...DEFAULT_STATE };
+      buildPlatformButtons();
+      viewTabs.activateById("single");
+      render();
+      pushHistory(true);
+      shell.showToast("Reset framing & overlays", "info", {
+        actionLabel: "Undo",
+        onAction: () => applySnapshot(prev),
+      });
+    });
+
+    $("dlCleanBtn").addEventListener("click", () => exportAsset(state.platformId, false));
+    $("dlProofBtn").addEventListener("click", () => exportAsset(state.platformId, true));
+
+    document.addEventListener("keydown", (e) => {
+      const inField = ["INPUT", "TEXTAREA", "SELECT"].includes(e.target?.tagName);
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !inField) {
+        e.preventDefault();
+        if (e.shiftKey) applySnapshot(undoStack.redo());
+        else applySnapshot(undoStack.undo());
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "y" && !inField) {
+        e.preventDefault();
+        applySnapshot(undoStack.redo());
+      } else if (!inField && !e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === "r") {
+        e.preventDefault();
+        rotate90();
+      }
+    });
+
+    sourceEl = createDemoArtwork();
     buildPlatformButtons();
     render();
+    syncUndoUi();
+    document.fonts?.ready.then(() => viewTabs?.refresh());
   </script>
 </body>
 </html>

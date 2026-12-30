@@ -3,54 +3,131 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Free CSV Splitter, Cleaner &amp; Converter (CSV ↔ JSON ↔ Markdown) — ForgeDesk</title>
-  <meta name="description" content="Split large CSVs into N-row chunks, clean whitespace/empty/duplicate rows, and convert RFC 4180 CSV ↔ JSON ↔ Markdown tables privately in your browser." />
+  <title>CSV Studio — Sortable Table, Stats, Cleaner, Splitter, JSON/SQL/MD | ForgeDesk</title>
+  <meta name="description" content="RFC 4180 CSV workbench with smart delimiter auto-detection, sortable table view, live column stats, key-dedupe cleaning pipeline, split-by-rows or column, and JSON/TSV/SQL/Markdown exports." />
   <link rel="canonical" href="https://forgedesk-7pd.pages.dev/tools/csv-converter/" />
-  <meta property="og:title" content="Free CSV Splitter, Cleaner & Converter — ForgeDesk" />
-  <meta property="og:description" content="RFC 4180 CSV parser supporting quoted commas, escaped quotes, and multiline fields. Split, clean, and convert CSV ↔ JSON ↔ Markdown locally." />
+  <meta property="og:title" content="CSV Studio — ForgeDesk" />
+  <meta property="og:description" content="Inspect, sort, analyze, clean, split, and export CSV files to JSON, TSV, SQL INSERT statements, and Markdown tables locally." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://forgedesk-7pd.pages.dev/tools/csv-converter/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/styles.css" />
   <style>
-    .tab-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
-    .tab-btn[aria-selected="true"] { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; }
-    .code-area {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-      font-size: 0.85rem;
-      line-height: 1.5;
-      resize: vertical;
-    }
-    .split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    @media (max-width: 820px) { .split-grid { grid-template-columns: 1fr; } }
-    .inline-opts { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
-    .inline-opts label { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 500; cursor: pointer; }
-    .inline-opts input[type="checkbox"] { width: auto; }
-    .status-box {
-      margin-top: 12px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      font-size: 0.88rem;
-    }
-    .status-box.ok { border-color: rgba(52, 211, 153, 0.45); color: var(--ok); }
-    .status-box.err { border-color: rgba(248, 113, 113, 0.5); color: #f87171; }
-    @media (prefers-color-scheme: light) {
-      .status-box.err { color: #b91c1c; border-color: rgba(185, 28, 28, 0.35); }
-    }
-    .chunk-list { display: grid; gap: 10px; margin-top: 14px; }
-    .chunk-item {
-      display: flex;
+    .fd-hidden { display: none !important; }
+    .csv-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .csv-drop-compact {
+      flex-direction: row;
       justify-content: space-between;
-      align-items: center;
+      padding: 10px 14px;
+      text-align: left;
       gap: 12px;
+    }
+    @media (max-width: 640px) { .csv-drop-compact { flex-direction: column; align-items: flex-start; } }
+    .csv-source-area {
+      min-height: 120px;
+      max-height: 240px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      border-radius: 0;
+      border: 0;
+      background: var(--surface-code);
+      padding: 10px 14px;
+      white-space: pre;
+      overflow: auto;
+    }
+    @media (max-width: 640px) {
+      .fd-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .fd-stats > .fd-stat:last-child { grid-column: 1 / -1; }
+    }
+    .csv-sort-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      text-transform: inherit;
+      letter-spacing: inherit;
+      cursor: pointer;
+      padding: 0;
+    }
+    .csv-sort-btn:hover { color: var(--text); }
+    .csv-sort-btn.is-sorted { color: var(--accent); }
+    .csv-col-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+    .csv-col-chip.is-on {
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 500;
+    }
+    .csv-table-scroll { max-height: 440px; overflow: auto; }
+    .csv-cell-text { max-width: 260px; white-space: pre-wrap; word-break: break-word; }
+    .csv-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .csv-stat-card {
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      background: var(--surface-subtle);
+    }
+    .csv-stat-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .csv-stat-kv {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 3px 10px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+    .csv-stat-kv strong { color: var(--text); font-family: var(--font-mono); font-weight: 600; }
+    .csv-chunk-grid { display: grid; gap: 8px; }
+    .csv-chunk-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
       padding: 10px 14px;
       border: 1px solid var(--border);
-      border-radius: 10px;
-      background: var(--surface-2);
-      flex-wrap: wrap;
+      border-radius: var(--r-sm);
+      background: var(--surface-subtle);
     }
-    .hidden { display: none !important; }
+    .csv-w-auto { width: auto; min-width: 130px; }
+    .csv-w-sm { width: 100px; }
+    .csv-search { max-width: 280px; }
+    .csv-out-pre { max-height: 440px; min-height: 180px; }
+    .csv-diff-strip { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .csv-opt-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
   </style>
   <script type="application/ld+json">
   {
@@ -58,7 +135,7 @@
     "@graph": [
       {
         "@type": "SoftwareApplication",
-        "name": "ForgeDesk CSV Splitter, Cleaner & Converter",
+        "name": "ForgeDesk CSV Studio",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Web Browser",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -69,18 +146,26 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "Does this handle commas and newlines inside quoted CSV cells?",
+            "name": "Does CSV Studio handle commas, quotes, and newlines inside quoted cells?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. The parser follows RFC 4180 rules, handling quoted commas, doubled escaped quotes (\"\"), multiline quoted values, and CRLF or LF line endings."
+              "text": "Yes. The RFC 4180 parser preserves quoted commas, doubled quotes (\"\"), multiline cells, CRLF/LF line endings, and strips UTF-8 BOM headers while reporting exact line/column locations for unclosed quotes."
             }
           },
           {
             "@type": "Question",
-            "name": "Are my CSV files uploaded to a server?",
+            "name": "How are SQL INSERT values escaped?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. Splitting, cleaning, and format conversion run completely in your browser memory."
+              "text": "Single quotes inside strings are safely doubled (''), identifiers are sanitized and quoted, empty cells/null become NULL, booleans and standard numbers are emitted unquoted, and leading-zero codes remain quoted strings."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Are my CSV files uploaded to any server?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Parsing, cleaning, column statistics, splitting, and exports run 100% locally in your browser."
             }
           }
         ]
@@ -90,425 +175,904 @@
   </script>
 </head>
 <body>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="/"><span class="brand-mark">FD</span>ForgeDesk</a>
-      <nav class="nav" aria-label="Primary">
-        <a href="/">All Tools</a>
-        <a href="/tools/invoice-calculator/">Invoice Calc</a>
-        <a href="/about/">About</a>
-        <a href="/contact/">Contact</a>
-      </nav>
-    </div>
-  </header>
+  <div id="fd-header-slot"></div>
 
-  <main class="container tool-shell">
-    <span class="badge">100% Browser-Side · RFC 4180 Compliant · Zero Uploads</span>
-    <h1>CSV Splitter, Cleaner &amp; Converter</h1>
-    <p class="lead">Split CSV files into N-row downloadable chunks, clean whitespace/blank/duplicate rows, and convert seamlessly between CSV, JSON, and Markdown tables—including quoted commas, escaped quotes, and multiline fields.</p>
-
-    <div class="tab-bar" role="tablist" aria-label="CSV tool modes">
-      <button type="button" class="btn btn-sm tab-btn" role="tab" id="tab-convert" aria-selected="true" aria-controls="panel-convert">Convert (CSV ↔ JSON ↔ MD)</button>
-      <button type="button" class="btn btn-sm tab-btn" role="tab" id="tab-clean" aria-selected="false" aria-controls="panel-clean">Clean CSV</button>
-      <button type="button" class="btn btn-sm tab-btn" role="tab" id="tab-split" aria-selected="false" aria-controls="panel-split">Split into Chunks</button>
-    </div>
-
-    <section class="card" id="panel-convert" role="tabpanel" aria-labelledby="tab-convert">
-      <div class="form-row">
+  <main class="fd-container fd-wb-main">
+    <section class="fd-tool-hero fd-enter">
+      <div class="fd-tool-hero-top">
         <div>
-          <label for="convDirection">Conversion</label>
-          <select id="convDirection">
-            <option value="csv-json">CSV → JSON</option>
-            <option value="csv-md">CSV → Markdown Table</option>
-            <option value="json-csv">JSON → CSV</option>
-            <option value="json-md">JSON → Markdown Table</option>
-            <option value="md-csv">Markdown Table → CSV</option>
-            <option value="md-json">Markdown Table → JSON</option>
-          </select>
+          <div class="fd-tool-title-row">
+            <span class="fd-tool-icon-tile" id="heroIcon"></span>
+            <h1>CSV Studio</h1>
+          </div>
+          <p class="fd-tool-sub">RFC 4180 workbench with delimiter auto-detection, sortable table view, live column statistics, key-based cleaning pipeline, row/column batch splitter, and JSON, TSV, SQL, and Markdown exports.</p>
+          <div class="fd-tool-meta-bar">
+            <span class="fd-badge fd-badge-success"><span class="fd-pulse-dot"></span> 100% Browser-Side</span>
+            <span class="fd-badge">RFC 4180 + BOM Strip</span>
+            <span class="fd-badge fd-badge-accent">SQL + JSON + MD</span>
+            <span class="fd-small fd-muted"><kbd class="fd-kbd">⌘</kbd>+<kbd class="fd-kbd">Z</kbd> Undo</span>
+            <span class="fd-small fd-muted"><kbd class="fd-kbd">⌘</kbd>+<kbd class="fd-kbd">K</kbd> Jump</span>
+          </div>
         </div>
-        <div>
-          <label for="convDelim">CSV Delimiter</label>
-          <select id="convDelim">
+        <div class="csv-toolbar">
+          <button type="button" class="fd-btn fd-btn-sm" id="btnUndo" disabled aria-label="Undo edit"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="btnRedo" disabled aria-label="Redo edit"></button>
+          <label for="presetSelect" class="fd-sr-only">Load preset</label>
+          <select id="presetSelect" class="fd-select fd-select-sm csv-w-auto" aria-label="Load CSV preset">
+            <option value="">Load preset…</option>
+          </select>
+          <button type="button" class="fd-btn fd-btn-sm" id="btnClear">Clear</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="fd-dropzone csv-drop-compact fd-mb-12 fd-enter fd-enter-d1" id="csvDropzone" role="button" tabindex="0" aria-label="Drop CSV, TSV, JSON, or Markdown file">
+      <div class="fd-row">
+        <span id="dropIcon" class="fd-muted"></span>
+        <span><strong>Drop a <code>.csv</code> / <code>.tsv</code> / <code>.json</code> / <code>.md</code> file</strong> or click to import (max 10 MB, local only)</span>
+      </div>
+      <span class="fd-small fd-muted tabular" id="sourceMeta">0 rows · 0 cols · 0 B</span>
+      <input type="file" accept=".csv,.tsv,.txt,.json,.md" class="fd-sr-only" aria-label="Import dataset file" />
+    </div>
+
+    <section class="fd-panel fd-mb-12 fd-enter fd-enter-d1" aria-label="CSV input source">
+      <div class="fd-panel-header">
+        <div class="csv-toolbar">
+          <span class="fd-panel-title">Dataset Source</span>
+          <span class="fd-badge fd-badge-accent" id="detectedBadge">Detected: Comma (,)</span>
+        </div>
+        <div class="csv-toolbar">
+          <label for="delimSelect" class="fd-sr-only">Delimiter</label>
+          <select id="delimSelect" class="fd-select fd-select-sm csv-w-auto" aria-label="CSV delimiter">
+            <option value="auto" selected>Auto-detect</option>
             <option value=",">Comma (,)</option>
             <option value=";">Semicolon (;)</option>
             <option value="&#9;">Tab (\t)</option>
             <option value="|">Pipe (|)</option>
           </select>
-        </div>
-        <div>
-          <label for="convFile">Load Local File (optional)</label>
-          <input id="convFile" type="file" accept=".csv,.tsv,.json,.md,.txt" />
+          <label class="fd-check fd-small"><input type="checkbox" id="hasHeaderCheck" checked /> Header row</label>
         </div>
       </div>
-
-      <div class="inline-opts">
-        <label><input type="checkbox" id="convHasHeader" checked /> First row is header</label>
-        <label><input type="checkbox" id="convParseTypes" /> Parse numbers/booleans in JSON</label>
+      <textarea id="csvInput" class="fd-textarea csv-source-area" spellcheck="false" aria-label="CSV source text" placeholder="Paste RFC 4180 CSV or TSV here…"></textarea>
+      <div id="parseStatusBar" class="fd-panel-pad fd-hidden" style="border-top:1px solid var(--border);padding:10px 14px">
+        <div id="parseStatus" class="fd-status err" role="alert"></div>
       </div>
-
-      <div class="split-grid">
-        <div>
-          <label for="convInput">Input</label>
-          <textarea id="convInput" class="code-area" rows="13" spellcheck="false" placeholder="Paste CSV, JSON array, or Markdown table..."></textarea>
-        </div>
-        <div>
-          <label for="convOutput">Output</label>
-          <textarea id="convOutput" class="code-area" rows="13" spellcheck="false" readonly placeholder="Converted output appears here..."></textarea>
-        </div>
-      </div>
-
-      <div class="actions">
-        <button type="button" class="btn btn-primary" id="btnConvert">Convert</button>
-        <button type="button" class="btn" id="btnCopyConv">Copy Output</button>
-        <button type="button" class="btn" id="btnDownloadConv">Download Output</button>
-        <button type="button" class="btn btn-sm" id="btnSampleConv">Load RFC 4180 Sample</button>
-      </div>
-
-      <div id="convStatus" class="status-box hidden" role="status" aria-live="polite"></div>
     </section>
 
-    <section class="card hidden" id="panel-clean" role="tabpanel" aria-labelledby="tab-clean">
-      <div class="form-row">
-        <div>
-          <label for="cleanDelim">Delimiter</label>
-          <select id="cleanDelim">
-            <option value=",">Comma (,)</option>
-            <option value=";">Semicolon (;)</option>
-            <option value="&#9;">Tab (\t)</option>
-          </select>
+    <div class="fd-stats fd-mb-12" aria-label="Dataset summary">
+      <div class="fd-stat"><div class="fd-stat-label">Data Rows</div><div class="fd-stat-value tabular" id="kpiRows">0</div></div>
+      <div class="fd-stat"><div class="fd-stat-label">Columns</div><div class="fd-stat-value tabular" id="kpiCols">0</div></div>
+      <div class="fd-stat"><div class="fd-stat-label">Numeric Cols</div><div class="fd-stat-value tabular" id="kpiNumCols">0</div></div>
+      <div class="fd-stat"><div class="fd-stat-label">Delimiter</div><div class="fd-stat-value mono" id="kpiDelim">,</div></div>
+      <div class="fd-stat"><div class="fd-stat-label">Size</div><div class="fd-stat-value tabular" id="kpiBytes">0 B</div></div>
+    </div>
+
+    <div class="fd-mb-12">
+      <div class="fd-tabs" role="tablist" aria-label="CSV Studio modes" id="studioTabs">
+        <button type="button" class="fd-tab is-active" role="tab" id="tab-table" data-tab="table" aria-selected="true" aria-controls="panel-table">Table &amp; Stats</button>
+        <button type="button" class="fd-tab" role="tab" id="tab-clean" data-tab="clean" aria-selected="false" aria-controls="panel-clean">Clean &amp; Transform</button>
+        <button type="button" class="fd-tab" role="tab" id="tab-split" data-tab="split" aria-selected="false" aria-controls="panel-split">Batch Splitter</button>
+        <button type="button" class="fd-tab" role="tab" id="tab-export" data-tab="export" aria-selected="false" aria-controls="panel-export">Export &amp; Convert</button>
+      </div>
+    </div>
+
+    <!-- Tab 1: Table View & Column Stats -->
+    <section id="panel-table" class="fd-panel-swap fd-stack" role="tabpanel" aria-labelledby="tab-table">
+      <div class="fd-panel">
+        <div class="fd-panel-header">
+          <div class="csv-toolbar" style="flex:1;min-width:0">
+            <input type="search" id="tableSearch" class="fd-input fd-input-sm csv-search" placeholder="Search rows…" aria-label="Filter table rows" />
+            <span class="fd-badge tabular" id="tableRowCountBadge">0 / 0 rows</span>
+          </div>
+          <button type="button" class="fd-btn fd-btn-sm" id="btnShowAllCols">Show All Columns</button>
+        </div>
+        <div class="fd-panel-pad" style="padding-bottom:10px;border-bottom:1px solid var(--border)">
+          <div class="csv-toolbar" id="colVisibilityBar" aria-label="Toggle column visibility"></div>
+        </div>
+        <div class="fd-table-wrap csv-table-scroll" style="border:0;border-radius:0 0 var(--r-md) var(--r-md)">
+          <table class="fd-table" aria-label="Interactive sortable CSV table">
+            <thead id="tableHead"></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
         </div>
       </div>
 
-      <div class="inline-opts">
-        <label><input type="checkbox" id="cleanHasHeader" checked /> Preserve header row</label>
-        <label><input type="checkbox" id="cleanTrim" checked /> Trim cell whitespace</label>
-        <label><input type="checkbox" id="cleanDropEmpty" checked /> Drop empty rows</label>
-        <label><input type="checkbox" id="cleanDedupe" checked /> Remove duplicate rows</label>
-        <label><input type="checkbox" id="cleanCaseInsensitive" /> Case-insensitive dedupe</label>
-      </div>
-
-      <div class="split-grid">
-        <div>
-          <label for="cleanInput">Dirty CSV Input</label>
-          <textarea id="cleanInput" class="code-area" rows="12" spellcheck="false"></textarea>
+      <div class="fd-panel">
+        <div class="fd-panel-header">
+          <span class="fd-panel-title">Column Statistics</span>
+          <span class="fd-small fd-muted">Non-empty, unique, and numeric sum / avg / min / max</span>
         </div>
-        <div>
-          <label for="cleanOutput">Cleaned CSV Output</label>
-          <textarea id="cleanOutput" class="code-area" rows="12" spellcheck="false" readonly></textarea>
+        <div class="fd-panel-pad">
+          <div id="colStatsGrid" class="csv-stats-grid"></div>
         </div>
       </div>
-
-      <div class="actions">
-        <button type="button" class="btn btn-primary" id="btnClean">Clean CSV</button>
-        <button type="button" class="btn" id="btnCopyClean">Copy Cleaned CSV</button>
-        <button type="button" class="btn" id="btnDownloadClean">Download cleaned.csv</button>
-      </div>
-
-      <div id="cleanStatus" class="status-box hidden" role="status" aria-live="polite"></div>
     </section>
 
-    <section class="card hidden" id="panel-split" role="tabpanel" aria-labelledby="tab-split">
-      <div class="form-row">
-        <div>
-          <label for="splitSize">Rows per Chunk (N)</label>
-          <input id="splitSize" type="number" min="1" max="100000" value="2" />
+    <!-- Tab 2: Clean & Transform Pipeline -->
+    <section id="panel-clean" class="fd-panel fd-hidden" role="tabpanel" aria-labelledby="tab-clean">
+      <div class="fd-panel-header">
+        <span class="fd-panel-title">Clean &amp; Transform Pipeline</span>
+        <div class="csv-toolbar">
+          <button type="button" class="fd-btn fd-btn-primary fd-btn-sm" id="btnApplyCleaned">Apply to Source</button>
+          <button type="button" class="fd-btn fd-btn-sm" id="btnCopyCleaned">Copy</button>
+          <button type="button" class="fd-btn fd-btn-sm" id="btnDownloadCleaned">Download cleaned.csv</button>
         </div>
-        <div>
-          <label for="splitBaseName">Output Base Filename</label>
-          <input id="splitBaseName" type="text" value="dataset" placeholder="dataset" />
+      </div>
+      <div class="fd-panel-pad fd-stack">
+        <div class="csv-opt-grid">
+          <div>
+            <label class="fd-label" for="cleanHeaderCase">Header Case</label>
+            <select id="cleanHeaderCase" class="fd-select">
+              <option value="original" selected>Keep original</option>
+              <option value="snake_case">snake_case</option>
+              <option value="camelCase">camelCase</option>
+              <option value="Title Case">Title Case</option>
+            </select>
+          </div>
+          <div>
+            <label class="fd-label" for="cleanDedupeCol">Deduplicate By</label>
+            <select id="cleanDedupeCol" class="fd-select">
+              <option value="__all__" selected>All columns</option>
+            </select>
+          </div>
         </div>
-        <div>
-          <label for="splitDelim">Delimiter</label>
-          <select id="splitDelim">
-            <option value=",">Comma (,)</option>
-            <option value=";">Semicolon (;)</option>
-            <option value="&#9;">Tab (\t)</option>
+        <div class="csv-toolbar">
+          <label class="fd-check"><input type="checkbox" id="cleanTrim" checked /> Trim whitespace</label>
+          <label class="fd-check"><input type="checkbox" id="cleanCollapse" /> Collapse internal spaces</label>
+          <label class="fd-check"><input type="checkbox" id="cleanDropEmpty" checked /> Drop empty rows</label>
+          <label class="fd-check"><input type="checkbox" id="cleanDedupe" checked /> Remove duplicates</label>
+          <label class="fd-check"><input type="checkbox" id="cleanCI" /> Case-insensitive dedupe</label>
+        </div>
+        <div class="csv-diff-strip" id="cleanDiffBadges" aria-live="polite"></div>
+        <pre id="cleanPreview" class="fd-pre csv-out-pre mono" aria-label="Cleaned CSV preview"></pre>
+      </div>
+    </section>
+
+    <!-- Tab 3: Batch Splitter -->
+    <section id="panel-split" class="fd-panel fd-hidden" role="tabpanel" aria-labelledby="tab-split">
+      <div class="fd-panel-header">
+        <div class="fd-tabs" role="tablist" aria-label="Split strategy" id="splitModeTabs">
+          <button type="button" class="fd-tab is-active" role="tab" data-tab="rows" aria-selected="true">By N Rows</button>
+          <button type="button" class="fd-tab" role="tab" data-tab="column" aria-selected="false">By Unique Column Value</button>
+        </div>
+        <button type="button" class="fd-btn fd-btn-primary fd-btn-sm" id="btnDownloadAllChunks">Download All Chunks</button>
+      </div>
+      <div class="fd-panel-pad fd-stack">
+        <div class="csv-opt-grid">
+          <div id="splitRowsWrap">
+            <label class="fd-label" for="splitSize">Rows per Chunk (N)</label>
+            <input id="splitSize" type="number" class="fd-input tabular" min="1" max="100000" value="2" />
+          </div>
+          <div id="splitColWrap" class="fd-hidden">
+            <label class="fd-label" for="splitColumn">Group By Column</label>
+            <select id="splitColumn" class="fd-select"></select>
+          </div>
+          <div>
+            <label class="fd-label" for="splitBaseName">Base Filename</label>
+            <input id="splitBaseName" type="text" class="fd-input mono" value="dataset" placeholder="dataset" />
+          </div>
+        </div>
+        <label class="fd-check"><input type="checkbox" id="splitIncludeHeader" checked /> Repeat header row in every chunk</label>
+        <div id="splitStatus" class="fd-status ok" role="status" aria-live="polite"></div>
+        <div id="chunkList" class="csv-chunk-grid"></div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Multi-Format Export & Reverse Import -->
+    <section id="panel-export" class="fd-panel fd-hidden" role="tabpanel" aria-labelledby="tab-export">
+      <div class="fd-panel-header">
+        <div class="fd-tabs" role="tablist" aria-label="Export format" id="exportFormatTabs">
+          <button type="button" class="fd-tab is-active" role="tab" data-tab="json" aria-selected="true">JSON</button>
+          <button type="button" class="fd-tab" role="tab" data-tab="tsv" aria-selected="false">TSV</button>
+          <button type="button" class="fd-tab" role="tab" data-tab="sql" aria-selected="false">SQL INSERT</button>
+          <button type="button" class="fd-tab" role="tab" data-tab="md" aria-selected="false">Markdown</button>
+          <button type="button" class="fd-tab" role="tab" data-tab="import" aria-selected="false">JSON/MD → CSV</button>
+        </div>
+        <div class="csv-toolbar">
+          <button type="button" class="fd-btn fd-btn-sm" id="btnCopyExport">Copy</button>
+          <button type="button" class="fd-btn fd-btn-primary fd-btn-sm" id="btnDownloadExport">Download</button>
+        </div>
+      </div>
+      <div class="fd-panel-pad fd-stack">
+        <!-- JSON options -->
+        <div id="opts-json" class="csv-toolbar">
+          <select id="jsonMode" class="fd-select fd-select-sm csv-w-auto" aria-label="JSON output mode">
+            <option value="array" selected>Array of objects</option>
+            <option value="keyed">Keyed object map</option>
+          </select>
+          <select id="jsonKeyCol" class="fd-select fd-select-sm csv-w-auto fd-hidden" aria-label="Key column for JSON object"></select>
+          <label class="fd-check fd-small"><input type="checkbox" id="jsonParseTypes" checked /> Parse numbers / booleans / null</label>
+        </div>
+
+        <!-- SQL options -->
+        <div id="opts-sql" class="csv-opt-grid fd-hidden">
+          <div>
+            <label class="fd-label" for="sqlTable">Table Name</label>
+            <input id="sqlTable" type="text" class="fd-input mono" value="imported_data" placeholder="orders" />
+          </div>
+          <div>
+            <label class="fd-label" for="sqlDialect">Dialect</label>
+            <select id="sqlDialect" class="fd-select">
+              <option value="standard" selected>Standard / PostgreSQL</option>
+              <option value="mysql">MySQL (backticks)</option>
+            </select>
+          </div>
+          <div class="csv-toolbar" style="padding-bottom:6px">
+            <label class="fd-check fd-small"><input type="checkbox" id="sqlBatch" /> Batched VALUES</label>
+            <label class="fd-check fd-small"><input type="checkbox" id="sqlInferTypes" checked /> Infer numbers/NULL</label>
+          </div>
+        </div>
+
+        <!-- Markdown options -->
+        <div id="opts-md" class="csv-toolbar fd-hidden">
+          <label for="mdAlign" class="fd-small fd-muted">Alignment:</label>
+          <select id="mdAlign" class="fd-select fd-select-sm csv-w-auto">
+            <option value="">Default (---)</option>
+            <option value="left">Left (:---)</option>
+            <option value="center">Center (:---:)</option>
+            <option value="right">Right (---:)</option>
           </select>
         </div>
-      </div>
 
-      <div class="inline-opts">
-        <label><input type="checkbox" id="splitIncludeHeader" checked /> Repeat header row in every chunk</label>
-      </div>
+        <!-- Reverse Import JSON/MD -> CSV -->
+        <div id="opts-import" class="fd-stack fd-hidden">
+          <div class="csv-toolbar">
+            <select id="importKind" class="fd-select fd-select-sm csv-w-auto">
+              <option value="json" selected>JSON array → CSV</option>
+              <option value="md">Markdown table → CSV</option>
+            </select>
+            <button type="button" class="fd-btn fd-btn-primary fd-btn-sm" id="btnConvertToSource">Convert &amp; Load into Studio</button>
+          </div>
+          <textarea id="importInput" class="fd-textarea mono" rows="6" spellcheck="false" placeholder='[{"id":1,"name":"Acme","amount":450}]'></textarea>
+        </div>
 
+        <div id="exportStatus" class="fd-status ok" role="status" aria-live="polite"></div>
+        <pre id="exportOutput" class="fd-pre csv-out-pre mono" aria-label="Exported output"></pre>
+      </div>
+    </section>
+
+    <section class="fd-pro-banner fd-mt-24">
       <div>
-        <label for="splitInput">CSV Input</label>
-        <textarea id="splitInput" class="code-area" rows="10" spellcheck="false"></textarea>
+        <h3>Indie Dev Toolkit — Offline Data &amp; Batch Kit</h3>
+        <p>Working with multi-million-row CSV pipelines offline? Explore our transparent one-time Pro Kit bundles with CLI scripts, checklists, and starter schemas.</p>
       </div>
-
-      <div class="actions">
-        <button type="button" class="btn btn-primary" id="btnSplit">Split CSV</button>
-        <button type="button" class="btn hidden" id="btnDownloadAllChunks">Download All Chunks</button>
-      </div>
-
-      <div id="splitStatus" class="status-box hidden" role="status" aria-live="polite"></div>
-      <div id="chunkList" class="chunk-list"></div>
+      <a class="fd-btn fd-btn-primary" href="/pricing/">View Pricing &amp; Pro Kits</a>
     </section>
 
-    <section class="card cta-strip">
-      <h3>Coming Soon: Indie Dev Toolkit Bundle</h3>
-      <p>Need offline batch CSV/JSON scripts, data-hygiene checklists, and reusable dev templates in one pack? Our Indie Dev Toolkit Bundle is coming soon on <a href="/">ForgeDesk</a>.</p>
-    </section>
+    <section id="fd-related-slot" class="fd-mt-24"></section>
 
-    <section class="faq">
-      <h2>Frequently Asked Questions</h2>
-      <details>
-        <summary>How does the splitter handle headers?</summary>
-        <p>When “Repeat header row in every chunk” is checked, the first row is preserved as row 1 of every downloaded chunk file so each part imports cleanly into Excel, Sheets, or databases.</p>
-      </details>
-      <details>
-        <summary>Are multiline CSV cells supported?</summary>
-        <p>Yes. Quoted cells containing line breaks or escaped double quotes (<code>""</code>) stay intact as a single field during parsing, cleaning, splitting, and conversion.</p>
-      </details>
+    <section class="fd-mt-24" aria-labelledby="faqHeading">
+      <h2 id="faqHeading" style="font-size:17px;letter-spacing:-0.02em;margin:0 0 12px">Frequently Asked Questions</h2>
+      <div class="fd-faq">
+        <details>
+          <summary><span>How does delimiter auto-detection handle European CSVs and TSVs?</span><span class="fd-chevron-slot"></span></summary>
+          <div>It scans up to 15 logical rows while respecting RFC 4180 quotes, scoring comma, semicolon, tab, and pipe delimiters by cross-row column consistency so semicolons and tabs are picked automatically.</div>
+        </details>
+        <details>
+          <summary><span>Does SQL export protect against quote injection and leading-zero loss?</span><span class="fd-chevron-slot"></span></summary>
+          <div>Yes. Table and column identifiers are sanitized, single quotes inside strings are doubled (<code>''</code>), MySQL backslashes are escaped, empty cells map to <code>NULL</code>, and strings with leading zeros (like ZIP or phone codes) stay quoted strings.</div>
+        </details>
+        <details>
+          <summary><span>Can I split a CSV by region, category, or status column?</span><span class="fd-chevron-slot"></span></summary>
+          <div>Open the Batch Splitter tab and switch to <strong>By Unique Column Value</strong>. CSV Studio creates one cleanly named downloadable file per unique value, repeating the header row automatically if checked.</div>
+        </details>
+      </div>
     </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <span>&copy; 2026 ForgeDesk. Fast, private browser utilities.</span>
-      <div class="footer-links">
-        <a href="/about/">About</a>
-        <a href="/privacy/">Privacy</a>
-        <a href="/terms/">Terms</a>
-        <a href="/contact/">Contact</a>
-      </div>
-    </div>
-  </footer>
+  <div id="fd-footer-slot"></div>
 
   <script type="module">
+    import { initShell, createUndoStack, initSlidingTabs, bindDropzone, escapeHtml } from "/assets/shell.js";
+    import { icon } from "/assets/icons.js";
     import {
+      CSV_PRESETS,
+      detectDelimiter,
+      parseCsv,
       cleanCsv,
       splitCsv,
+      splitCsvByColumn,
+      computeColumnStats,
+      sortTableRows,
+      filterTableRows,
       csvToJson,
-      jsonToCsv,
+      csvToTsv,
+      csvToSql,
       csvToMarkdownTable,
+      jsonToCsv,
       markdownTableToCsv,
-      jsonToMarkdownTable,
-      markdownTableToJson,
     } from "./tool.js";
-    import { downloadTextFile } from "/assets/app.js";
 
-    const SAMPLE_CSV = [
-      "id,name,notes,amount",
-      '1,"Acme, Inc.","Line 1\nLine 2 with ""quotes""",1250.5',
-      '2,"Beta Studio","Standard retainer",800',
-      '3,"Gamma Labs","Pipe | safe markdown",420',
-      '4,"Delta Co.","Final sprint",990',
-    ].join("\n");
+    const shell = initShell({ toolSlug: "csv-converter" });
+    const STORAGE_KEY = "fd_csv_studio_v1";
 
-    const SAMPLE_DIRTY = [
-      " name , email , role ",
-      "  ,  ,  ",
-      " Asha , asha@example.com , Dev ",
-      "asha,asha@example.com,dev",
-      " Ben , ben@example.com , Design ",
-      " Asha , asha@example.com , Dev ",
-      "",
-    ].join("\n");
-
-    const tabs = ["convert", "clean", "split"];
-    tabs.forEach((id) => {
-      document.getElementById(`tab-${id}`).addEventListener("click", () => {
-        tabs.forEach((other) => {
-          const active = other === id;
-          document.getElementById(`tab-${other}`).setAttribute("aria-selected", String(active));
-          document.getElementById(`panel-${other}`).classList.toggle("hidden", !active);
-        });
-      });
+    document.getElementById("heroIcon").innerHTML = icon("table", "fd-icon-lg");
+    document.getElementById("dropIcon").innerHTML = icon("upload");
+    document.getElementById("btnUndo").innerHTML = `${icon("undo", "fd-icon-sm")} Undo`;
+    document.getElementById("btnRedo").innerHTML = `${icon("redo", "fd-icon-sm")} Redo`;
+    document.querySelectorAll(".fd-chevron-slot").forEach((el) => {
+      el.innerHTML = icon("chevronDown", "fd-icon-chevron");
     });
 
-    function showStatus(el, ok, msg) {
-      el.classList.remove("hidden", "ok", "err");
-      el.classList.add(ok ? "ok" : "err");
-      el.textContent = msg;
-    }
-
-    async function copyText(text, statusEl) {
-      if (!text) {
-        showStatus(statusEl, false, "Nothing to copy yet.");
-        return;
-      }
-      try {
-        await navigator.clipboard.writeText(text);
-        showStatus(statusEl, true, "Copied to clipboard.");
-      } catch {
-        showStatus(statusEl, false, "Clipboard unavailable. Select the output and press Ctrl+C.");
-      }
-    }
-
-    // Convert tab
-    const convDirection = document.getElementById("convDirection");
-    const convDelim = document.getElementById("convDelim");
-    const convHasHeader = document.getElementById("convHasHeader");
-    const convParseTypes = document.getElementById("convParseTypes");
-    const convInput = document.getElementById("convInput");
-    const convOutput = document.getElementById("convOutput");
-    const convStatus = document.getElementById("convStatus");
-    convInput.value = SAMPLE_CSV;
-
-    document.getElementById("convFile").addEventListener("change", async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      convInput.value = await file.text();
-      showStatus(convStatus, true, `Loaded ${file.name} locally (${file.size.toLocaleString()} bytes).`);
+    const presetSelect = document.getElementById("presetSelect");
+    CSV_PRESETS.forEach((p) => {
+      const opt = document.createElement("option");
+      opt.value = p.id;
+      opt.textContent = p.label;
+      presetSelect.appendChild(opt);
     });
 
-    function runConvert() {
-      const dir = convDirection.value;
-      const delimiter = convDelim.value;
-      const hasHeader = convHasHeader.checked;
-      const parseTypes = convParseTypes.checked;
-      const input = convInput.value;
+    let initialCsv = CSV_PRESETS[0].csv;
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved !== null) initialCsv = saved;
+    } catch { /* ignore */ }
 
-      let res;
-      if (dir === "csv-json") {
-        res = csvToJson(input, { delimiter, hasHeader, parseTypes });
-        if (res.ok) convOutput.value = res.json;
-      } else if (dir === "csv-md") {
-        res = csvToMarkdownTable(input, { delimiter, hasHeader });
-        if (res.ok) convOutput.value = res.markdown;
-      } else if (dir === "json-csv") {
-        res = jsonToCsv(input, { delimiter });
-        if (res.ok) convOutput.value = res.csv;
-      } else if (dir === "json-md") {
-        res = jsonToMarkdownTable(input);
-        if (res.ok) convOutput.value = res.markdown;
-      } else if (dir === "md-csv") {
-        res = markdownTableToCsv(input, { delimiter });
-        if (res.ok) convOutput.value = res.csv;
-      } else if (dir === "md-json") {
-        res = markdownTableToJson(input, { hasHeader, parseTypes });
-        if (res.ok) convOutput.value = res.json;
-      }
+    const undoStack = createUndoStack(initialCsv, 50);
+    let undoTimer = null;
 
-      if (!res.ok) {
-        convOutput.value = "";
-        showStatus(convStatus, false, res.error);
-      } else {
-        showStatus(convStatus, true, `Converted successfully (${convOutput.value.length.toLocaleString()} characters).`);
-      }
-    }
-
-    document.getElementById("btnConvert").addEventListener("click", runConvert);
-    document.getElementById("btnCopyConv").addEventListener("click", () => copyText(convOutput.value, convStatus));
-    document.getElementById("btnDownloadConv").addEventListener("click", () => {
-      if (!convOutput.value) {
-        showStatus(convStatus, false, "Convert your input first.");
-        return;
-      }
-      const dir = convDirection.value;
-      const ext = dir.endsWith("json") ? "json" : dir.endsWith("md") ? "md" : "csv";
-      const mime = ext === "json" ? "application/json" : ext === "md" ? "text/markdown" : "text/csv";
-      downloadTextFile(`converted.${ext}`, convOutput.value, `${mime};charset=utf-8`);
-    });
-    document.getElementById("btnSampleConv").addEventListener("click", () => {
-      convDirection.value = "csv-json";
-      convInput.value = SAMPLE_CSV;
-      runConvert();
-    });
-
-    // Clean tab
-    const cleanInput = document.getElementById("cleanInput");
-    const cleanOutput = document.getElementById("cleanOutput");
-    const cleanStatus = document.getElementById("cleanStatus");
-    cleanInput.value = SAMPLE_DIRTY;
-
-    document.getElementById("btnClean").addEventListener("click", () => {
-      const res = cleanCsv(cleanInput.value, {
-        delimiter: document.getElementById("cleanDelim").value,
-        hasHeader: document.getElementById("cleanHasHeader").checked,
-        trimWhitespace: document.getElementById("cleanTrim").checked,
-        dropEmptyRows: document.getElementById("cleanDropEmpty").checked,
-        dedupeRows: document.getElementById("cleanDedupe").checked,
-        caseInsensitiveDedupe: document.getElementById("cleanCaseInsensitive").checked,
-      });
-      if (!res.ok) {
-        cleanOutput.value = "";
-        showStatus(cleanStatus, false, res.error);
-        return;
-      }
-      cleanOutput.value = res.csv;
-      const s = res.stats;
-      showStatus(
-        cleanStatus,
-        true,
-        `Cleaned: ${s.inputRows} → ${s.outputRows} data row(s). Removed ${s.emptyRemoved} empty, ${s.duplicatesRemoved} duplicate(s), trimmed ${s.cellsTrimmed} cell(s).`
-      );
-    });
-    document.getElementById("btnCopyClean").addEventListener("click", () => copyText(cleanOutput.value, cleanStatus));
-    document.getElementById("btnDownloadClean").addEventListener("click", () => {
-      if (!cleanOutput.value) {
-        showStatus(cleanStatus, false, "Run Clean CSV first.");
-        return;
-      }
-      downloadTextFile("cleaned.csv", cleanOutput.value, "text/csv;charset=utf-8");
-    });
-
-    // Split tab
-    const splitInput = document.getElementById("splitInput");
-    const splitStatus = document.getElementById("splitStatus");
-    const chunkList = document.getElementById("chunkList");
-    const btnDownloadAll = document.getElementById("btnDownloadAllChunks");
-    splitInput.value = SAMPLE_CSV;
+    let activeTab = "table";
+    let splitMode = "rows";
+    let exportFormat = "json";
+    let parsedRows = [];
+    let currentDelim = ",";
+    let sortCol = null;
+    let sortDir = "asc";
+    let hiddenCols = new Set();
+    let lastCleanCsv = "";
     let lastChunks = [];
+    let lastExportText = "";
 
-    document.getElementById("btnSplit").addEventListener("click", () => {
-      chunkList.textContent = "";
-      lastChunks = [];
-      btnDownloadAll.classList.add("hidden");
+    const csvInput = document.getElementById("csvInput");
+    const delimSelect = document.getElementById("delimSelect");
+    const hasHeaderCheck = document.getElementById("hasHeaderCheck");
+    const detectedBadge = document.getElementById("detectedBadge");
+    const parseStatusBar = document.getElementById("parseStatusBar");
+    const parseStatus = document.getElementById("parseStatus");
+    const btnUndo = document.getElementById("btnUndo");
+    const btnRedo = document.getElementById("btnRedo");
+    const sourceMeta = document.getElementById("sourceMeta");
 
-      const res = splitCsv(splitInput.value, document.getElementById("splitSize").value, {
-        delimiter: document.getElementById("splitDelim").value,
-        includeHeader: document.getElementById("splitIncludeHeader").checked,
-        baseName: document.getElementById("splitBaseName").value,
-      });
+    const formatBytes = (b) => b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(1)} KB` : `${(b / 1048576).toFixed(2)} MB`;
+    const delimLabel = (d) => d === "\t" ? "\\t" : d;
+
+    function setStatus(el, kind, msg) {
+      el.className = `fd-status ${kind}`;
+      el.textContent = "";
+      const ic = document.createElement("span");
+      ic.style.display = "inline-flex";
+      ic.innerHTML = icon(kind === "ok" ? "check" : "alert", "fd-icon-sm");
+      const txt = document.createElement("span");
+      txt.textContent = msg;
+      el.append(ic, txt);
+    }
+
+    function updateUndoBtns() {
+      btnUndo.disabled = !undoStack.canUndo();
+      btnRedo.disabled = !undoStack.canRedo();
+    }
+
+    function getHeaders() {
+      if (!parsedRows.length) return [];
+      const colCount = Math.max(...parsedRows.map((r) => r.length), 1);
+      if (hasHeaderCheck.checked) {
+        return Array.from({ length: colCount }, (_, i) => String(parsedRows[0][i] ?? "").trim() || `Column ${i + 1}`);
+      }
+      return Array.from({ length: colCount }, (_, i) => `Column ${i + 1}`);
+    }
+
+    function populateColumnSelects(headers) {
+      const dedupeSel = document.getElementById("cleanDedupeCol");
+      const prevDedupe = dedupeSel.value;
+      dedupeSel.innerHTML = `<option value="__all__">All columns</option>` + headers.map((h, i) => `<option value="${i}">${escapeHtml(h)}</option>`).join("");
+      if ([...dedupeSel.options].some((o) => o.value === prevDedupe)) dedupeSel.value = prevDedupe;
+
+      const splitSel = document.getElementById("splitColumn");
+      const prevSplit = splitSel.value;
+      splitSel.innerHTML = headers.map((h, i) => `<option value="${i}">${escapeHtml(h)}</option>`).join("");
+      if ([...splitSel.options].some((o) => o.value === prevSplit)) splitSel.value = prevSplit;
+
+      const jsonKeySel = document.getElementById("jsonKeyCol");
+      const prevKey = jsonKeySel.value;
+      jsonKeySel.innerHTML = headers.map((h, i) => `<option value="${i}">${escapeHtml(h)}</option>`).join("");
+      if ([...jsonKeySel.options].some((o) => o.value === prevKey)) jsonKeySel.value = prevKey;
+    }
+
+    function parseSource(pushUndo = false) {
+      const raw = csvInput.value;
+      try { if (raw.length < 400_000) localStorage.setItem(STORAGE_KEY, raw); } catch { /* noop */ }
+      if (pushUndo) {
+        undoStack.push(raw);
+        updateUndoBtns();
+      }
+
+      const detected = detectDelimiter(raw);
+      currentDelim = delimSelect.value === "auto" ? detected.delimiter : delimSelect.value;
+      detectedBadge.textContent = delimSelect.value === "auto"
+        ? `Auto: ${detected.label}`
+        : `Manual: ${delimLabel(currentDelim)}`;
+      document.getElementById("kpiDelim").textContent = delimLabel(currentDelim);
+
+      const bytes = new TextEncoder().encode(raw).length;
+      document.getElementById("kpiBytes").textContent = formatBytes(bytes);
+
+      const res = parseCsv(raw, { delimiter: currentDelim });
       if (!res.ok) {
-        showStatus(splitStatus, false, res.error);
+        parsedRows = [];
+        parseStatusBar.classList.remove("fd-hidden");
+        setStatus(parseStatus, "err", res.error);
+        document.getElementById("kpiRows").textContent = "0";
+        document.getElementById("kpiCols").textContent = "0";
+        document.getElementById("kpiNumCols").textContent = "0";
+        sourceMeta.textContent = `Parse error · ${formatBytes(bytes)}`;
+      } else {
+        parseStatusBar.classList.add("fd-hidden");
+        parsedRows = res.rows;
+        const headers = getHeaders();
+        const dataCount = hasHeaderCheck.checked ? Math.max(0, parsedRows.length - 1) : parsedRows.length;
+        const stats = computeColumnStats(parsedRows, { hasHeader: hasHeaderCheck.checked });
+        document.getElementById("kpiRows").textContent = dataCount.toLocaleString();
+        document.getElementById("kpiCols").textContent = String(headers.length);
+        document.getElementById("kpiNumCols").textContent = String(stats.filter((s) => s.isNumeric).length);
+        sourceMeta.textContent = `${dataCount.toLocaleString()} rows · ${headers.length} cols · ${formatBytes(bytes)}`;
+        populateColumnSelects(headers);
+        hiddenCols = new Set([...hiddenCols].filter((i) => i < headers.length));
+      }
+
+      renderTableAndStats();
+      if (activeTab === "clean") renderClean();
+      if (activeTab === "split") renderSplit();
+      if (activeTab === "export") renderExport();
+    }
+
+    // ---- Tab 1: Table & Stats ----
+    function renderTableAndStats() {
+      const headers = getHeaders();
+      const visBar = document.getElementById("colVisibilityBar");
+      const thead = document.getElementById("tableHead");
+      const tbody = document.getElementById("tableBody");
+      const statsGrid = document.getElementById("colStatsGrid");
+
+      visBar.textContent = "";
+      thead.textContent = "";
+      tbody.textContent = "";
+      statsGrid.textContent = "";
+
+      if (!parsedRows.length) {
+        document.getElementById("tableRowCountBadge").textContent = "0 / 0 rows";
+        tbody.innerHTML = `<tr><td class="fd-muted fd-small" style="padding:18px">Paste or drop a CSV file to explore it as a sortable table.</td></tr>`;
         return;
       }
-      if (res.chunks.length === 0) {
-        showStatus(splitStatus, false, "No rows found to split.");
-        return;
-      }
 
-      lastChunks = res.chunks;
-      btnDownloadAll.classList.toggle("hidden", lastChunks.length < 2);
-      showStatus(splitStatus, true, `Split ${res.totalDataRows} data row(s) into ${res.chunks.length} CSV file(s).`);
-
-      res.chunks.forEach((chunk) => {
-        const row = document.createElement("div");
-        row.className = "chunk-item";
-
-        const info = document.createElement("div");
-        const title = document.createElement("strong");
-        title.textContent = chunk.filename;
-        const meta = document.createElement("span");
-        meta.className = "muted small";
-        meta.textContent = ` — Part ${chunk.part}/${chunk.totalParts} (${chunk.rowCount} data row(s))`;
-        info.append(title, meta);
-
+      const visibleIndices = [];
+      headers.forEach((h, idx) => {
+        const isVis = !hiddenCols.has(idx);
+        if (isVis) visibleIndices.push(idx);
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "btn btn-sm";
-        btn.textContent = "Download CSV";
+        btn.className = `csv-col-chip ${isVis ? "is-on" : ""}`;
+        btn.textContent = h;
+        btn.setAttribute("aria-pressed", String(isVis));
         btn.addEventListener("click", () => {
-          downloadTextFile(chunk.filename, chunk.csv, "text/csv;charset=utf-8");
+          if (hiddenCols.has(idx)) hiddenCols.delete(idx);
+          else if (headers.length - hiddenCols.size > 1) hiddenCols.add(idx);
+          else shell.showToast("At least one column must stay visible", "warn");
+          renderTableAndStats();
         });
-
-        row.append(info, btn);
-        chunkList.appendChild(row);
+        visBar.appendChild(btn);
       });
+
+      const stats = computeColumnStats(parsedRows, { hasHeader: hasHeaderCheck.checked });
+      const dataRows = hasHeaderCheck.checked ? parsedRows.slice(1) : parsedRows;
+      const query = document.getElementById("tableSearch").value;
+      let rows = filterTableRows(dataRows, query, visibleIndices);
+      if (sortCol !== null && sortCol < headers.length) {
+        rows = sortTableRows(rows, sortCol, sortDir);
+      }
+
+      document.getElementById("tableRowCountBadge").textContent = `${rows.length.toLocaleString()} / ${dataRows.length.toLocaleString()} rows${rows.length > 500 ? " (showing 500)" : ""}`;
+
+      const hrow = document.createElement("tr");
+      const thIdx = document.createElement("th");
+      thIdx.style.width = "48px";
+      thIdx.textContent = "#";
+      hrow.appendChild(thIdx);
+
+      visibleIndices.forEach((colIdx) => {
+        const th = document.createElement("th");
+        if (stats[colIdx]?.isNumeric) th.className = "num";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const isSorted = sortCol === colIdx;
+        btn.className = `csv-sort-btn ${isSorted ? "is-sorted" : ""}`;
+        btn.innerHTML = `${escapeHtml(headers[colIdx])}${isSorted ? icon(sortDir === "asc" ? "arrowUp" : "arrowDown", "fd-icon-sm") : ""}`;
+        btn.addEventListener("click", () => {
+          if (sortCol === colIdx) sortDir = sortDir === "asc" ? "desc" : "asc";
+          else { sortCol = colIdx; sortDir = "asc"; }
+          renderTableAndStats();
+        });
+        th.appendChild(btn);
+        hrow.appendChild(th);
+      });
+      thead.appendChild(hrow);
+
+      if (rows.length === 0) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = visibleIndices.length + 1;
+        td.className = "fd-muted fd-small";
+        td.style.padding = "18px";
+        td.textContent = query ? `No rows matched "${query}".` : "No data rows.";
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+      } else {
+        rows.slice(0, 500).forEach((row, rIdx) => {
+          const tr = document.createElement("tr");
+          const tdNum = document.createElement("td");
+          tdNum.className = "fd-muted mono tabular";
+          tdNum.textContent = String(rIdx + 1);
+          tr.appendChild(tdNum);
+          visibleIndices.forEach((colIdx) => {
+            const td = document.createElement("td");
+            const val = String(row[colIdx] ?? "");
+            if (stats[colIdx]?.isNumeric) {
+              td.className = "num mono tabular";
+            } else {
+              td.className = "csv-cell-text";
+            }
+            td.textContent = val;
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        });
+      }
+
+      // Column Stats Cards
+      stats.forEach((st) => {
+        const card = document.createElement("div");
+        card.className = "csv-stat-card";
+        const typeBadge = st.isNumeric
+          ? `<span class="fd-badge fd-badge-accent">Numeric</span>`
+          : `<span class="fd-badge">Text</span>`;
+        let numRows = "";
+        if (st.isNumeric) {
+          numRows = `
+            <span>Sum</span><strong>${st.sum?.toLocaleString() ?? "—"}</strong>
+            <span>Average</span><strong>${st.avg?.toLocaleString() ?? "—"}</strong>
+            <span>Min / Max</span><strong>${st.min?.toLocaleString()} / ${st.max?.toLocaleString()}</strong>
+          `;
+        }
+        card.innerHTML = `
+          <div class="csv-stat-head">
+            <strong style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(st.name)}</strong>
+            ${typeBadge}
+          </div>
+          <div class="csv-stat-kv">
+            <span>Non-empty</span><strong>${st.nonEmpty.toLocaleString()}</strong>
+            <span>Empty</span><strong>${st.empty.toLocaleString()}</strong>
+            <span>Unique values</span><strong>${st.uniqueCount.toLocaleString()}</strong>
+            ${numRows}
+          </div>
+        `;
+        statsGrid.appendChild(card);
+      });
+    }
+
+    document.getElementById("tableSearch").addEventListener("input", renderTableAndStats);
+    document.getElementById("btnShowAllCols").addEventListener("click", () => {
+      hiddenCols.clear();
+      renderTableAndStats();
     });
 
-    btnDownloadAll.addEventListener("click", () => {
+    // ---- Tab 2: Clean & Transform ----
+    function renderClean() {
+      const res = cleanCsv(csvInput.value, {
+        delimiter: currentDelim,
+        hasHeader: hasHeaderCheck.checked,
+        trimWhitespace: document.getElementById("cleanTrim").checked,
+        collapseSpaces: document.getElementById("cleanCollapse").checked,
+        dropEmptyRows: document.getElementById("cleanDropEmpty").checked,
+        dedupeRows: document.getElementById("cleanDedupe").checked,
+        dedupeByColumn: document.getElementById("cleanDedupeCol").value,
+        caseInsensitiveDedupe: document.getElementById("cleanCI").checked,
+        headerCase: document.getElementById("cleanHeaderCase").value,
+      });
+      const badges = document.getElementById("cleanDiffBadges");
+      const preview = document.getElementById("cleanPreview");
+      if (!res.ok) {
+        lastCleanCsv = "";
+        badges.innerHTML = `<span class="fd-badge fd-badge-danger">${escapeHtml(res.error)}</span>`;
+        preview.textContent = "";
+        return;
+      }
+      lastCleanCsv = res.csv;
+      const s = res.stats;
+      badges.innerHTML = [
+        `<span class="fd-badge fd-badge-success tabular">${s.inputRows} → ${s.outputRows} rows</span>`,
+        `<span class="fd-badge tabular">-${s.emptyRemoved} empty</span>`,
+        `<span class="fd-badge tabular">-${s.duplicatesRemoved} duplicates</span>`,
+        `<span class="fd-badge tabular">${s.cellsTrimmed} trimmed</span>`,
+        s.spacesCollapsed ? `<span class="fd-badge tabular">${s.spacesCollapsed} collapsed</span>` : "",
+        s.headersRenamed ? `<span class="fd-badge fd-badge-accent tabular">${s.headersRenamed} headers renamed</span>` : "",
+      ].filter(Boolean).join("");
+      preview.textContent = res.csv.slice(0, 60000) + (res.csv.length > 60000 ? "\n… (preview truncated; download contains all rows)" : "");
+    }
+
+    ["cleanHeaderCase", "cleanDedupeCol", "cleanTrim", "cleanCollapse", "cleanDropEmpty", "cleanDedupe", "cleanCI"].forEach((id) => {
+      document.getElementById(id).addEventListener("change", renderClean);
+    });
+    document.getElementById("btnApplyCleaned").addEventListener("click", () => {
+      if (!lastCleanCsv) return shell.showToast("No cleaned output to apply", "warn");
+      const prev = csvInput.value;
+      csvInput.value = lastCleanCsv;
+      parseSource(true);
+      shell.showToast("Applied cleaned CSV to source", "ok", {
+        duration: 4000,
+        actionLabel: "Undo",
+        onAction: () => { csvInput.value = prev; parseSource(true); },
+      });
+    });
+    document.getElementById("btnCopyCleaned").addEventListener("click", () => {
+      if (!lastCleanCsv) return shell.showToast("Nothing to copy", "warn");
+      shell.copyText(lastCleanCsv, "Copied cleaned CSV");
+    });
+    document.getElementById("btnDownloadCleaned").addEventListener("click", () => {
+      if (!lastCleanCsv) return shell.showToast("Nothing to download", "warn");
+      shell.downloadFile("cleaned.csv", lastCleanCsv, "text/csv;charset=utf-8");
+    });
+
+    // ---- Tab 3: Batch Splitter ----
+    function renderSplit() {
+      const list = document.getElementById("chunkList");
+      const status = document.getElementById("splitStatus");
+      list.textContent = "";
+      lastChunks = [];
+
+      const baseName = document.getElementById("splitBaseName").value.trim() || "dataset";
+      const includeHeader = document.getElementById("splitIncludeHeader").checked;
+      let res;
+      if (splitMode === "column") {
+        const colIdx = Number(document.getElementById("splitColumn").value || 0);
+        res = splitCsvByColumn(csvInput.value, colIdx, { delimiter: currentDelim, hasHeader: hasHeaderCheck.checked, includeHeader, baseName });
+      } else {
+        res = splitCsv(csvInput.value, document.getElementById("splitSize").value, { delimiter: currentDelim, includeHeader, baseName });
+      }
+
+      if (!res.ok) {
+        setStatus(status, "err", res.error);
+        return;
+      }
+      lastChunks = res.chunks;
+      if (res.chunks.length === 0) {
+        setStatus(status, "warn", "No rows found to split.");
+        return;
+      }
+      const modeDesc = splitMode === "column" ? `by unique "${res.columnName}" value` : `into ${document.getElementById("splitSize").value}-row chunks`;
+      setStatus(status, "ok", `Split ${res.totalDataRows.toLocaleString()} row(s) ${modeDesc} → ${res.chunks.length} file(s).`);
+
+      res.chunks.forEach((chunk) => {
+        const item = document.createElement("div");
+        item.className = "csv-chunk-item";
+        const meta = document.createElement("div");
+        const title = document.createElement("strong");
+        title.className = "mono";
+        title.style.fontSize = "13px";
+        title.textContent = chunk.filename;
+        const sub = document.createElement("div");
+        sub.className = "fd-small fd-muted tabular";
+        sub.textContent = splitMode === "column"
+          ? `Value: ${chunk.key} · ${chunk.rowCount} row(s)`
+          : `Part ${chunk.part}/${chunk.totalParts} · ${chunk.rowCount} row(s)`;
+        meta.append(title, sub);
+        const dlBtn = document.createElement("button");
+        dlBtn.type = "button";
+        dlBtn.className = "fd-btn fd-btn-sm";
+        dlBtn.textContent = "Download CSV";
+        dlBtn.addEventListener("click", () => shell.downloadFile(chunk.filename, chunk.csv, "text/csv;charset=utf-8"));
+        item.append(meta, dlBtn);
+        list.appendChild(item);
+      });
+    }
+
+    initSlidingTabs(document.getElementById("splitModeTabs"), (tabId) => {
+      splitMode = tabId;
+      document.getElementById("splitRowsWrap").classList.toggle("fd-hidden", tabId !== "rows");
+      document.getElementById("splitColWrap").classList.toggle("fd-hidden", tabId !== "column");
+      renderSplit();
+    });
+    ["splitSize", "splitColumn", "splitBaseName", "splitIncludeHeader"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", renderSplit);
+      document.getElementById(id).addEventListener("change", renderSplit);
+    });
+    document.getElementById("btnDownloadAllChunks").addEventListener("click", () => {
+      if (!lastChunks.length) return shell.showToast("No chunks ready", "warn");
       lastChunks.forEach((chunk, idx) => {
-        setTimeout(() => {
-          downloadTextFile(chunk.filename, chunk.csv, "text/csv;charset=utf-8");
-        }, idx * 250);
+        setTimeout(() => shell.downloadFile(chunk.filename, chunk.csv, "text/csv;charset=utf-8"), idx * 240);
       });
+      shell.showToast(`Queued ${lastChunks.length} chunk downloads`, "ok");
     });
 
-    runConvert();
+    // ---- Tab 4: Export Formats ----
+    function renderExport() {
+      ["json", "sql", "md", "import"].forEach((k) => {
+        document.getElementById(`opts-${k}`).classList.toggle("fd-hidden", exportFormat !== k);
+      });
+      const outEl = document.getElementById("exportOutput");
+      const status = document.getElementById("exportStatus");
+      const jsonMode = document.getElementById("jsonMode").value;
+      document.getElementById("jsonKeyCol").classList.toggle("fd-hidden", jsonMode !== "keyed");
+
+      if (exportFormat === "import") {
+        lastExportText = "";
+        outEl.textContent = "Paste JSON array or Markdown table above and click Convert & Load into Studio.";
+        setStatus(status, "ok", "Reverse-convert JSON arrays or Markdown tables into RFC 4180 CSV.");
+        return;
+      }
+
+      let res;
+      if (exportFormat === "json") {
+        res = csvToJson(csvInput.value, {
+          delimiter: currentDelim,
+          hasHeader: hasHeaderCheck.checked,
+          parseTypes: document.getElementById("jsonParseTypes").checked,
+          mode: jsonMode,
+          keyColumn: Number(document.getElementById("jsonKeyCol").value || 0),
+        });
+        if (res.ok) lastExportText = res.json;
+      } else if (exportFormat === "tsv") {
+        res = csvToTsv(csvInput.value, { delimiter: currentDelim });
+        if (res.ok) lastExportText = res.tsv;
+      } else if (exportFormat === "sql") {
+        res = csvToSql(csvInput.value, {
+          delimiter: currentDelim,
+          hasHeader: hasHeaderCheck.checked,
+          tableName: document.getElementById("sqlTable").value,
+          dialect: document.getElementById("sqlDialect").value,
+          batchInsert: document.getElementById("sqlBatch").checked,
+          inferTypes: document.getElementById("sqlInferTypes").checked,
+        });
+        if (res.ok) lastExportText = res.sql;
+      } else if (exportFormat === "md") {
+        const alignVal = document.getElementById("mdAlign").value || null;
+        res = csvToMarkdownTable(csvInput.value, {
+          delimiter: currentDelim,
+          hasHeader: hasHeaderCheck.checked,
+          alignment: alignVal,
+        });
+        if (res.ok) lastExportText = res.markdown;
+      }
+
+      if (!res.ok) {
+        lastExportText = "";
+        outEl.textContent = "";
+        setStatus(status, "err", res.error);
+        return;
+      }
+      outEl.textContent = lastExportText.slice(0, 60000) + (lastExportText.length > 60000 ? "\n… (preview truncated; copy/download contains full output)" : "");
+      setStatus(status, "ok", `Ready: ${exportFormat.toUpperCase()} output (${lastExportText.length.toLocaleString()} characters).`);
+    }
+
+    initSlidingTabs(document.getElementById("exportFormatTabs"), (tabId) => {
+      exportFormat = tabId;
+      renderExport();
+    });
+    ["jsonMode", "jsonKeyCol", "jsonParseTypes", "sqlTable", "sqlDialect", "sqlBatch", "sqlInferTypes", "mdAlign"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", renderExport);
+      document.getElementById(id).addEventListener("change", renderExport);
+    });
+    document.getElementById("btnCopyExport").addEventListener("click", () => {
+      if (!lastExportText) return shell.showToast("Nothing to copy yet", "warn");
+      shell.copyText(lastExportText, `Copied ${exportFormat.toUpperCase()} export`);
+    });
+    document.getElementById("btnDownloadExport").addEventListener("click", () => {
+      if (!lastExportText) return shell.showToast("Nothing to download yet", "warn");
+      const map = { json: ["export.json", "application/json"], tsv: ["export.tsv", "text/tab-separated-values"], sql: ["export.sql", "application/sql"], md: ["table.md", "text/markdown"] };
+      const [fn, mime] = map[exportFormat] || ["export.txt", "text/plain"];
+      shell.downloadFile(fn, lastExportText, `${mime};charset=utf-8`);
+    });
+    document.getElementById("btnConvertToSource").addEventListener("click", () => {
+      const kind = document.getElementById("importKind").value;
+      const src = document.getElementById("importInput").value;
+      const res = kind === "json" ? jsonToCsv(src, { delimiter: "," }) : markdownTableToCsv(src, { delimiter: "," });
+      if (!res.ok) return setStatus(document.getElementById("exportStatus"), "err", res.error);
+      delimSelect.value = ",";
+      csvInput.value = res.csv;
+      parseSource(true);
+      studioTabs.activateById("table");
+      shell.showToast("Converted and loaded into CSV Studio", "ok");
+    });
+
+    // ---- Main Tabs & Wiring ----
+    const tabIds = ["table", "clean", "split", "export"];
+    const studioTabs = initSlidingTabs(document.getElementById("studioTabs"), (tabId) => {
+      activeTab = tabId;
+      tabIds.forEach((id) => {
+        const panel = document.getElementById(`panel-${id}`);
+        panel.classList.toggle("fd-hidden", id !== tabId);
+        if (id === tabId) {
+          panel.classList.remove("fd-panel-swap");
+          void panel.offsetWidth;
+          panel.classList.add("fd-panel-swap");
+        }
+      });
+      if (tabId === "clean") renderClean();
+      if (tabId === "split") renderSplit();
+      if (tabId === "export") renderExport();
+    });
+
+    const doUndo = () => {
+      const prev = undoStack.undo();
+      if (prev === null) return;
+      csvInput.value = prev;
+      updateUndoBtns();
+      parseSource(false);
+    };
+    const doRedo = () => {
+      const next = undoStack.redo();
+      if (next === null) return;
+      csvInput.value = next;
+      updateUndoBtns();
+      parseSource(false);
+    };
+    btnUndo.addEventListener("click", doUndo);
+    btnRedo.addEventListener("click", doRedo);
+
+    csvInput.addEventListener("input", () => {
+      clearTimeout(undoTimer);
+      undoTimer = setTimeout(() => { undoStack.push(csvInput.value); updateUndoBtns(); }, 350);
+      parseSource(false);
+    });
+    csvInput.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !e.shiftKey) { e.preventDefault(); doUndo(); }
+      else if ((e.metaKey || e.ctrlKey) && ((e.key.toLowerCase() === "z" && e.shiftKey) || e.key.toLowerCase() === "y")) { e.preventDefault(); doRedo(); }
+    });
+    delimSelect.addEventListener("change", () => parseSource(false));
+    hasHeaderCheck.addEventListener("change", () => parseSource(false));
+
+    presetSelect.addEventListener("change", () => {
+      const preset = CSV_PRESETS.find((p) => p.id === presetSelect.value);
+      if (!preset) return;
+      delimSelect.value = "auto";
+      sortCol = null;
+      hiddenCols.clear();
+      csvInput.value = preset.csv;
+      parseSource(true);
+      shell.showToast(`Loaded "${preset.label}"`, "info");
+      presetSelect.value = "";
+    });
+
+    document.getElementById("btnClear").addEventListener("click", () => {
+      csvInput.value = "";
+      sortCol = null;
+      hiddenCols.clear();
+      parseSource(true);
+    });
+
+    bindDropzone(document.getElementById("csvDropzone"), async (files) => {
+      const file = files[0];
+      const text = await file.text();
+      if (file.name.toLowerCase().endsWith(".json")) {
+        const conv = jsonToCsv(text);
+        if (!conv.ok) return shell.showToast(conv.error, "err");
+        csvInput.value = conv.csv;
+      } else if (file.name.toLowerCase().endsWith(".md")) {
+        const conv = markdownTableToCsv(text);
+        if (!conv.ok) return shell.showToast(conv.error, "err");
+        csvInput.value = conv.csv;
+      } else {
+        csvInput.value = text;
+      }
+      delimSelect.value = "auto";
+      sortCol = null;
+      hiddenCols.clear();
+      parseSource(true);
+      shell.showToast(`Imported ${file.name}`, "ok");
+    });
+
+    // Init
+    csvInput.value = initialCsv;
+    updateUndoBtns();
+    parseSource(false);
   </script>
 </body>
 </html>

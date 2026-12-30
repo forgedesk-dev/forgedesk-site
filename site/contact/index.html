@@ -3,39 +3,44 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Contact — ForgeDesk</title>
-  <meta name="description" content="Contact ForgeDesk for bug reports, feature requests, or support with tools and digital templates." />
+  <title>Contact &amp; Support — ForgeDesk</title>
+  <meta name="description" content="Contact ForgeDesk support for bug reports, feature requests, refund inquiries, or digital kit questions." />
   <link rel="canonical" href="https://forgedesk-7pd.pages.dev/contact/" />
+  <meta property="og:title" content="Contact & Support — ForgeDesk" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://forgedesk-7pd.pages.dev/contact/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/styles.css" />
 </head>
 <body>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="/"><span class="brand-mark">FD</span>ForgeDesk</a>
-      <nav class="nav" aria-label="Primary">
-        <a href="/">All Tools</a>
-        <a href="/tools/invoice-calculator/">Invoice Calc</a>
-        <a href="/about/">About</a>
-        <a href="/contact/">Contact</a>
-      </nav>
+  <div id="fd-header-slot"></div>
+  <main class="fd-container fd-prose">
+    <span class="fd-badge">Support &amp; Inquiries</span>
+    <h1 style="margin-top:12px">Contact ForgeDesk</h1>
+    <p>Found an edge-case bug, want a new utility added, need help with a downloadable kit, or requesting a refund? Reach our team directly—typical response within 1–2 business days.</p>
+    <div class="fd-panel fd-panel-pad fd-mt-16">
+      <div class="fd-row-between" style="gap:12px">
+        <div>
+          <div class="fd-small fd-muted">Direct Support Email</div>
+          <a href="mailto:forgedeskops.hq@gmail.com" class="mono" style="font-size:15px;font-weight:600">forgedeskops.hq@gmail.com</a>
+        </div>
+        <button type="button" class="fd-btn fd-btn-sm" id="copyEmailBtn">Copy Email</button>
+      </div>
+      <p class="fd-small fd-muted" style="margin:12px 0 0">Tip: include the tool URL and a minimal reproduction example (never send passwords, private API keys, or sensitive client files).</p>
     </div>
-  </header>
-  <main class="container prose">
-    <h1>Contact ForgeDesk</h1>
-    <p>Found a bug, need a new calculator or converter, or have a question about a template pack?</p>
-    <div class="card">
-      <h3>Email Support</h3>
-      <p><a href="mailto:forgedeskops.hq@gmail.com">forgedeskops.hq@gmail.com</a></p>
-      <p class="small">Please include the tool URL and a short description of what you expected so we can fix it fast.</p>
+    <div class="fd-row fd-mt-16">
+      <a class="fd-btn" href="/pricing/">Pricing &amp; Kits</a>
+      <a class="fd-btn" href="/refunds/">Refund Policy</a>
+      <a class="fd-btn" href="/privacy/">Privacy Policy</a>
     </div>
   </main>
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <span>&copy; 2026 ForgeDesk.</span>
-      <div class="footer-links">
-        <a href="/">Home</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
-      </div>
-    </div>
-  </footer>
+  <div id="fd-footer-slot"></div>
+  <script type="module">
+    import { initShell } from "/assets/shell.js";
+    const shell = initShell();
+    document.getElementById("copyEmailBtn").addEventListener("click", () => shell.copyText("forgedeskops.hq@gmail.com", "Support email copied"));
+  </script>
 </body>
 </html>

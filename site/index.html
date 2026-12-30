@@ -3,13 +3,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ForgeDesk — 12 Free, Private, Zero-Login Browser Utilities</title>
-  <meta name="description" content="12 free browser-side tools for freelancers, developers, and creators: invoice &amp; rate calculators, JSON/TS formatter, CSV converter, regex tester, JWT decoder, SVG optimizer, WCAG checker, and printable PDF generators." />
+  <title>ForgeDesk — Precision Browser Utilities for Freelancers, Developers &amp; Designers</title>
+  <meta name="description" content="12 commercial-grade, zero-login browser tools: Invoice Studio with real PDF export, JSON/TS/Zod Studio, CSV Workbench, Regex Lab, Offline Crypto/JWT, SVG Lab, WCAG/APCA Contrast, and more." />
   <link rel="canonical" href="https://forgedesk-7pd.pages.dev/" />
-  <meta property="og:title" content="ForgeDesk — Free, Private, Zero-Login Browser Utilities" />
-  <meta property="og:description" content="12 fast client-side utilities that run 100% locally in your browser with zero uploads and zero signups." />
+  <meta property="og:title" content="ForgeDesk — Precision Browser Utilities" />
+  <meta property="og:description" content="12 fast, local-first tools with Command Palette, undo/redo, real exports, and zero signups." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://forgedesk-7pd.pages.dev/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/styles.css" />
   <script type="application/ld+json">
   {
@@ -17,153 +20,332 @@
     "@type": "WebSite",
     "name": "ForgeDesk",
     "url": "https://forgedesk-7pd.pages.dev/",
-    "description": "Free, private, zero-login browser utilities for freelancers, developers, and creators."
+    "description": "Precision local-first browser utilities for freelancers, developers, and designers."
   }
   </script>
 </head>
 <body>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="/"><span class="brand-mark">FD</span>ForgeDesk</a>
-      <nav class="nav" aria-label="Primary">
-        <a href="/">All Tools</a>
-        <a href="#freelance">Freelance</a>
-        <a href="#developer">Developer</a>
-        <a href="#design">Design</a>
-        <a href="/about/">About</a>
-        <a href="/contact/">Contact</a>
-      </nav>
-    </div>
-  </header>
+  <div id="fd-header-slot"></div>
 
-  <main class="container">
-    <section class="hero">
-      <span class="badge">12 Tools Built · 100% Client-Side · Zero Signups</span>
-      <h1>Small, Sharp Browser Tools That Respect Your Time.</h1>
-      <p class="lead">Calculators, formatters, converters, and print-ready generators that run directly inside your browser. Nothing is uploaded, no accounts are forced, and every tool is built to finish your task in seconds.</p>
-      <div class="actions">
-        <a class="btn btn-primary" href="/tools/invoice-calculator/">Open Invoice Calculator</a>
-        <a class="btn" href="/tools/json-formatter/">Open JSON / TS Studio</a>
-        <a class="btn" href="#catalog">Browse All 12 Tools</a>
+  <main>
+    <section class="fd-hero">
+      <div class="fd-container fd-hero-grid">
+        <div class="fd-enter">
+          <span class="fd-badge fd-badge-success"><span class="fd-pulse-dot"></span> 12 Local-First Tools · Zero Uploads</span>
+          <h1>Desktop-grade utilities.<br />Zero logins. Zero bloat.</h1>
+          <p class="fd-hero-sub">Fast, private browser workbenches built for freelancers, engineers, and designers. Every calculation, parser, preview, and PDF export runs strictly on your device.</p>
+          <div class="fd-row fd-enter fd-enter-d1">
+            <a class="fd-btn fd-btn-primary fd-btn-lg" href="#catalog">Explore 12 Tools</a>
+            <button type="button" class="fd-btn fd-btn-lg" id="heroCmdBtn">Quick Jump <kbd class="fd-kbd">⌘K</kbd></button>
+          </div>
+          <div class="fd-hero-trust fd-enter fd-enter-d2">
+            <span id="trustShield">100% Client-Side</span>
+            <span id="trustZap">Real File Exports</span>
+            <span id="trustLayers">Free Forever Core</span>
+          </div>
+        </div>
+
+        <!-- Real Interactive Mini-Workbench -->
+        <div class="fd-panel fd-enter fd-enter-d2" style="box-shadow:var(--shadow-md);overflow:hidden">
+          <div class="fd-panel-header">
+            <div class="fd-tabs" id="heroTabs" role="tablist" aria-label="Live tool preview">
+              <button type="button" class="fd-tab is-active" data-tab="json" role="tab" aria-selected="true">JSON Format</button>
+              <button type="button" class="fd-tab" data-tab="invoice" role="tab" aria-selected="false">Invoice Total</button>
+              <button type="button" class="fd-tab" data-tab="contrast" role="tab" aria-selected="false">WCAG Ratio</button>
+            </div>
+            <span class="fd-badge">Live Preview</span>
+          </div>
+
+          <div class="fd-panel-pad" id="heroPanelJson">
+            <label class="fd-label" for="miniJsonIn">Paste compact JSON <span class="fd-muted mono">instant parse</span></label>
+            <textarea id="miniJsonIn" class="fd-textarea mono" rows="3" style="min-height:76px">{"brand":"ForgeDesk","tools":12,"localOnly":true,"exports":["PDF","TS","CSV"]}</textarea>
+            <div class="fd-row-between fd-mt-8">
+              <span class="fd-badge fd-badge-success" id="miniJsonStatus">Valid JSON</span>
+              <a class="fd-small" style="font-weight:600" href="/tools/json-formatter/">Open full JSON / TS Studio →</a>
+            </div>
+            <pre class="fd-pre fd-mt-8" id="miniJsonOut" style="max-height:244px;font-size:12px"></pre>
+          </div>
+
+          <div class="fd-panel-pad" id="heroPanelInvoice" hidden>
+            <div class="fd-form-grid">
+              <div>
+                <label class="fd-label" for="miniHours">Hours</label>
+                <input id="miniHours" class="fd-input tabular" type="number" min="0" value="24" />
+              </div>
+              <div>
+                <label class="fd-label" for="miniRate">Rate (USD)</label>
+                <input id="miniRate" class="fd-input tabular" type="number" min="0" value="75" />
+              </div>
+              <div>
+                <label class="fd-label" for="miniTax">Tax %</label>
+                <input id="miniTax" class="fd-input tabular" type="number" min="0" max="100" value="18" />
+              </div>
+            </div>
+            <div class="fd-stats fd-mt-12">
+              <div class="fd-stat"><div class="fd-stat-label">Subtotal</div><div class="fd-stat-value" id="miniSub">$1,800.00</div></div>
+              <div class="fd-stat"><div class="fd-stat-label">Tax</div><div class="fd-stat-value" id="miniTaxAmt">$324.00</div></div>
+              <div class="fd-stat" style="border-color:var(--accent-border);background:var(--accent-soft)"><div class="fd-stat-label" style="color:var(--accent)">Total Due</div><div class="fd-stat-value" style="color:var(--accent)" id="miniTot">$2,124.00</div></div>
+            </div>
+            <div class="fd-row-between fd-mt-12">
+              <span class="fd-small fd-muted">Exact minor-unit math · real PDF export</span>
+              <a class="fd-small" style="font-weight:600" href="/tools/invoice-calculator/">Open Invoice Studio →</a>
+            </div>
+          </div>
+
+          <div class="fd-panel-pad" id="heroPanelContrast" hidden>
+            <div class="fd-form-grid">
+              <div>
+                <label class="fd-label" for="miniFg">Text Color</label>
+                <div class="fd-row"><input id="miniFg" class="fd-color" type="color" value="#09090b" /><input id="miniFgHex" class="fd-input mono" value="#09090b" aria-label="Text color hex" /></div>
+              </div>
+              <div>
+                <label class="fd-label" for="miniBg">Background</label>
+                <div class="fd-row"><input id="miniBg" class="fd-color" type="color" value="#fafafa" /><input id="miniBgHex" class="fd-input mono" value="#fafafa" aria-label="Background color hex" /></div>
+              </div>
+            </div>
+            <div id="miniPreviewBox" class="fd-mt-12" style="padding:16px;border-radius:10px;border:1px solid var(--border);background:#fafafa;color:#09090b;display:flex;align-items:center;justify-content:space-between;gap:12px">
+              <div>
+                <strong style="font-size:15px">Crisp Accessible Contrast</strong>
+                <div style="font-size:12.5px;opacity:0.86">WCAG 2.1 AA/AAA verified live</div>
+              </div>
+              <div class="tabular" style="text-align:right">
+                <div id="miniRatio" style="font-size:20px;font-weight:700">19.1:1</div>
+                <span id="miniGrade" class="fd-badge fd-badge-success">AAA</span>
+              </div>
+            </div>
+            <div class="fd-row-between fd-mt-12">
+              <span class="fd-small fd-muted">Includes APCA Lc &amp; colorblind simulator</span>
+              <a class="fd-small" style="font-weight:600" href="/tools/wcag-contrast/">Open Contrast Studio →</a>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section id="catalog">
-      <h2 id="freelance">Freelance, Business &amp; Documents</h2>
-      <div class="grid">
-        <article class="card">
-          <span class="card-tag live">LIVE</span>
-          <h3>Freelance Invoice &amp; Tax Calculator</h3>
-          <p>Multi-currency invoice builder with line items, percentage discounts, GST/VAT/sales tax, autosave, CSV export, and clean PDF print.</p>
-          <a class="btn btn-primary btn-sm" href="/tools/invoice-calculator/">Launch Tool</a>
-        </article>
-
-        <article class="card">
-          <span class="card-tag live">LIVE</span>
-          <h3>Freelance Rate &amp; Quote Calculator</h3>
-          <p>Turn target monthly income, tax reserve, expenses, and billable hours into realistic hourly, project, and retainer quotes.</p>
-          <a class="btn btn-primary btn-sm" href="/tools/freelance-rate-calculator/">Launch Tool</a>
-        </article>
-
-        <article class="card">
-          <span class="card-tag live">LIVE</span>
-          <h3>Markdown Resume &amp; Doc Studio</h3>
-          <p>XSS-safe Markdown to clean HTML and print-ready PDF studio with Modern Resume and Clean Memo templates.</p>
-          <a class="btn btn-primary btn-sm" href="/tools/markdown-studio/">Launch Tool</a>
-        </article>
-
-        <article class="card">
-          <span class="card-tag live">LIVE</span>
-          <h3>Study &amp; Focus Timetable Generator</h3>
-          <p>Build custom weekly study blocks with Pomodoro hints, subject totals, CSV export, and crisp A4/Letter printable PDF layout.</p>
-          <a class="btn btn-primary btn-sm" href="/tools/study-timetable/">Launch Tool</a>
-        </article>
+    <section class="fd-container" id="catalog" style="padding-top:44px">
+      <div class="fd-row-between fd-mb-12" style="gap:14px">
+        <div>
+          <h2 style="margin:0;font-size:24px;letter-spacing:-0.03em">Utility Workbenches</h2>
+          <p class="fd-muted fd-small" style="margin:4px 0 0">Filter by discipline, search instantaneously, or press <kbd class="fd-kbd">⌘K</kbd> from any page.</p>
+        </div>
+        <div class="fd-row" style="flex:1;justify-content:flex-end;min-width:260px">
+          <div style="position:relative;flex:1;max-width:280px">
+            <input id="catalogSearch" class="fd-input" type="search" placeholder="Filter tools (e.g. pdf, json, css)…" aria-label="Filter tools" style="padding-left:34px" />
+            <span id="catalogSearchIcon" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-muted);pointer-events:none"></span>
+          </div>
+        </div>
       </div>
 
-      <h2 id="developer">Developer &amp; Data Utilities</h2>
-      <div class="grid">
-        <article class="card">
-          <span class="card-tag live">LIVE</span>
-          <h3>JSON Formatter &amp; TypeScript Generator</h3>
-          <p>Validate with line/column errors, prettify, minify, sort keys, diff two JSON objects, and generate clean TypeScript interfaces.</p>
-          <a class="btn btn-primary btn-sm" href="/tools/json-formatter/">Launch Tool</a>
-        </article>
-
-        <article class="card">
-          <span class="card-tag live">LIVE</span>
-          <h3>CSV Splitter, Cleaner &amp; Converter</h3>
-          <p>RFC 4180 CSV tool to split into N-row chunks, trim/dedupe rows, and convert CSV ↔ JSON ↔ Markdown tables locally.</p>
-          <a class="btn btn-primary btn-sm" href="/tools/csv-converter/">Launch Tool</a>
-        </article>
-
-        <article class="card">
-          <span class="card-tag live">LIVE</span>
-          <h3>Regex Tester &amp; Cheat Sheet</h3>
-          <p>Safe real-time regex matcher with flags, capture group table, live replace preview, and clickable common patterns.</p>
-          <a class="btn btn-primary btn-sm" href="/tools/regex-tester/">Launch Tool</a>
-        </article>
-
-        <article class="card">
-          <span class="card-tag live">LIVE</span>
-          <h3>Local Crypto, UUID &amp; JWT Decoder</h3>
-          <p>100% offline Web Crypto toolkit: bulk UUID v4, CSPRNG passwords with entropy, SHA-256/512 hashes, and JWT payload decoder.</p>
-          <a class="btn btn-primary btn-sm" href="/tools/crypto-jwt-lab/">Launch Tool</a>
-        </article>
+      <div class="fd-row-between fd-mb-12" style="margin-bottom:18px">
+        <div class="fd-tabs" id="catTabs" role="tablist" aria-label="Tool categories">
+          <button type="button" class="fd-tab is-active" data-tab="all" role="tab" aria-selected="true">All (12)</button>
+          <button type="button" class="fd-tab" data-tab="business" role="tab" aria-selected="false">Business &amp; Docs</button>
+          <button type="button" class="fd-tab" data-tab="developer" role="tab" aria-selected="false">Developer &amp; Data</button>
+          <button type="button" class="fd-tab" data-tab="design" role="tab" aria-selected="false">Design &amp; Creator</button>
+          <button type="button" class="fd-tab" data-tab="favorites" role="tab" aria-selected="false">Favorites</button>
+        </div>
+        <span class="fd-small fd-muted tabular" id="catalogCount">Showing 12 of 12 tools</span>
       </div>
 
-      <h2 id="design">Design, CSS &amp; Creator Tools</h2>
-      <div class="grid">
-        <article class="card">
-          <span class="card-tag live">LIVE</span>
-          <h3>SVG Optimizer &amp; JSX Converter</h3>
-          <p>Strip editor bloat and comments, see exact byte savings, preview safely, export clean SVG, React JSX, or CSS data-URI.</p>
-          <a class="btn btn-primary btn-sm" href="/tools/svg-optimizer/">Launch Tool</a>
-        </article>
+      <div class="fd-tool-grid" id="toolGrid"></div>
+    </section>
 
-        <article class="card">
-          <span class="card-tag live">LIVE</span>
-          <h3>WCAG Contrast &amp; Palette Generator</h3>
-          <p>Check AA/AAA contrast ratios accurately, auto-suggest passing colors, build 10-step ramps, and copy CSS or Tailwind v4 tokens.</p>
-          <a class="btn btn-primary btn-sm" href="/tools/wcag-contrast/">Launch Tool</a>
-        </article>
-
-        <article class="card">
-          <span class="card-tag live">LIVE</span>
-          <h3>CSS Clamp, px/rem &amp; DPI Calculator</h3>
-          <p>Generate fluid CSS <code>clamp()</code> typography with live preview, convert px/rem/em/pt, and compute print dimensions by DPI.</p>
-          <a class="btn btn-primary btn-sm" href="/tools/css-clamp-dpi/">Launch Tool</a>
-        </article>
-
-        <article class="card">
-          <span class="card-tag live">LIVE</span>
-          <h3>Video Safe-Zone &amp; Crop Previewer</h3>
-          <p>Drag-drop local images to check YouTube (16:9), Shorts, Reels, TikTok (9:16), and Square (1:1) safe zones and export cropped PNGs.</p>
-          <a class="btn btn-primary btn-sm" href="/tools/safe-zone-preview/">Launch Tool</a>
-        </article>
+    <section class="fd-container fd-reveal" style="padding-top:48px">
+      <div class="fd-pro-banner">
+        <div>
+          <span class="fd-badge fd-badge-accent" style="margin-bottom:8px">Transparent Pricing</span>
+          <h3>Free browser suite forever. Optional one-time offline Pro Kits.</h3>
+          <p>Every web utility on ForgeDesk stays free with zero logins. Need multi-sheet Excel profit dashboards, printable PDF packs, or standalone CLI scripts? Explore our one-time offline kits ($11–$19) backed by a 14-day fair refund policy.</p>
+        </div>
+        <div class="fd-row">
+          <a class="fd-btn fd-btn-primary" href="/pricing/">View Pricing &amp; Kits</a>
+          <a class="fd-btn" href="/refunds/">Refund Policy</a>
+        </div>
       </div>
     </section>
 
-    <section class="card cta-strip">
-      <h3>Downloadable Pro Kits &amp; Developer Extensions</h3>
-      <p>Alongside these 12 free browser tools, ForgeDesk is packaging <strong>3 offline downloadable kits</strong> (Freelance Client Ops Kit, Indie Dev CLI &amp; Cheat-Sheet Toolkit, and Multi-Currency Finance Dashboard) plus our free <strong>VS Code Env/JSON/CSV Guard</strong> extension. Check <a href="/contact/">Contact</a> for updates while store checkout goes live.</p>
-    </section>
-
-    <section class="card mt-12">
-      <h3>Why Everything Runs Locally</h3>
-      <p>Invoices, spreadsheets, API payloads, and thumbnails often contain sensitive work. Every ForgeDesk utility processes data strictly inside your browser so your files stay on your device.</p>
+    <section class="fd-container fd-reveal" style="padding-top:48px">
+      <h2 style="font-size:20px;letter-spacing:-0.025em;margin:0 0 14px">Frequently Asked Questions</h2>
+      <div class="fd-faq" id="homeFaq">
+        <details>
+          <summary>Are my invoices, JSON payloads, or images uploaded anywhere? <span class="fd-faq-chev"></span></summary>
+          <div>No. Every ForgeDesk utility executes strictly inside your browser using local JavaScript and Web Crypto APIs. Drafts are optionally stored in your own browser’s <code>localStorage</code> so only you control them.</div>
+        </details>
+        <details>
+          <summary>Why is everything free—how does ForgeDesk sustain development? <span class="fd-faq-chev"></span></summary>
+          <div>All 12 browser utilities are free to use without accounts or usage caps. Optional one-time downloadable Pro Kits (Excel/Sheets trackers, printable template bundles, and CLI scripts) fund ongoing engineering and new utilities.</div>
+        </details>
+        <details>
+          <summary>Can I navigate quickly with the keyboard? <span class="fd-faq-chev"></span></summary>
+          <div>Yes. Press <kbd class="fd-kbd">Ctrl</kbd>+<kbd class="fd-kbd">K</kbd> (or <kbd class="fd-kbd">⌘</kbd>+<kbd class="fd-kbd">K</kbd>) from any page to fuzzy-search all 12 tools, jump to pinned favorites, toggle light/dark mode, or copy the current URL.</div>
+        </details>
+      </div>
     </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <span>&copy; 2026 ForgeDesk. Fast, private browser utilities.</span>
-      <div class="footer-links">
-        <a href="/about/">About</a>
-        <a href="/privacy/">Privacy</a>
-        <a href="/terms/">Terms</a>
-        <a href="/contact/">Contact</a>
-      </div>
-    </div>
-  </footer>
+  <div id="fd-footer-slot"></div>
+
+  <script type="module">
+    import { initShell, initSlidingTabs, initSpotlight, getFavorites, toggleFavorite, isFavorite, escapeHtml } from "/assets/shell.js";
+    import { TOOLS } from "/assets/tool-catalog.js";
+    import { icon } from "/assets/icons.js";
+
+    const shell = initShell();
+    document.getElementById("trustShield").insertAdjacentHTML("afterbegin", icon("shield", "fd-icon-sm"));
+    document.getElementById("trustZap").insertAdjacentHTML("afterbegin", icon("zap", "fd-icon-sm"));
+    document.getElementById("trustLayers").insertAdjacentHTML("afterbegin", icon("layers", "fd-icon-sm"));
+    document.getElementById("catalogSearchIcon").innerHTML = icon("search", "fd-icon-sm");
+    document.querySelectorAll(".fd-faq-chev").forEach((el) => (el.innerHTML = icon("chevronDown", "fd-icon-chevron fd-icon-sm")));
+    document.getElementById("heroCmdBtn").addEventListener("click", shell.openCommandPalette);
+
+    // Hero Mini-Workbench tabs
+    const heroPanels = {
+      json: document.getElementById("heroPanelJson"),
+      invoice: document.getElementById("heroPanelInvoice"),
+      contrast: document.getElementById("heroPanelContrast"),
+    };
+    initSlidingTabs(document.getElementById("heroTabs"), (tabId) => {
+      Object.entries(heroPanels).forEach(([k, el]) => {
+        el.hidden = k !== tabId;
+        if (k === tabId) el.classList.add("fd-panel-swap");
+      });
+    });
+
+    // Mini JSON formatter
+    const miniJsonIn = document.getElementById("miniJsonIn");
+    const miniJsonOut = document.getElementById("miniJsonOut");
+    const miniJsonStatus = document.getElementById("miniJsonStatus");
+    const runMiniJson = () => {
+      try {
+        const parsed = JSON.parse(miniJsonIn.value);
+        miniJsonOut.textContent = JSON.stringify(parsed, null, 2);
+        miniJsonStatus.className = "fd-badge fd-badge-success";
+        miniJsonStatus.textContent = `Valid JSON · ${new TextEncoder().encode(miniJsonOut.textContent).length} B`;
+      } catch (e) {
+        miniJsonOut.textContent = String(e.message || "Invalid JSON");
+        miniJsonStatus.className = "fd-badge fd-badge-danger";
+        miniJsonStatus.textContent = "Syntax error";
+      }
+    };
+    miniJsonIn.addEventListener("input", runMiniJson);
+    runMiniJson();
+
+    // Mini Invoice calc (integer cents precision)
+    const runMiniInv = () => {
+      const h = Math.max(0, Number(document.getElementById("miniHours").value) || 0);
+      const r = Math.max(0, Number(document.getElementById("miniRate").value) || 0);
+      const t = Math.min(100, Math.max(0, Number(document.getElementById("miniTax").value) || 0));
+      const subC = Math.round(h * r * 100);
+      const taxC = Math.round((subC * t) / 100);
+      const fmt = (c) => "$" + (c / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      document.getElementById("miniSub").textContent = fmt(subC);
+      document.getElementById("miniTaxAmt").textContent = fmt(taxC);
+      document.getElementById("miniTot").textContent = fmt(subC + taxC);
+    };
+    ["miniHours", "miniRate", "miniTax"].forEach((id) => document.getElementById(id).addEventListener("input", runMiniInv));
+    runMiniInv();
+
+    // Mini WCAG contrast
+    const lum = (hex) => {
+      const c = hex.replace("#", "");
+      if (c.length !== 6) return 0;
+      const toL = (i) => {
+        const s = parseInt(c.slice(i, i + 2), 16) / 255;
+        return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      };
+      return 0.2126 * toL(0) + 0.7152 * toL(2) + 0.0722 * toL(4);
+    };
+    const runMiniWcag = () => {
+      const fg = /^#[0-9a-f]{6}$/i.test(document.getElementById("miniFgHex").value.trim()) ? document.getElementById("miniFgHex").value.trim() : "#09090b";
+      const bg = /^#[0-9a-f]{6}$/i.test(document.getElementById("miniBgHex").value.trim()) ? document.getElementById("miniBgHex").value.trim() : "#fafafa";
+      const l1 = lum(fg), l2 = lum(bg);
+      const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      const box = document.getElementById("miniPreviewBox");
+      box.style.color = fg;
+      box.style.background = bg;
+      document.getElementById("miniRatio").textContent = `${ratio.toFixed(1)}:1`;
+      const grade = document.getElementById("miniGrade");
+      if (ratio >= 7) { grade.textContent = "AAA"; grade.className = "fd-badge fd-badge-success"; }
+      else if (ratio >= 4.5) { grade.textContent = "AA"; grade.className = "fd-badge fd-badge-success"; }
+      else if (ratio >= 3) { grade.textContent = "AA Large"; grade.className = "fd-badge fd-badge-warning"; }
+      else { grade.textContent = "Fail"; grade.className = "fd-badge fd-badge-danger"; }
+    };
+    const bindPair = (colorId, hexId) => {
+      const c = document.getElementById(colorId), h = document.getElementById(hexId);
+      c.addEventListener("input", () => { h.value = c.value; runMiniWcag(); });
+      h.addEventListener("input", () => { if (/^#[0-9a-f]{6}$/i.test(h.value.trim())) c.value = h.value.trim(); runMiniWcag(); });
+    };
+    bindPair("miniFg", "miniFgHex");
+    bindPair("miniBg", "miniBgHex");
+    runMiniWcag();
+
+    // Filterable 12-tool Bento Grid
+    let activeCat = "all";
+    let searchQuery = "";
+    const grid = document.getElementById("toolGrid");
+    const countEl = document.getElementById("catalogCount");
+
+    const renderGrid = () => {
+      const favs = new Set(getFavorites());
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = TOOLS.filter((t) => {
+        if (activeCat === "favorites" && !favs.has(t.slug)) return false;
+        if (activeCat !== "all" && activeCat !== "favorites" && t.category !== activeCat) return false;
+        if (!q) return true;
+        return `${t.title} ${t.fullTitle} ${t.tagline} ${t.keywords.join(" ")} ${t.badge}`.toLowerCase().includes(q);
+      });
+      countEl.textContent = `Showing ${filtered.length} of ${TOOLS.length} tools`;
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="fd-panel fd-panel-pad" style="grid-column:1/-1;text-align:center;padding:36px 20px">
+          <p class="fd-muted" style="margin:0 0 12px">${activeCat === "favorites" ? "No favorite tools pinned yet. Click the star icon on any tool card to pin it here." : "No matching tools found."}</p>
+          <button type="button" class="fd-btn fd-btn-sm" id="resetFilterBtn">Reset Filters</button>
+        </div>`;
+        grid.querySelector("#resetFilterBtn")?.addEventListener("click", () => {
+          searchQuery = "";
+          document.getElementById("catalogSearch").value = "";
+          catTabs.activateById("all");
+        });
+        return;
+      }
+      grid.innerHTML = filtered
+        .map(
+          (t) => `<article class="fd-tool-card fd-spotlight">
+            <div class="fd-tool-card-head">
+              <span class="fd-tool-icon-tile">${icon(t.icon)}</span>
+              <div class="fd-row" style="gap:6px">
+                <span class="fd-badge">${escapeHtml(t.badge)}</span>
+                <button type="button" class="fd-icon-btn ${isFavorite(t.slug) ? "is-fav" : ""}" style="width:28px;height:28px" data-fav-slug="${t.slug}" aria-label="Bookmark ${escapeHtml(t.title)}">${icon("star", "fd-icon-sm")}</button>
+              </div>
+            </div>
+            <h3><a href="/tools/${t.slug}/" style="color:inherit">${escapeHtml(t.title)}</a></h3>
+            <p>${escapeHtml(t.tagline)}</p>
+            <a class="fd-tool-card-foot" href="/tools/${t.slug}/">
+              <span>Launch Workbench</span>
+              ${icon("arrowRight", "fd-icon-sm")}
+            </a>
+          </article>`
+        )
+        .join("");
+      grid.querySelectorAll("[data-fav-slug]").forEach((b) => {
+        b.addEventListener("click", (e) => {
+          e.preventDefault();
+          toggleFavorite(b.dataset.favSlug);
+          renderGrid();
+        });
+      });
+      initSpotlight(grid);
+    };
+
+    const catTabs = initSlidingTabs(document.getElementById("catTabs"), (id) => {
+      activeCat = id;
+      renderGrid();
+    });
+    document.getElementById("catalogSearch").addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      renderGrid();
+    });
+    document.addEventListener("fd:favorites-changed", renderGrid);
+    renderGrid();
+  </script>
 </body>
 </html>

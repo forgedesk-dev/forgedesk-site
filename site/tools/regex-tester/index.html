@@ -3,85 +3,215 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Free Regex Tester, Capture Groups &amp; Cheat Sheet — ForgeDesk</title>
-  <meta name="description" content="Test JavaScript regular expressions with g, i, m, s, u flags, XSS-safe highlighted matches, capture group table, live replace preview, and clickable common patterns." />
+  <title>Regex Lab — Live Highlighter, Explainer, ReDoS Guard &amp; Unit Tests | ForgeDesk</title>
+  <meta name="description" content="Debug JavaScript regular expressions with g, i, m, s, u, d flags, ReDoS catastrophic backtracking guard, plain-English token explainer, Should Match assertions, 18 categorized presets, and JS/Python/Go code export." />
   <link rel="canonical" href="https://forgedesk-7pd.pages.dev/tools/regex-tester/" />
-  <meta property="og:title" content="Free Regex Tester, Capture Groups & Cheat Sheet — ForgeDesk" />
-  <meta property="og:description" content="Private browser-side regex debugger with flags, capture groups, replace preview, and ready-made email, URL, ISO date, UUID, slug, and Indian format patterns." />
+  <meta property="og:title" content="Regex Lab — ForgeDesk" />
+  <meta property="og:description" content="Color-coded XSS-safe regex debugger with ReDoS safety check, token-by-token explainer, persistent unit test assertions, and code snippet export." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://forgedesk-7pd.pages.dev/tools/regex-tester/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/styles.css" />
   <style>
-    .pattern-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; margin-bottom: 14px; }
-    @media (max-width: 680px) { .pattern-row { grid-template-columns: 1fr; } }
-    .mono {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-      font-size: 0.9rem;
-    }
-    .flags-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-    .flag-pill {
-      display: inline-flex; align-items: center; gap: 5px;
-      padding: 6px 10px; border-radius: 8px;
-      border: 1px solid var(--border); background: var(--surface-2);
-      cursor: pointer; font-size: 0.85rem; margin: 0; color: var(--text);
-    }
-    .flag-pill input { width: auto; }
-    .highlight-box {
-      min-height: 96px;
-      padding: 12px;
-      border-radius: 10px;
+    .fd-hidden { display: none !important; }
+    .rx-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .rx-pattern-shell {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
       border: 1px solid var(--border);
-      background: var(--bg);
+      border-radius: var(--r-sm);
+      background: var(--surface-code);
+      overflow: hidden;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .rx-pattern-shell:focus-within {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .rx-slash {
+      padding: 0 10px;
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-muted);
+      user-select: none;
+    }
+    .rx-pattern-input {
+      border: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      padding: 10px 4px;
+      height: 42px;
+      color: var(--text);
+      outline: none;
+      width: 100%;
+    }
+    .rx-flags-group {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      padding: 0 8px 0 4px;
+    }
+    @media (max-width: 640px) {
+      .rx-pattern-shell {
+        grid-template-columns: auto minmax(0, 1fr);
+      }
+      .rx-flags-group {
+        grid-column: 1 / -1;
+        border-top: 1px solid var(--border);
+        background: var(--surface-subtle);
+        padding: 6px 10px;
+        justify-content: flex-start;
+      }
+      .rx-flags-group .rx-slash { display: none; }
+    }
+    .rx-flag-btn {
+      width: 28px;
+      height: 28px;
+      display: inline-grid;
+      place-items: center;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+    .rx-flag-btn:hover { color: var(--text); border-color: var(--border-strong); }
+    .rx-flag-btn.is-on {
+      background: var(--accent-solid);
+      border-color: var(--accent-solid);
+      color: var(--accent-on-solid);
+    }
+    .rx-highlight-box {
+      min-height: 180px;
+      max-height: 360px;
+      overflow: auto;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      background: var(--surface-code);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.68;
       white-space: pre-wrap;
       word-break: break-word;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.88rem;
-      line-height: 1.6;
+      color: var(--text);
     }
     .rx-hit {
-      background: rgba(96, 165, 250, 0.35);
+      background: var(--accent-soft);
       color: var(--text);
-      border-bottom: 2px solid var(--accent-strong);
+      border-bottom: 2px solid var(--accent);
       border-radius: 3px;
-      padding: 0 1px;
+      padding: 1px 2px;
     }
     .rx-hit-alt {
-      background: rgba(52, 211, 153, 0.28);
-      border-bottom-color: var(--ok);
+      background: var(--success-soft);
+      border-bottom-color: var(--success);
     }
     .rx-zero {
       display: inline-block;
       width: 2px;
-      height: 1em;
+      height: 1.05em;
       vertical-align: text-bottom;
-      background: var(--accent);
+      background: var(--warning);
+      border-radius: 1px;
     }
-    .cheat-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 10px;
-      margin-top: 12px;
-    }
-    .cheat-btn {
-      text-align: left;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 4px;
-      padding: 10px 12px;
-    }
-    .status-box {
-      margin-top: 10px;
-      padding: 9px 12px;
-      border-radius: 10px;
+    .rx-token-pill {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 5px;
       border: 1px solid var(--border);
-      background: var(--surface-2);
-      font-size: 0.88rem;
+      background: var(--surface-subtle);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent);
+      white-space: pre;
     }
-    .status-box.ok { border-color: rgba(52, 211, 153, 0.45); color: var(--ok); }
-    .status-box.err { border-color: rgba(248, 113, 113, 0.5); color: #f87171; }
-    @media (prefers-color-scheme: light) {
-      .status-box.err { color: #b91c1c; border-color: rgba(185, 28, 28, 0.35); }
+    .rx-assert-row {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      background: var(--surface-subtle);
     }
+    @media (max-width: 640px) {
+      .rx-assert-row { grid-template-columns: minmax(0, 1fr) auto; }
+      .rx-assert-text { grid-column: 1 / -1; }
+    }
+    .rx-add-assert {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto auto;
+      gap: 8px;
+    }
+    @media (max-width: 640px) {
+      .rx-add-assert { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .rx-add-assert input { grid-column: 1 / -1; }
+    }
+    .rx-preset-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 10px;
+    }
+    .rx-preset-card {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      background: var(--surface);
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.14s ease, transform 0.14s var(--ease-out), background 0.14s ease;
+    }
+    .rx-preset-card:hover {
+      border-color: var(--accent-border);
+      background: var(--surface-subtle);
+      transform: translateY(-1px);
+    }
+    .rx-preset-pat {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .rx-cat-chip.is-active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+    .rx-scroll { max-height: 400px; overflow: auto; }
+    .rx-score-bar {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .rx-score-fill {
+      height: 100%;
+      background: var(--success);
+      transition: width 0.24s var(--ease-out);
+    }
+    .rx-score-fill.has-fail { background: var(--warning); }
+    .rx-w-auto { width: auto; min-width: 120px; }
+    .rx-code-pre { max-height: 360px; tab-size: 2; }
+    .rx-match-cell { white-space: nowrap; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
   </style>
   <script type="application/ld+json">
   {
@@ -89,7 +219,7 @@
     "@graph": [
       {
         "@type": "SoftwareApplication",
-        "name": "ForgeDesk Regex Tester & Cheat Sheet",
+        "name": "ForgeDesk Regex Lab",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Web Browser",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -100,18 +230,26 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "Is highlighted match output safe from HTML/XSS injection?",
+            "name": "How does Regex Lab prevent catastrophic backtracking freezes?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. Both matched and unmatched text are rendered strictly as escaped text nodes inside <mark> elements, so raw HTML tags inside test text are displayed literally and never executed."
+              "text": "Before compiling or executing a pattern, a static ReDoS heuristic scans for nested quantifiers like (a+)+ and overlapping alternations inside repeated groups, warning and blocking high-risk patterns before they can stall the browser tab."
             }
           },
           {
             "@type": "Question",
-            "name": "Do the Indian Phone, PAN, and GSTIN regexes verify real records?",
+            "name": "Is highlighted match output safe from XSS?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. They are format-only regular expressions that check text structure. They do not verify active phone numbers, PAN registry status, or GSTIN check digits."
+              "text": "Yes. Highlighted text is built strictly from DOM text nodes inside <mark> elements, and the exported helper escapes all HTML entities, so raw HTML tags inside test strings never execute."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do the Indian Phone, PAN, and GSTIN patterns verify real records?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. They are format-only regular expressions checking text structure only—never checksums or live registry status."
             }
           }
         ]
@@ -121,279 +259,690 @@
   </script>
 </head>
 <body>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="/"><span class="brand-mark">FD</span>ForgeDesk</a>
-      <nav class="nav" aria-label="Primary">
-        <a href="/">All Tools</a>
-        <a href="/tools/invoice-calculator/">Invoice Calc</a>
-        <a href="/about/">About</a>
-        <a href="/contact/">Contact</a>
-      </nav>
-    </div>
-  </header>
+  <div id="fd-header-slot"></div>
 
-  <main class="container tool-shell">
-    <span class="badge">100% Browser-Side · XSS-Safe Highlight · Zero Uploads</span>
-    <h1>Regex Tester &amp; Pattern Cheat Sheet</h1>
-    <p class="lead">Debug JavaScript regular expressions with <code>g, i, m, s, u</code> flags, safe error reporting, highlighted matches, capture groups, live replace preview, and clickable common patterns.</p>
-
-    <section class="card" aria-label="Regex tester">
-      <div class="pattern-row">
+  <main class="fd-container fd-wb-main">
+    <section class="fd-tool-hero fd-enter">
+      <div class="fd-tool-hero-top">
         <div>
-          <label for="rxPattern">Regular Expression Pattern</label>
-          <input id="rxPattern" type="text" class="mono" placeholder="e.g. (\d{4})-(\d{2})-(\d{2})" spellcheck="false" />
+          <div class="fd-tool-title-row">
+            <span class="fd-tool-icon-tile" id="heroIcon"></span>
+            <h1>Regex Lab</h1>
+          </div>
+          <p class="fd-tool-sub">Interactive JavaScript regex workbench with ReDoS backtracking guard, XSS-safe color-coded match highlights, plain-English token explainer, persistent unit-test assertions, and JS/Python/Go code export.</p>
+          <div class="fd-tool-meta-bar">
+            <span class="fd-badge fd-badge-success"><span class="fd-pulse-dot"></span> 100% Browser-Side</span>
+            <span class="fd-badge">ReDoS Guard</span>
+            <span class="fd-badge fd-badge-accent">Explainer + Unit Tests</span>
+            <span class="fd-small fd-muted"><kbd class="fd-kbd">⌘</kbd>+<kbd class="fd-kbd">Z</kbd> Undo</span>
+            <span class="fd-small fd-muted"><kbd class="fd-kbd">⌘</kbd>+<kbd class="fd-kbd">K</kbd> Jump</span>
+          </div>
         </div>
-        <div>
-          <span class="small muted" style="display:block; margin-bottom:4px; font-weight:600;">Flags</span>
-          <div class="flags-bar" role="group" aria-label="Regex flags">
-            <label class="flag-pill" title="Global match"><input type="checkbox" id="flag-g" checked /> g</label>
-            <label class="flag-pill" title="Case-insensitive"><input type="checkbox" id="flag-i" /> i</label>
-            <label class="flag-pill" title="Multiline anchors ^ and $"><input type="checkbox" id="flag-m" /> m</label>
-            <label class="flag-pill" title="DotAll (. matches newlines)"><input type="checkbox" id="flag-s" /> s</label>
-            <label class="flag-pill" title="Unicode mode"><input type="checkbox" id="flag-u" /> u</label>
+        <div class="rx-toolbar">
+          <button type="button" class="fd-btn fd-btn-sm" id="btnUndo" disabled aria-label="Undo pattern edit"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="btnRedo" disabled aria-label="Redo pattern edit"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="btnCopyPattern">Copy /regex/</button>
+          <button type="button" class="fd-btn fd-btn-sm" id="btnExportReport">Export Report .json</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pattern Bar -->
+    <section class="fd-panel fd-panel-pad fd-mb-12 fd-enter fd-enter-d1" aria-label="Regular expression bar">
+      <div class="rx-toolbar fd-mb-8" style="justify-content:space-between">
+        <label class="fd-label" for="rxPattern" style="margin:0">Pattern &amp; Flags</label>
+        <div class="rx-toolbar">
+          <span class="fd-badge fd-badge-success" id="redosBadge">ReDoS Check: Safe</span>
+          <span class="fd-badge tabular" id="matchSummaryBadge">0 matches · 0.0 ms</span>
+        </div>
+      </div>
+      <div class="rx-pattern-shell">
+        <span class="rx-slash" aria-hidden="true">/</span>
+        <input id="rxPattern" type="text" class="rx-pattern-input" spellcheck="false" autocomplete="off" placeholder="(?<year>\d{4})-(?<month>0[1-9]|1[0-2])-(?<day>\d{2})" aria-label="Regular expression pattern" />
+        <div class="rx-flags-group" role="group" aria-label="Regex flags">
+          <span class="rx-slash" style="padding:0 4px" aria-hidden="true">/</span>
+          <button type="button" class="rx-flag-btn is-on" data-flag="g" aria-pressed="true" title="Global — find all matches">g</button>
+          <button type="button" class="rx-flag-btn" data-flag="i" aria-pressed="false" title="Ignore case">i</button>
+          <button type="button" class="rx-flag-btn" data-flag="m" aria-pressed="false" title="Multiline (^ and $ per line)">m</button>
+          <button type="button" class="rx-flag-btn" data-flag="s" aria-pressed="false" title="DotAll (. matches newlines)">s</button>
+          <button type="button" class="rx-flag-btn" data-flag="u" aria-pressed="false" title="Unicode mode">u</button>
+          <button type="button" class="rx-flag-btn" data-flag="d" aria-pressed="false" title="Indices (d) — include group spans">d</button>
+        </div>
+      </div>
+      <div id="rxStatus" class="fd-status ok fd-mt-8" role="status" aria-live="polite"></div>
+    </section>
+
+    <!-- Main Split Workbench -->
+    <div class="fd-split fd-mb-12 fd-enter fd-enter-d2">
+      <!-- Left: Test Input & Highlight Overlay -->
+      <div class="fd-stack">
+        <div class="fd-panel">
+          <div class="fd-panel-header">
+            <span class="fd-panel-title">Test String</span>
+            <button type="button" class="fd-btn fd-btn-sm" id="btnClearText">Clear Text</button>
+          </div>
+          <textarea id="rxInput" class="fd-textarea mono" rows="6" spellcheck="false" style="border:0;border-radius:0 0 var(--r-md) var(--r-md);background:var(--surface-code)" aria-label="Test string" placeholder="Paste text to test against your pattern…"></textarea>
+        </div>
+
+        <div class="fd-panel">
+          <div class="fd-panel-header">
+            <span class="fd-panel-title">Color-Coded Match Highlights</span>
+            <span class="fd-badge">XSS-Safe</span>
+          </div>
+          <div class="fd-panel-pad">
+            <div id="rxHighlight" class="rx-highlight-box" aria-label="Highlighted regex matches" aria-live="polite"></div>
           </div>
         </div>
       </div>
 
-      <div>
-        <label for="rxInput">Test String</label>
-        <textarea id="rxInput" class="mono" rows="5" spellcheck="false" placeholder="Paste text to test against your pattern..."></textarea>
-      </div>
+      <!-- Right: Multi-Panel Workbench -->
+      <div class="fd-panel">
+        <div class="fd-panel-header" style="padding:8px 12px">
+          <div class="fd-tabs" role="tablist" aria-label="Regex inspector panels" id="rxTabs">
+            <button type="button" class="fd-tab is-active" role="tab" data-tab="groups" aria-selected="true">Groups</button>
+            <button type="button" class="fd-tab" role="tab" data-tab="explain" aria-selected="false">Explainer</button>
+            <button type="button" class="fd-tab" role="tab" data-tab="tests" aria-selected="false">Assertions</button>
+            <button type="button" class="fd-tab" role="tab" data-tab="replace" aria-selected="false">Replace</button>
+            <button type="button" class="fd-tab" role="tab" data-tab="code" aria-selected="false">Code</button>
+          </div>
+        </div>
 
-      <div id="rxStatus" class="status-box ok" role="status" aria-live="polite"></div>
+        <div class="fd-panel-pad">
+          <!-- Groups Tab -->
+          <div id="panel-groups" class="fd-panel-swap">
+            <div class="fd-table-wrap rx-scroll">
+              <table class="fd-table" aria-label="Matched substrings and capture groups">
+                <thead>
+                  <tr>
+                    <th style="width:44px">#</th>
+                    <th>Match</th>
+                    <th style="width:94px">Span</th>
+                    <th>Groups ($1, named)</th>
+                  </tr>
+                </thead>
+                <tbody id="groupsBody"></tbody>
+              </table>
+            </div>
+          </div>
 
-      <div class="mt-12">
-        <span id="rxHighlightLabel" class="small muted" style="display:block; margin-bottom:4px; font-weight:600;">Highlighted Matches (XSS-safe text rendering)</span>
-        <div id="rxHighlight" class="highlight-box" aria-labelledby="rxHighlightLabel" aria-live="polite"></div>
-      </div>
+          <!-- Plain-English Token Explainer Tab -->
+          <div id="panel-explain" class="fd-hidden">
+            <div class="fd-table-wrap rx-scroll">
+              <table class="fd-table" aria-label="Plain-English regex token explanation">
+                <thead>
+                  <tr>
+                    <th>Token</th>
+                    <th style="width:104px">Kind</th>
+                    <th>Plain-English Meaning</th>
+                  </tr>
+                </thead>
+                <tbody id="explainBody"></tbody>
+              </table>
+            </div>
+          </div>
 
-      <h2 style="font-size:1.12rem; margin-top:22px;">Capture Group Table</h2>
-      <div style="overflow-x:auto;">
-        <table class="items-table" aria-label="Matched substrings and capture groups">
-          <thead>
-            <tr>
-              <th style="width:48px;">#</th>
-              <th>Full Match</th>
-              <th style="width:100px;">Span</th>
-              <th>Capture Groups ($1, $2, named)</th>
-            </tr>
-          </thead>
-          <tbody id="groupsBody"></tbody>
-        </table>
-      </div>
+          <!-- Unit Test Assertions Tab -->
+          <div id="panel-tests" class="fd-hidden fd-stack">
+            <div class="fd-row-between">
+              <span class="fd-badge tabular" id="assertScoreBadge">0 / 0 passed</span>
+              <div class="rx-toolbar">
+                <button type="button" class="fd-btn fd-btn-sm" id="btnLoadPresetTests">Load Preset Tests</button>
+                <button type="button" class="fd-btn fd-btn-sm" id="btnClearTests">Clear</button>
+              </div>
+            </div>
+            <div class="rx-score-bar" aria-hidden="true"><div class="rx-score-fill" id="assertScoreFill" style="width:100%"></div></div>
+            <div class="rx-add-assert">
+              <input type="text" id="newAssertText" class="fd-input fd-input-sm mono" placeholder="Add test string…" aria-label="New assertion test string" />
+              <select id="newAssertExpected" class="fd-select fd-select-sm rx-w-auto" aria-label="Expected outcome">
+                <option value="match" selected>Should Match</option>
+                <option value="no_match">Should NOT Match</option>
+              </select>
+              <select id="newAssertMode" class="fd-select fd-select-sm rx-w-auto" aria-label="Match mode">
+                <option value="full" selected>Full string</option>
+                <option value="any">Contains</option>
+              </select>
+              <button type="button" class="fd-btn fd-btn-primary fd-btn-sm" id="btnAddAssert">Add</button>
+            </div>
+            <div id="assertList" class="fd-stack rx-scroll"></div>
+          </div>
 
-      <h2 style="font-size:1.12rem; margin-top:22px;">Replace Preview</h2>
-      <div class="form-row">
-        <div>
-          <label for="rxReplace">Replacement Template (supports $1, $&amp;, $&lt;name&gt;, $$)</label>
-          <input id="rxReplace" type="text" class="mono" placeholder="e.g. $3/$2/$1" spellcheck="false" />
+          <!-- Replace Preview Tab -->
+          <div id="panel-replace" class="fd-hidden fd-stack">
+            <div>
+              <label class="fd-label" for="rxReplace">Replacement Template (supports <code>$1</code>, <code>$&lt;name&gt;</code>, <code>$&amp;</code>, <code>$$</code>)</label>
+              <input id="rxReplace" type="text" class="fd-input mono" placeholder="$<day>/$<month>/$<year>" spellcheck="false" />
+            </div>
+            <div>
+              <div class="fd-row-between fd-mb-8">
+                <span class="fd-label" style="margin:0">Replaced Output</span>
+                <button type="button" class="fd-btn fd-btn-sm" id="btnCopyReplace">Copy Output</button>
+              </div>
+              <pre id="rxReplaceOut" class="fd-pre mono rx-code-pre" aria-label="Regex replacement result"></pre>
+            </div>
+          </div>
+
+          <!-- Code Snippet Generator Tab -->
+          <div id="panel-code" class="fd-hidden fd-stack">
+            <div class="fd-row-between">
+              <div class="fd-tabs" role="tablist" aria-label="Code snippet language" id="codeLangTabs">
+                <button type="button" class="fd-tab is-active" role="tab" data-tab="js" aria-selected="true">JavaScript</button>
+                <button type="button" class="fd-tab" role="tab" data-tab="python" aria-selected="false">Python</button>
+                <button type="button" class="fd-tab" role="tab" data-tab="go" aria-selected="false">Go</button>
+              </div>
+              <div class="rx-toolbar">
+                <button type="button" class="fd-btn fd-btn-sm" id="btnCopySnippet">Copy</button>
+                <button type="button" class="fd-btn fd-btn-sm" id="btnDownloadSnippet">Download</button>
+              </div>
+            </div>
+            <div id="codeNote" class="fd-status warn fd-hidden" role="note"></div>
+            <pre id="codeSnippetOut" class="fd-pre mono rx-code-pre" aria-label="Generated regex code snippet"></pre>
+          </div>
         </div>
       </div>
+    </div>
+
+    <!-- Categorized Presets Library -->
+    <section class="fd-panel" aria-label="Categorized regex pattern library">
+      <div class="fd-panel-header">
+        <span class="fd-panel-title">Pattern Library (18 Presets)</span>
+        <div class="rx-toolbar" id="presetCatBar"></div>
+      </div>
+      <div class="fd-panel-pad">
+        <p class="fd-small fd-muted fd-mb-12" style="margin-top:0">Note: Indian Phone, PAN, and GSTIN patterns validate text <strong>format only</strong> — they never verify checksums or live registry records.</p>
+        <div id="presetGrid" class="rx-preset-grid"></div>
+      </div>
+    </section>
+
+    <section class="fd-pro-banner fd-mt-24">
       <div>
-        <label for="rxReplaceOut">Replace Result</label>
-        <textarea id="rxReplaceOut" class="mono" rows="3" readonly></textarea>
+        <h3>Indie Dev Toolkit — Printable Regex &amp; CLI Sheets</h3>
+        <p>Get offline quick-reference sheets for Regex, SQL, and Git alongside starter automation scripts in our transparent one-time Pro Kit bundle.</p>
       </div>
-      <div class="actions">
-        <button type="button" class="btn btn-sm" id="btnCopyPattern">Copy Pattern</button>
-        <button type="button" class="btn btn-sm" id="btnCopyReplace">Copy Replace Output</button>
+      <a class="fd-btn fd-btn-primary" href="/pricing/">View Pricing &amp; Pro Kits</a>
+    </section>
+
+    <section id="fd-related-slot" class="fd-mt-24"></section>
+
+    <section class="fd-mt-24" aria-labelledby="faqHeading">
+      <h2 id="faqHeading" style="font-size:17px;letter-spacing:-0.02em;margin:0 0 12px">Frequently Asked Questions</h2>
+      <div class="fd-faq">
+        <details>
+          <summary><span>What triggers the ReDoS backtracking guard?</span><span class="fd-chevron-slot"></span></summary>
+          <div>Patterns containing nested quantifiers such as <code>(a+)+</code> or <code>(.*)*</code>, or overlapping alternations inside unbounded groups, are blocked before execution so your browser tab stays responsive.</div>
+        </details>
+        <details>
+          <summary><span>What does the <code>d</code> flag do?</span><span class="fd-chevron-slot"></span></summary>
+          <div>The ES2022 <code>d</code> (<code>hasIndices</code>) flag attaches exact <code>[start, end]</code> character indices to both the full match and every capture group, shown inline in the Groups table.</div>
+        </details>
+        <details>
+          <summary><span>Are my unit-test assertions saved between visits?</span><span class="fd-chevron-slot"></span></summary>
+          <div>Yes. Assertions persist locally in your browser's <code>localStorage</code> and never leave your machine.</div>
+        </details>
       </div>
-    </section>
-
-    <section class="card mt-12" aria-label="Common regex patterns cheat sheet">
-      <h2 style="margin-top:0;">Common Patterns Cheat Sheet (Click to Load)</h2>
-      <p class="small muted" style="margin-bottom:6px;">Note: Regex checks text <strong>format only</strong>. Indian Phone, PAN, and GSTIN patterns do not perform checksum or live registry verification.</p>
-      <div id="cheatGrid" class="cheat-grid"></div>
-    </section>
-
-    <section class="card cta-strip">
-      <h3>Coming Soon: Indie Dev Toolkit Bundle</h3>
-      <p>Want printable Regex, SQL, and Git quick-reference sheets plus offline dev starter templates? Keep an eye on <a href="/">the ForgeDesk hub</a>.</p>
-    </section>
-
-    <section class="faq">
-      <h2>Frequently Asked Questions</h2>
-      <details>
-        <summary>What protects the page from infinite loops on zero-length regexes?</summary>
-        <p>Patterns like <code>^</code> or <code>(?=a)</code> advance the cursor safely past empty matches (respecting Unicode surrogate pairs under <code>u</code>) and cap results at 2,000 matches.</p>
-      </details>
-      <details>
-        <summary>Can I paste HTML tags into the test string?</summary>
-        <p>Yes. Matches are rendered via DOM text nodes inside <code>&lt;mark&gt;</code> tags (and the pure module strictly escapes HTML entities), so markup is never executed.</p>
-      </details>
     </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <span>&copy; 2026 ForgeDesk. Fast, private browser utilities.</span>
-      <div class="footer-links">
-        <a href="/about/">About</a>
-        <a href="/privacy/">Privacy</a>
-        <a href="/terms/">Terms</a>
-        <a href="/contact/">Contact</a>
-      </div>
-    </div>
-  </footer>
+  <div id="fd-footer-slot"></div>
 
   <script type="module">
-    import { COMMON_PATTERNS, ALLOWED_FLAGS, runRegexTest, runRegexReplace } from "./tool.js";
+    import { initShell, createUndoStack, initSlidingTabs, escapeHtml } from "/assets/shell.js";
+    import { icon } from "/assets/icons.js";
+    import {
+      ALLOWED_FLAGS,
+      COMMON_PATTERNS,
+      detectReDoS,
+      runRegexTest,
+      runRegexReplace,
+      explainRegex,
+      runAssertions,
+      generateRegexSnippet,
+      buildRegexReport,
+    } from "./tool.js";
+
+    const shell = initShell({ toolSlug: "regex-tester" });
+    const ASSERT_KEY = "fd_regex_lab_assertions_v1";
+
+    document.getElementById("heroIcon").innerHTML = icon("regex", "fd-icon-lg");
+    document.getElementById("btnUndo").innerHTML = `${icon("undo", "fd-icon-sm")} Undo`;
+    document.getElementById("btnRedo").innerHTML = `${icon("redo", "fd-icon-sm")} Redo`;
+    document.querySelectorAll(".fd-chevron-slot").forEach((el) => {
+      el.innerHTML = icon("chevronDown", "fd-icon-chevron");
+    });
+
+    const defaultPreset = COMMON_PATTERNS.find((p) => p.id === "iso-date") || COMMON_PATTERNS[0];
+    let currentPreset = defaultPreset;
+    let activePresetCat = "All";
+    let codeLang = "js";
+    let lastTestRes = null;
+    let lastAssertRes = null;
+    let lastSnippet = { code: "", ext: "js" };
+    let assertions = [];
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(ASSERT_KEY) || "null");
+      if (Array.isArray(saved) && saved.length) assertions = saved;
+      else assertions = (defaultPreset.tests || []).map((t, i) => ({ id: `init-${i}`, ...t }));
+    } catch {
+      assertions = (defaultPreset.tests || []).map((t, i) => ({ id: `init-${i}`, ...t }));
+    }
+
+    const saveAssertions = () => {
+      try { localStorage.setItem(ASSERT_KEY, JSON.stringify(assertions)); } catch { /* ignore */ }
+    };
 
     const rxPattern = document.getElementById("rxPattern");
     const rxInput = document.getElementById("rxInput");
+    const rxReplace = document.getElementById("rxReplace");
     const rxStatus = document.getElementById("rxStatus");
     const rxHighlight = document.getElementById("rxHighlight");
-    const groupsBody = document.getElementById("groupsBody");
-    const rxReplace = document.getElementById("rxReplace");
-    const rxReplaceOut = document.getElementById("rxReplaceOut");
-    const cheatGrid = document.getElementById("cheatGrid");
+    const redosBadge = document.getElementById("redosBadge");
+    const matchSummaryBadge = document.getElementById("matchSummaryBadge");
+    const btnUndo = document.getElementById("btnUndo");
+    const btnRedo = document.getElementById("btnRedo");
 
-    function getFlags() {
-      return ALLOWED_FLAGS.filter((f) => document.getElementById(`flag-${f}`).checked).join("");
-    }
+    const getFlags = () =>
+      [...document.querySelectorAll(".rx-flag-btn.is-on")].map((b) => b.dataset.flag).filter((f) => ALLOWED_FLAGS.includes(f)).join("");
 
-    function setFlags(flagStr) {
-      ALLOWED_FLAGS.forEach((f) => {
-        document.getElementById(`flag-${f}`).checked = flagStr.includes(f);
+    const setFlags = (flagStr) => {
+      document.querySelectorAll(".rx-flag-btn").forEach((b) => {
+        const on = flagStr.includes(b.dataset.flag);
+        b.classList.toggle("is-on", on);
+        b.setAttribute("aria-pressed", String(on));
       });
+    };
+
+    const undoStack = createUndoStack({ pattern: defaultPreset.pattern, flags: defaultPreset.flags }, 50);
+    let undoTimer = null;
+    const updateUndoBtns = () => {
+      btnUndo.disabled = !undoStack.canUndo();
+      btnRedo.disabled = !undoStack.canRedo();
+    };
+
+    function setStatus(el, kind, msg) {
+      el.className = `fd-status ${kind} fd-mt-8`;
+      el.textContent = "";
+      const ic = document.createElement("span");
+      ic.style.display = "inline-flex";
+      ic.innerHTML = icon(kind === "ok" ? "check" : "alert", "fd-icon-sm");
+      const txt = document.createElement("span");
+      txt.textContent = msg;
+      el.append(ic, txt);
     }
 
-    function update() {
+    function renderAll() {
       const pattern = rxPattern.value;
       const flags = getFlags();
       const text = rxInput.value;
 
+      const redos = detectReDoS(pattern);
+      redosBadge.className = `fd-badge ${redos.risk === "high" ? "fd-badge-danger" : redos.risk === "medium" ? "fd-badge-warning" : "fd-badge-success"}`;
+      redosBadge.textContent = redos.risk === "high"
+        ? "ReDoS Risk: Blocked"
+        : redos.risk === "medium"
+          ? "ReDoS Check: Caution"
+          : "ReDoS Check: Safe";
+
+      const t0 = performance.now();
       const res = runRegexTest(pattern, flags, text);
-      rxStatus.classList.remove("ok", "err");
+      const elapsed = performance.now() - t0;
+      lastTestRes = res;
+
       rxHighlight.textContent = "";
+      const groupsBody = document.getElementById("groupsBody");
       groupsBody.textContent = "";
 
       if (!res.ok) {
-        rxStatus.classList.add("err");
-        rxStatus.textContent = `Invalid regex: ${res.error}`;
-        rxReplaceOut.value = "";
+        matchSummaryBadge.textContent = `0 matches · ${elapsed.toFixed(1)} ms`;
+        setStatus(rxStatus, res.unsafe ? "err" : "err", res.error);
+        document.getElementById("rxReplaceOut").textContent = "";
+      } else {
+        matchSummaryBadge.textContent = `${res.matches.length.toLocaleString()} match${res.matches.length === 1 ? "" : "es"} · ${elapsed.toFixed(1)} ms`;
+        if (redos.risk === "medium") {
+          setStatus(rxStatus, "warn", `${redos.warnings[0].message} (${res.matches.length} match(es) found)`);
+        } else {
+          setStatus(rxStatus, "ok", pattern
+            ? `Active /${pattern}/${res.flags} — ${res.matches.length} match(es)${res.truncated ? " (capped at 2,000)" : ""}.`
+            : "Enter a regular expression pattern or choose a preset below.");
+        }
+
+        // Strictly XSS-safe highlight rendering via createTextNode + <mark>
+        res.segments.forEach((seg) => {
+          if (!seg.matched) {
+            rxHighlight.appendChild(document.createTextNode(seg.text));
+          } else if (seg.text === "") {
+            const mark = document.createElement("mark");
+            mark.className = "rx-zero";
+            mark.title = `Zero-width match #${seg.matchIndex + 1}`;
+            rxHighlight.appendChild(mark);
+          } else {
+            const mark = document.createElement("mark");
+            mark.className = seg.matchIndex % 2 === 0 ? "rx-hit" : "rx-hit rx-hit-alt";
+            mark.textContent = seg.text;
+            rxHighlight.appendChild(mark);
+          }
+        });
+
+        if (res.matches.length === 0) {
+          groupsBody.innerHTML = `<tr><td colspan="4" class="fd-muted fd-small" style="padding:14px">No matches yet.</td></tr>`;
+        } else {
+          res.matches.slice(0, 120).forEach((m, idx) => {
+            const tr = document.createElement("tr");
+            const tdIdx = document.createElement("td");
+            tdIdx.className = "mono tabular fd-muted";
+            tdIdx.textContent = String(idx + 1);
+
+            const tdMatch = document.createElement("td");
+            tdMatch.className = "mono rx-match-cell";
+            tdMatch.title = m.match;
+            tdMatch.textContent = m.match === "" ? "(empty)" : m.match;
+
+            const tdSpan = document.createElement("td");
+            tdSpan.className = "mono tabular fd-small fd-muted";
+            tdSpan.textContent = `[${m.index}, ${m.end}]`;
+
+            const tdGroups = document.createElement("td");
+            tdGroups.className = "mono fd-small";
+            tdGroups.style.wordBreak = "break-word";
+            const parts = [];
+            m.groups.forEach((g, gi) => {
+              const idxSpan = m.indices?.[gi + 1] ? ` [${m.indices[gi + 1][0]}:${m.indices[gi + 1][1]}]` : "";
+              parts.push(`$${gi + 1}${idxSpan}: ${g === null ? "undefined" : g}`);
+            });
+            if (m.namedGroups) {
+              Object.entries(m.namedGroups).forEach(([k, v]) => {
+                parts.push(`${k}: ${v === undefined ? "undefined" : v}`);
+              });
+            }
+            tdGroups.textContent = parts.length ? parts.join(" · ") : "—";
+
+            tr.append(tdIdx, tdMatch, tdSpan, tdGroups);
+            groupsBody.appendChild(tr);
+          });
+        }
+
+        const rep = runRegexReplace(pattern, flags, text, rxReplace.value);
+        document.getElementById("rxReplaceOut").textContent = rep.ok ? rep.output : "";
+      }
+
+      renderExplainer(pattern);
+      renderAssertions(pattern, flags);
+      renderCodeSnippet(pattern, flags, text, rxReplace.value);
+    }
+
+    function renderExplainer(pattern) {
+      const tbody = document.getElementById("explainBody");
+      tbody.textContent = "";
+      const rows = explainRegex(pattern);
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="3" class="fd-muted fd-small" style="padding:14px">Enter a pattern to see its plain-English breakdown.</td></tr>`;
+        return;
+      }
+      rows.forEach((r) => {
+        const tr = document.createElement("tr");
+        const tdTok = document.createElement("td");
+        tdTok.style.paddingLeft = `${12 + r.depth * 14}px`;
+        const pill = document.createElement("span");
+        pill.className = "rx-token-pill";
+        pill.textContent = r.token;
+        tdTok.appendChild(pill);
+
+        const tdKind = document.createElement("td");
+        tdKind.innerHTML = `<span class="fd-badge">${escapeHtml(r.kind)}</span>`;
+
+        const tdDesc = document.createElement("td");
+        tdDesc.className = "fd-small";
+        tdDesc.textContent = r.explanation;
+
+        tr.append(tdTok, tdKind, tdDesc);
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderAssertions(pattern, flags) {
+      const list = document.getElementById("assertList");
+      const badge = document.getElementById("assertScoreBadge");
+      const fill = document.getElementById("assertScoreFill");
+      list.textContent = "";
+
+      const res = runAssertions(pattern, flags, assertions);
+      lastAssertRes = res;
+      if (!res.ok) {
+        badge.className = "fd-badge fd-badge-danger";
+        badge.textContent = "Blocked / Invalid";
+        fill.style.width = "0%";
+        return;
+      }
+      badge.className = `fd-badge tabular ${res.total > 0 && res.failed === 0 ? "fd-badge-success" : res.failed > 0 ? "fd-badge-warning" : ""}`;
+      badge.textContent = `${res.passed} / ${res.total} passed (${res.scorePct}%)`;
+      fill.style.width = `${res.total ? res.scorePct : 100}%`;
+      fill.classList.toggle("has-fail", res.failed > 0);
+
+      if (!res.results.length) {
+        list.innerHTML = `<div class="fd-muted fd-small" style="padding:12px">No assertions yet. Add a "Should Match" or "Should NOT Match" case above.</div>`;
         return;
       }
 
-      rxStatus.classList.add("ok");
-      const truncNote = res.truncated ? " (capped at 2,000)" : "";
-      rxStatus.textContent = pattern
-        ? `${res.matches.length} match(es) found${truncNote} with /${pattern}/${res.flags}`
-        : "Enter a regular expression pattern or click a cheat-sheet preset below.";
+      res.results.forEach((r, idx) => {
+        const row = document.createElement("div");
+        row.className = "rx-assert-row";
+        const pill = document.createElement("span");
+        pill.className = `fd-badge ${r.pass ? "fd-badge-success" : "fd-badge-danger"}`;
+        pill.textContent = r.pass ? "PASS" : "FAIL";
 
-      // XSS-safe rendering using pure text nodes
-      res.segments.forEach((seg) => {
-        if (!seg.matched) {
-          rxHighlight.appendChild(document.createTextNode(seg.text));
-        } else if (seg.text === "") {
-          const mark = document.createElement("mark");
-          mark.className = "rx-zero";
-          mark.title = `Zero-length match #${seg.matchIndex + 1}`;
-          rxHighlight.appendChild(mark);
-        } else {
-          const mark = document.createElement("mark");
-          mark.className = seg.matchIndex % 2 === 0 ? "rx-hit" : "rx-hit rx-hit-alt";
-          mark.textContent = seg.text;
-          rxHighlight.appendChild(mark);
+        const txt = document.createElement("span");
+        txt.className = "mono fd-small rx-assert-text";
+        txt.style.overflow = "hidden";
+        txt.style.textOverflow = "ellipsis";
+        txt.textContent = r.text;
+        txt.title = `${r.expected === "match" ? "Expected match" : "Expected NO match"} (${r.mode})`;
+
+        const exp = document.createElement("span");
+        exp.className = "fd-small fd-muted";
+        exp.textContent = `${r.expected === "match" ? "Match" : "Reject"} · ${r.mode}`;
+
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "fd-btn fd-btn-ghost fd-btn-sm";
+        del.setAttribute("aria-label", `Remove assertion ${r.text}`);
+        del.innerHTML = icon("trash", "fd-icon-sm");
+        del.addEventListener("click", () => {
+          assertions.splice(idx, 1);
+          saveAssertions();
+          renderAssertions(rxPattern.value, getFlags());
+        });
+
+        row.append(pill, txt, exp, del);
+        list.appendChild(row);
+      });
+    }
+
+    function renderCodeSnippet(pattern, flags, text, rep) {
+      const sn = generateRegexSnippet(pattern, flags, codeLang, { sampleText: text.slice(0, 120), replacement: rep });
+      lastSnippet = sn;
+      document.getElementById("codeSnippetOut").textContent = sn.code;
+      const noteEl = document.getElementById("codeNote");
+      if (sn.note) {
+        noteEl.classList.remove("fd-hidden");
+        noteEl.textContent = sn.note;
+      } else {
+        noteEl.classList.add("fd-hidden");
+      }
+    }
+
+    // ---- Presets ----
+    const categories = ["All", ...new Set(COMMON_PATTERNS.map((p) => p.category))];
+    const catBar = document.getElementById("presetCatBar");
+    const presetGrid = document.getElementById("presetGrid");
+
+    function renderPresets() {
+      catBar.textContent = "";
+      categories.forEach((cat) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `fd-btn fd-btn-sm rx-cat-chip ${activePresetCat === cat ? "is-active" : ""}`;
+        b.textContent = cat;
+        b.addEventListener("click", () => {
+          activePresetCat = cat;
+          renderPresets();
+        });
+        catBar.appendChild(b);
+      });
+
+      presetGrid.textContent = "";
+      const list = activePresetCat === "All"
+        ? COMMON_PATTERNS
+        : COMMON_PATTERNS.filter((p) => p.category === activePresetCat);
+
+      list.forEach((item) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "rx-preset-card";
+        card.innerHTML = `
+          <div class="fd-row-between" style="width:100%">
+            <strong style="font-size:13px">${escapeHtml(item.label)}</strong>
+            <span class="fd-badge">${escapeHtml(item.flags)}</span>
+          </div>
+          <div class="rx-preset-pat">/${escapeHtml(item.pattern)}/</div>
+          <div class="fd-small fd-muted" style="line-height:1.4">${escapeHtml(item.note)}</div>
+        `;
+        card.addEventListener("click", () => {
+          currentPreset = item;
+          rxPattern.value = item.pattern;
+          setFlags(item.flags);
+          rxInput.value = item.sample;
+          if (Array.isArray(item.tests) && item.tests.length) {
+            assertions = item.tests.map((t, i) => ({ id: `${item.id}-${i}`, ...t }));
+            saveAssertions();
+          }
+          undoStack.push({ pattern: item.pattern, flags: item.flags });
+          updateUndoBtns();
+          renderAll();
+          shell.showToast(`Loaded "${item.label}" preset`, "info");
+        });
+        presetGrid.appendChild(card);
+      });
+    }
+
+    // ---- Tabs ----
+    const rxPanelIds = ["groups", "explain", "tests", "replace", "code"];
+    initSlidingTabs(document.getElementById("rxTabs"), (tabId) => {
+      rxPanelIds.forEach((id) => {
+        const el = document.getElementById(`panel-${id}`);
+        el.classList.toggle("fd-hidden", id !== tabId);
+        if (id === tabId) {
+          el.classList.remove("fd-panel-swap");
+          void el.offsetWidth;
+          el.classList.add("fd-panel-swap");
         }
       });
-
-      if (res.matches.length === 0) {
-        const tr = document.createElement("tr");
-        const td = document.createElement("td");
-        td.colSpan = 4;
-        td.className = "muted small";
-        td.textContent = "No matches yet.";
-        tr.appendChild(td);
-        groupsBody.appendChild(tr);
-      } else {
-        res.matches.slice(0, 100).forEach((m, idx) => {
-          const tr = document.createElement("tr");
-          const tdIdx = document.createElement("td");
-          tdIdx.textContent = String(idx + 1);
-
-          const tdMatch = document.createElement("td");
-          tdMatch.className = "mono";
-          tdMatch.textContent = m.match === "" ? "(empty)" : m.match;
-
-          const tdSpan = document.createElement("td");
-          tdSpan.className = "mono small muted";
-          tdSpan.textContent = `[${m.index}, ${m.end}]`;
-
-          const tdGroups = document.createElement("td");
-          tdGroups.className = "mono small";
-          const parts = [];
-          m.groups.forEach((g, gIdx) => {
-            parts.push(`$${gIdx + 1}: ${g === null ? "undefined" : g}`);
-          });
-          if (m.namedGroups) {
-            Object.entries(m.namedGroups).forEach(([k, v]) => {
-              parts.push(`${k}: ${v === undefined ? "undefined" : v}`);
-            });
-          }
-          tdGroups.textContent = parts.length ? parts.join(" · ") : "—";
-
-          tr.append(tdIdx, tdMatch, tdSpan, tdGroups);
-          groupsBody.appendChild(tr);
-        });
-      }
-
-      const rep = runRegexReplace(pattern, flags, text, rxReplace.value);
-      rxReplaceOut.value = rep.ok ? rep.output : "";
-    }
-
-    COMMON_PATTERNS.forEach((item) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "btn btn-sm cheat-btn";
-      const title = document.createElement("strong");
-      title.textContent = item.label;
-      const note = document.createElement("span");
-      note.className = "small muted";
-      note.style.fontWeight = "400";
-      note.textContent = item.note;
-      btn.append(title, note);
-      btn.addEventListener("click", () => {
-        rxPattern.value = item.pattern;
-        setFlags(item.flags);
-        rxInput.value = item.sample;
-        update();
-      });
-      cheatGrid.appendChild(btn);
+    });
+    initSlidingTabs(document.getElementById("codeLangTabs"), (tabId) => {
+      codeLang = tabId;
+      renderCodeSnippet(rxPattern.value, getFlags(), rxInput.value, rxReplace.value);
     });
 
-    rxPattern.addEventListener("input", update);
-    rxInput.addEventListener("input", update);
-    rxReplace.addEventListener("input", update);
-    ALLOWED_FLAGS.forEach((f) => document.getElementById(`flag-${f}`).addEventListener("change", update));
+    // ---- Events ----
+    document.querySelectorAll(".rx-flag-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const next = !btn.classList.contains("is-on");
+        btn.classList.toggle("is-on", next);
+        btn.setAttribute("aria-pressed", String(next));
+        undoStack.push({ pattern: rxPattern.value, flags: getFlags() });
+        updateUndoBtns();
+        renderAll();
+      });
+    });
 
-    async function copyVal(text, label) {
-      try {
-        await navigator.clipboard.writeText(text);
-        rxStatus.classList.remove("err");
-        rxStatus.classList.add("ok");
-        rxStatus.textContent = `${label} copied to clipboard.`;
-      } catch {
-        rxStatus.classList.remove("ok");
-        rxStatus.classList.add("err");
-        rxStatus.textContent = "Clipboard access denied. Copy manually.";
-      }
-    }
+    rxPattern.addEventListener("input", () => {
+      clearTimeout(undoTimer);
+      undoTimer = setTimeout(() => {
+        undoStack.push({ pattern: rxPattern.value, flags: getFlags() });
+        updateUndoBtns();
+      }, 300);
+      renderAll();
+    });
+    rxInput.addEventListener("input", renderAll);
+    rxReplace.addEventListener("input", renderAll);
 
+    const doUndo = () => {
+      const prev = undoStack.undo();
+      if (!prev) return;
+      rxPattern.value = prev.pattern;
+      setFlags(prev.flags);
+      updateUndoBtns();
+      renderAll();
+    };
+    const doRedo = () => {
+      const next = undoStack.redo();
+      if (!next) return;
+      rxPattern.value = next.pattern;
+      setFlags(next.flags);
+      updateUndoBtns();
+      renderAll();
+    };
+    btnUndo.addEventListener("click", doUndo);
+    btnRedo.addEventListener("click", doRedo);
+    rxPattern.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !e.shiftKey) { e.preventDefault(); doUndo(); }
+      else if ((e.metaKey || e.ctrlKey) && ((e.key.toLowerCase() === "z" && e.shiftKey) || e.key.toLowerCase() === "y")) { e.preventDefault(); doRedo(); }
+    });
+
+    document.getElementById("btnClearText").addEventListener("click", () => {
+      rxInput.value = "";
+      renderAll();
+    });
     document.getElementById("btnCopyPattern").addEventListener("click", () => {
-      copyVal(`/${rxPattern.value}/${getFlags()}`, "Pattern");
+      shell.copyText(`/${rxPattern.value}/${getFlags()}`, "Copied regex pattern");
     });
     document.getElementById("btnCopyReplace").addEventListener("click", () => {
-      copyVal(rxReplaceOut.value, "Replace output");
+      shell.copyText(document.getElementById("rxReplaceOut").textContent, "Copied replaced output");
+    });
+    document.getElementById("btnCopySnippet").addEventListener("click", () => {
+      shell.copyText(lastSnippet.code, `Copied ${codeLang.toUpperCase()} snippet`);
+    });
+    document.getElementById("btnDownloadSnippet").addEventListener("click", () => {
+      shell.downloadFile(`regex-example.${lastSnippet.ext}`, lastSnippet.code + "\n", "text/plain;charset=utf-8");
+    });
+    document.getElementById("btnExportReport").addEventListener("click", () => {
+      const report = buildRegexReport(rxPattern.value, getFlags(), rxInput.value, lastTestRes, lastAssertRes);
+      shell.downloadFile("regex-report.json", JSON.stringify(report, null, 2), "application/json;charset=utf-8");
     });
 
-    // Default sample: ISO Date
-    const preset = COMMON_PATTERNS[2];
-    rxPattern.value = preset.pattern;
-    setFlags(preset.flags);
-    rxInput.value = preset.sample;
-    rxReplace.value = "$3/$2/$1";
-    update();
+    document.getElementById("btnAddAssert").addEventListener("click", () => {
+      const txtEl = document.getElementById("newAssertText");
+      if (!txtEl.value) return shell.showToast("Enter a test string first", "warn");
+      assertions.push({
+        id: `a-${Date.now()}`,
+        text: txtEl.value,
+        expected: document.getElementById("newAssertExpected").value,
+        mode: document.getElementById("newAssertMode").value,
+      });
+      txtEl.value = "";
+      saveAssertions();
+      renderAssertions(rxPattern.value, getFlags());
+      shell.showToast("Added assertion", "ok");
+    });
+    document.getElementById("btnLoadPresetTests").addEventListener("click", () => {
+      if (!currentPreset?.tests?.length) return;
+      assertions = currentPreset.tests.map((t, i) => ({ id: `${currentPreset.id}-${i}-${Date.now()}`, ...t }));
+      saveAssertions();
+      renderAssertions(rxPattern.value, getFlags());
+      shell.showToast(`Loaded tests for ${currentPreset.label}`, "info");
+    });
+    document.getElementById("btnClearTests").addEventListener("click", () => {
+      assertions = [];
+      saveAssertions();
+      renderAssertions(rxPattern.value, getFlags());
+    });
+
+    // Init
+    rxPattern.value = defaultPreset.pattern;
+    setFlags(defaultPreset.flags);
+    rxInput.value = defaultPreset.sample;
+    rxReplace.value = "$<day>/$<month>/$<year>";
+    renderPresets();
+    updateUndoBtns();
+    renderAll();
   </script>
 </body>
 </html>

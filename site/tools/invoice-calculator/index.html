@@ -3,21 +3,490 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Free Freelance Invoice &amp; Tax Calculator (PDF &amp; CSV Export) — ForgeDesk</title>
-  <meta name="description" content="Calculate freelance invoices with discounts, tax, and multi-currency totals instantly in your browser. Zero login, private autosave, CSV export, and print-ready PDF." />
+  <title>Invoice Studio — Free Freelance Invoice, Compound Tax &amp; PDF Generator | ForgeDesk</title>
+  <meta name="description" content="Build crisp freelance invoices with exact integer minor-unit math, drag-to-reorder line items, logo upload, saved client profiles, compound GST/VAT, live A4 templates, and real binary PDF export. 100% private in your browser." />
   <link rel="canonical" href="https://forgedesk-7pd.pages.dev/tools/invoice-calculator/" />
-  <meta property="og:title" content="Free Freelance Invoice & Tax Calculator — ForgeDesk" />
-  <meta property="og:description" content="Fast, zero-login invoice builder with discount, tax/GST/VAT math, CSV export, and clean PDF print." />
+  <meta property="og:title" content="Invoice Studio — Freelance Invoice & Compound Tax Generator | ForgeDesk" />
+  <meta property="og:description" content="Drag-reorder line items, logo upload, saved profiles, compound GST/VAT, live A4 preview (Classic Swiss & Minimal Slate), and real PDF binary export." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://forgedesk-7pd.pages.dev/tools/invoice-calculator/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/styles.css" />
+  <style>
+    .inv-studio-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 1080px) {
+      .inv-studio-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    .inv-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 0 0 10px;
+    }
+    .inv-section-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin: 0;
+    }
+    .inv-divider {
+      border: 0;
+      border-top: 1px solid var(--border);
+      margin: 16px 0;
+    }
+    .inv-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 600px) {
+      .inv-meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .inv-parties-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 640px) {
+      .inv-parties-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    .inv-profile-bar {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 6px;
+      align-items: center;
+    }
+    .inv-profile-save-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+      align-items: center;
+    }
+    .inv-logo-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .inv-logo-drop {
+      flex: 1 1 220px;
+      padding: 10px 14px;
+      flex-direction: row;
+      justify-content: flex-start;
+      text-align: left;
+      gap: 10px;
+      min-height: 52px;
+    }
+    .inv-logo-thumb {
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      object-fit: contain;
+      padding: 3px;
+      flex-shrink: 0;
+    }
+    .inv-swatch-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .inv-swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: 2px solid var(--surface);
+      box-shadow: 0 0 0 1px var(--border-strong);
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.12s var(--ease-spring), box-shadow 0.12s ease;
+    }
+    .inv-swatch:hover { transform: scale(1.12); }
+    .inv-swatch.is-active {
+      box-shadow: 0 0 0 2px var(--text);
+      transform: scale(1.06);
+    }
+
+    /* Drag-reorder line items */
+    .inv-items-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .inv-item-row {
+      position: relative;
+      display: grid;
+      grid-template-columns: 24px minmax(0, 1fr) 70px 96px 88px auto;
+      gap: 8px;
+      align-items: center;
+      padding: 9px 10px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      transition: border-color 0.14s ease, background 0.14s ease, opacity 0.14s ease;
+    }
+    .inv-item-row.has-line-disc {
+      grid-template-columns: 24px minmax(0, 1fr) 62px 86px 106px 84px auto;
+    }
+    .inv-item-row.is-dragging { opacity: 0.45; }
+    .inv-item-row.drop-before { box-shadow: inset 0 2px 0 0 var(--accent); border-top-color: var(--accent); }
+    .inv-item-row.drop-after { box-shadow: inset 0 -2px 0 0 var(--accent); border-bottom-color: var(--accent); }
+    .inv-drag-handle {
+      display: inline-grid;
+      place-items: center;
+      width: 24px;
+      height: 30px;
+      color: var(--text-muted);
+      cursor: grab;
+      border-radius: 5px;
+      user-select: none;
+    }
+    .inv-drag-handle:hover { color: var(--text); background: var(--surface-hover); }
+    .inv-drag-handle:active { cursor: grabbing; }
+    .inv-item-amt {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .inv-item-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+    .inv-mini-btn {
+      display: inline-grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 0;
+      transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    }
+    .inv-mini-btn:hover:not(:disabled) { background: var(--surface); border-color: var(--border); color: var(--text); }
+    .inv-mini-btn.danger:hover:not(:disabled) { color: var(--danger); background: var(--danger-soft); border-color: var(--danger-border); }
+    .inv-mini-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+    .inv-item-disc-wrap {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+    .inv-item-disc-wrap select { width: 44px; padding: 4px 6px; background-image: none; text-align: center; }
+    .inv-items-cols {
+      display: grid;
+      grid-template-columns: 24px minmax(0, 1fr) 70px 96px 88px 112px;
+      gap: 8px;
+      padding: 0 10px 6px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+    .inv-items-cols.has-line-disc {
+      grid-template-columns: 24px minmax(0, 1fr) 62px 86px 106px 84px 112px;
+    }
+    @media (max-width: 780px) {
+      .inv-items-cols { display: none; }
+      .inv-item-row,
+      .inv-item-row.has-line-disc {
+        grid-template-columns: 24px minmax(0, 1fr) auto;
+        gap: 8px;
+      }
+      .inv-item-row .inv-f-qty,
+      .inv-item-row .inv-f-rate,
+      .inv-item-row .inv-f-disc,
+      .inv-item-row .inv-item-amt {
+        grid-column: 2 / -1;
+      }
+      .inv-item-row .inv-item-amt { text-align: left; }
+    }
+
+    .inv-tax-box {
+      padding: 12px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .inv-tax-row {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1.3fr) minmax(80px, 0.7fr) auto;
+      gap: 8px;
+      align-items: center;
+    }
+    @media (max-width: 600px) {
+      .inv-tax-row { grid-template-columns: auto minmax(0, 1fr) 82px; }
+      .inv-tax-row .inv-compound-wrap { grid-column: 1 / -1; }
+    }
+
+    /* List items for History & Profiles tabs */
+    .inv-saved-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 460px;
+      overflow-y: auto;
+    }
+    .inv-saved-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 12px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      flex-wrap: wrap;
+    }
+    .inv-saved-card-meta { min-width: 0; flex: 1 1 180px; }
+    .inv-saved-card-title { font-size: 13.5px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .inv-saved-card-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .inv-empty-state {
+      padding: 28px 18px;
+      text-align: center;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--r-sm);
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    /* Right Sticky Preview Stage */
+    .inv-preview-sticky {
+      position: sticky;
+      top: calc(var(--header-h) + 14px);
+    }
+    @media (max-width: 1080px) {
+      .inv-preview-sticky { position: static; }
+    }
+    .inv-stage {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 0 0 calc(var(--r-md) - 1px) calc(var(--r-md) - 1px);
+      padding: 16px;
+      overflow: hidden;
+    }
+    @media (max-width: 640px) {
+      .inv-stage { padding: 10px; }
+    }
+
+    /* Realistic A4 Paper Sheet (ALWAYS white paper ink even in dark mode!) */
+    .a4-paper {
+      --inv-accent: #1d4ed8;
+      background: #ffffff;
+      color: #09090b;
+      border: 1px solid #d4d4d8;
+      border-radius: 6px;
+      box-shadow: 0 12px 32px -12px rgba(9, 9, 11, 0.18), 0 1px 3px rgba(9, 9, 11, 0.08);
+      min-height: 620px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      line-height: 1.45;
+      color-scheme: light;
+    }
+    .a4-accent-bar {
+      height: 6px;
+      background: var(--inv-accent);
+      flex-shrink: 0;
+    }
+    .a4-body {
+      padding: 28px 30px 22px;
+      display: flex;
+      flex-direction: column;
+      flex: 1 0 auto;
+    }
+    @media (max-width: 520px) {
+      .a4-body { padding: 18px 16px 16px; font-size: 10.5px; }
+    }
+    .a4-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .a4-brand-side { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+    .a4-logo { max-width: 52px; max-height: 52px; object-fit: contain; border-radius: 4px; flex-shrink: 0; }
+    .a4-brand-name { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; color: #09090b; line-height: 1.2; }
+    .a4-brand-sub { font-size: 10px; color: #52525b; margin-top: 2px; white-space: pre-line; }
+    .a4-title-side { text-align: right; flex-shrink: 0; }
+    .a4-doc-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--inv-accent);
+      line-height: 1;
+    }
+    .a4-meta-list { margin-top: 8px; display: flex; flex-direction: column; gap: 2px; font-size: 10px; }
+    .a4-meta-row { display: flex; justify-content: flex-end; gap: 8px; }
+    .a4-meta-key { color: #71717a; font-weight: 600; text-transform: uppercase; font-size: 9px; letter-spacing: 0.04em; }
+    .a4-meta-val { font-family: var(--font-mono); color: #09090b; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+    .a4-parties {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+      padding: 12px 14px;
+      background: #fafafa;
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+    }
+    .a4-party-label {
+      font-size: 8.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--inv-accent);
+      margin-bottom: 4px;
+    }
+    .a4-party-text { font-size: 10.5px; color: #27272a; white-space: pre-line; line-height: 1.42; word-break: break-word; }
+
+    .a4-table { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
+    .a4-table th {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #52525b;
+      padding: 7px 8px;
+      border-bottom: 1.5px solid #09090b;
+      text-align: left;
+    }
+    .a4-table th.r, .a4-table td.r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .a4-table td {
+      padding: 8px;
+      border-bottom: 1px solid #e4e4e7;
+      color: #18181b;
+      font-size: 10.5px;
+      vertical-align: top;
+      word-break: break-word;
+    }
+    .a4-table td.mono-td { font-family: var(--font-mono); font-size: 10px; }
+    .a4-disc-note { font-size: 9px; color: #047857; margin-top: 2px; font-weight: 500; }
+
+    .a4-totals-wrap { display: flex; justify-content: flex-end; margin-bottom: 18px; }
+    .a4-totals { width: min(260px, 100%); display: flex; flex-direction: column; gap: 5px; }
+    .a4-tot-row { display: flex; justify-content: space-between; gap: 12px; font-size: 10.5px; color: #3f3f46; }
+    .a4-tot-row .v { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: #09090b; font-weight: 500; }
+    .a4-tot-grand {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 5px;
+      padding: 9px 11px;
+      border-radius: 6px;
+      background: #f4f4f5;
+      border: 1px solid var(--inv-accent);
+      font-weight: 700;
+      font-size: 12px;
+      color: #09090b;
+    }
+    .a4-tot-grand .v { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--inv-accent); font-size: 13px; }
+
+    .a4-notes {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid #e4e4e7;
+    }
+    .a4-notes-label { font-size: 8.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--inv-accent); margin-bottom: 3px; }
+    .a4-notes-text { font-size: 9.8px; color: #52525b; white-space: pre-line; line-height: 1.45; }
+    .a4-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 30px;
+      border-top: 1px solid #e4e4e7;
+      background: #fafafa;
+      font-size: 9px;
+      color: #71717a;
+    }
+
+    /* Template 2: Minimal Slate */
+    .a4-paper.tpl-slate .a4-accent-bar { display: none; }
+    .a4-paper.tpl-slate .a4-header {
+      margin: -28px -30px 20px;
+      padding: 24px 30px;
+      background: #0f172a;
+      color: #f8fafc;
+    }
+    .a4-paper.tpl-slate .a4-brand-name { color: #ffffff; }
+    .a4-paper.tpl-slate .a4-brand-sub { color: #cbd5e1; }
+    .a4-paper.tpl-slate .a4-doc-title { color: #ffffff; border-bottom: 2px solid var(--inv-accent); padding-bottom: 4px; display: inline-block; }
+    .a4-paper.tpl-slate .a4-meta-key { color: #94a3b8; }
+    .a4-paper.tpl-slate .a4-meta-val { color: #f8fafc; }
+    .a4-paper.tpl-slate .a4-parties { background: #ffffff; border: 0; border-bottom: 1px solid #e2e8f0; border-radius: 0; padding: 0 0 14px; }
+    .a4-paper.tpl-slate .a4-table th { background: #f1f5f9; border-bottom: 1px solid #cbd5e1; color: #334155; }
+    .a4-paper.tpl-slate .a4-tot-grand { background: #0f172a; color: #ffffff; border-color: #0f172a; }
+    .a4-paper.tpl-slate .a4-tot-grand .v { color: #ffffff; }
+    @media (max-width: 520px) {
+      .a4-paper.tpl-slate .a4-header { margin: -18px -16px 16px; padding: 16px; }
+    }
+
+    .inv-export-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 0 0 calc(var(--r-md) - 1px) calc(var(--r-md) - 1px);
+    }
+
+    @media print {
+      @page { size: A4; margin: 0; }
+      body { background: #ffffff !important; }
+      .fd-tool-hero, .inv-editor-col, .fd-pro-banner, .fd-faq, #fd-related-slot, .inv-preview-chrome, .inv-export-strip { display: none !important; }
+      .fd-container, .fd-wb-main { max-width: none !important; padding: 0 !important; margin: 0 !important; }
+      .inv-studio-grid { display: block !important; }
+      .inv-preview-sticky { position: static !important; }
+      .inv-preview-card { border: 0 !important; box-shadow: none !important; background: transparent !important; }
+      .inv-stage { padding: 0 !important; border: 0 !important; background: #fff !important; }
+      .a4-paper {
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        width: 210mm !important;
+        min-height: 296mm !important;
+        margin: 0 !important;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+    }
+  </style>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "SoftwareApplication",
-        "name": "ForgeDesk Freelance Invoice & Tax Calculator",
+        "name": "ForgeDesk Invoice Studio",
         "applicationCategory": "FinanceApplication",
         "operatingSystem": "Web Browser",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -28,18 +497,34 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "Does this invoice calculator upload my client data?",
+            "name": "How does Invoice Studio prevent floating-point rounding bugs?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. Every calculation, draft save, CSV export, and PDF print runs 100% locally in your browser."
+              "text": "Every line item, discount, and tax calculation runs in exact integer minor units (cents/paise) using BigInt arithmetic with half-up rounding, completely eliminating IEEE 754 drift like 0.1 + 0.2 penny errors."
             }
           },
           {
             "@type": "Question",
-            "name": "How are discounts and taxes calculated?",
+            "name": "Can I calculate GST, CGST + SGST, VAT, or compound taxes?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Discounts are applied to the line-item subtotal first, then the tax rate (GST, VAT, or sales tax) is applied to the discounted taxable subtotal."
+              "text": "Yes. Choose a one-click preset (GST 18%, CGST 9% + SGST 9%, VAT 20%, Sales Tax 8.25%, or Compound 5% + 9.975%) or configure custom names, percentages, and compound stacking for Tax 1 and Tax 2."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is the PDF export a real downloadable file?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Download PDF generates a crisp vector PDF 1.4 binary directly in your browser with zero server uploads, and Print also formats the A4 preview cleanly via @media print."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Are my client profiles, logos, and invoice history uploaded anywhere?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Drafts, saved sender/client profiles, uploaded logos (PNG/JPG/WebP up to 500 KB), and invoice history remain strictly inside your browser's localStorage."
             }
           }
         ]
@@ -49,368 +534,1326 @@
   </script>
 </head>
 <body>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="/"><span class="brand-mark">FD</span>ForgeDesk</a>
-      <nav class="nav" aria-label="Primary">
-        <a href="/">All Tools</a>
-        <a href="/tools/invoice-calculator/">Invoice Calc</a>
-        <a href="/about/">About</a>
-        <a href="/contact/">Contact</a>
-      </nav>
-    </div>
-  </header>
+  <div id="fd-header-slot"></div>
 
-  <main class="container tool-shell">
-    <span class="badge">100% Browser-Side · Zero Login · Free PDF &amp; CSV</span>
-    <h1>Freelance Invoice &amp; Tax Calculator</h1>
-    <p class="lead">Build clean invoices with multi-currency totals, percentage discounts, and GST/VAT/sales tax. Save as PDF via Print or export CSV—no signup, no uploads.</p>
-
-    <div class="tool-grid">
-      <section class="card" aria-label="Invoice details">
-        <div class="form-row">
-          <div>
-            <label for="invNumber">Invoice #</label>
-            <input id="invNumber" type="text" placeholder="INV-2026-001" />
-          </div>
-          <div>
-            <label for="invDate">Issue Date</label>
-            <input id="invDate" type="date" />
-          </div>
-          <div>
-            <label for="dueDate">Due Date</label>
-            <input id="dueDate" type="date" />
-          </div>
-          <div>
-            <label for="currency">Currency</label>
-            <select id="currency">
-              <option value="USD">USD ($)</option>
-              <option value="INR">INR (₹)</option>
-              <option value="EUR">EUR (€)</option>
-              <option value="GBP">GBP (£)</option>
-              <option value="CAD">CAD (CA$)</option>
-              <option value="AUD">AUD (A$)</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="form-row">
-          <div>
-            <label for="fromName">From (Business / Studio)</label>
-            <textarea id="fromName" rows="2" placeholder="Your Studio Name&#10;billing@example.com"></textarea>
-          </div>
-          <div>
-            <label for="clientName">Bill To (Client)</label>
-            <textarea id="clientName" rows="2" placeholder="Client Company&#10;client@example.com"></textarea>
-          </div>
-        </div>
-
-        <table class="items-table" aria-label="Invoice line items">
-          <thead>
-            <tr>
-              <th>Description</th>
-              <th style="width: 82px;">Qty</th>
-              <th style="width: 112px;">Rate</th>
-              <th class="num" style="width: 112px;">Amount</th>
-              <th class="no-print" style="width: 44px;"><span class="sr-only">Remove</span></th>
-            </tr>
-          </thead>
-          <tbody id="itemsBody"></tbody>
-        </table>
-
-        <div class="actions no-print">
-          <button type="button" class="btn btn-sm" id="addItemBtn">+ Add Line Item</button>
-          <button type="button" class="btn btn-sm" id="resetBtn">Reset Draft</button>
-        </div>
-
-        <div class="form-row mt-12">
-          <div>
-            <label for="discountPct">Discount (%)</label>
-            <input id="discountPct" type="number" min="0" max="100" step="0.1" value="0" />
-          </div>
-          <div>
-            <label for="taxPct">Tax / GST / VAT (%)</label>
-            <input id="taxPct" type="number" min="0" max="100" step="0.1" value="0" />
-          </div>
-        </div>
-
+  <main class="fd-container fd-wb-main">
+    <section class="fd-tool-hero fd-enter">
+      <div class="fd-tool-hero-top">
         <div>
-          <label for="notes">Payment Terms / Notes</label>
-          <textarea id="notes" rows="2" placeholder="Payment due within 14 days. Thank you for your business!"></textarea>
+          <div class="fd-tool-title-row">
+            <span class="fd-tool-icon-tile" id="heroIcon"></span>
+            <h1>Invoice Studio</h1>
+          </div>
+          <p class="fd-tool-sub">Exact minor-unit billing workbench with drag-reorder line items, logo upload, saved sender/client profiles, compound GST/VAT, live A4 preview templates, and real vector PDF export.</p>
+          <div class="fd-tool-meta-bar">
+            <span class="fd-badge fd-badge-success"><span class="fd-pulse-dot"></span> 100% Local · Zero Uploads</span>
+            <span class="fd-badge fd-badge-accent">Exact Integer Minor-Unit Math</span>
+            <span class="fd-small fd-muted"><kbd class="fd-kbd">Ctrl</kbd>+<kbd class="fd-kbd">Z</kbd> Undo · <kbd class="fd-kbd">Ctrl</kbd>+<kbd class="fd-kbd">Shift</kbd>+<kbd class="fd-kbd">Z</kbd> Redo</span>
+          </div>
+        </div>
+        <div class="fd-row no-print">
+          <button type="button" class="fd-btn fd-btn-sm" id="undoBtn" disabled aria-label="Undo last change"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="redoBtn" disabled aria-label="Redo change"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="saveHistoryBtn"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="newInvoiceBtn"></button>
+        </div>
+      </div>
+    </section>
+
+    <div class="inv-studio-grid">
+      <!-- Left Workbench Editor -->
+      <section class="fd-panel inv-editor-col no-print" aria-label="Invoice editor">
+        <div class="fd-panel-header">
+          <div class="fd-tabs" id="editorTabs" role="tablist" aria-label="Editor views">
+            <button type="button" class="fd-tab is-active" role="tab" aria-selected="true" data-tab="editor">Editor</button>
+            <button type="button" class="fd-tab" role="tab" aria-selected="false" data-tab="profiles">Profiles <span class="fd-badge" id="profilesCountBadge">0</span></button>
+            <button type="button" class="fd-tab" role="tab" aria-selected="false" data-tab="history">History <span class="fd-badge" id="historyCountBadge">0</span></button>
+            <button type="button" class="fd-tab" role="tab" aria-selected="false" data-tab="backup">Backup</button>
+          </div>
+          <span class="fd-small fd-muted tabular" id="saveStatus" aria-live="polite">Autosaved locally</span>
+        </div>
+
+        <!-- TAB 1: Main Editor -->
+        <div id="pane-editor" class="fd-panel-pad fd-panel-swap">
+          <div class="inv-section-head">
+            <h2 class="inv-section-label">Invoice Details</h2>
+            <div class="inv-swatch-row" aria-label="Accent color swatches">
+              <span class="fd-small fd-muted">Accent</span>
+              <div id="swatchGroup" class="inv-swatch-row"></div>
+              <label for="accentHex" class="fd-sr-only">Custom accent color</label>
+              <input type="color" id="accentHex" class="fd-color" value="#1d4ed8" style="width:28px;height:26px" aria-label="Custom accent color" />
+            </div>
+          </div>
+
+          <div class="inv-meta-grid">
+            <div>
+              <label class="fd-label" for="invNumber">Invoice #</label>
+              <input id="invNumber" class="fd-input fd-input-sm mono" type="text" placeholder="INV-2026-001" />
+            </div>
+            <div>
+              <label class="fd-label" for="poNumber">PO # <span class="fd-muted" style="font-weight:400">opt.</span></label>
+              <input id="poNumber" class="fd-input fd-input-sm mono" type="text" placeholder="PO-4482" />
+            </div>
+            <div>
+              <label class="fd-label" for="currency">Currency</label>
+              <select id="currency" class="fd-select fd-select-sm"></select>
+            </div>
+            <div>
+              <label class="fd-label" for="invDate">Issue Date</label>
+              <input id="invDate" class="fd-input fd-input-sm tabular" type="date" />
+            </div>
+            <div>
+              <label class="fd-label" for="dueDate">Due Date</label>
+              <input id="dueDate" class="fd-input fd-input-sm tabular" type="date" />
+            </div>
+            <div>
+              <label class="fd-label" for="paymentTerms">Terms</label>
+              <select id="paymentTerms" class="fd-select fd-select-sm"></select>
+            </div>
+          </div>
+
+          <hr class="inv-divider" />
+
+          <!-- Logo Upload -->
+          <div class="inv-section-head">
+            <h2 class="inv-section-label">Brand Logo</h2>
+            <span class="fd-small fd-muted">PNG, JPG, or WebP · Max 500 KB</span>
+          </div>
+          <div class="inv-logo-bar">
+            <img id="logoThumb" class="inv-logo-thumb" alt="Uploaded brand logo preview" hidden />
+            <div id="logoDropzone" class="fd-dropzone inv-logo-drop" role="button" tabindex="0" aria-label="Upload logo image">
+              <span id="logoDropIcon"></span>
+              <span class="fd-small"><strong>Drop logo image</strong> or click to browse</span>
+              <input type="file" id="logoFileInput" accept="image/png,image/jpeg,image/webp" hidden />
+            </div>
+            <button type="button" class="fd-btn fd-btn-sm fd-btn-danger" id="removeLogoBtn" hidden>Remove</button>
+          </div>
+
+          <hr class="inv-divider" />
+
+          <!-- Sender & Client -->
+          <div class="inv-parties-grid">
+            <div>
+              <div class="inv-profile-bar">
+                <label class="fd-label" for="fromName" style="margin:0;flex:1">From (Sender)</label>
+                <select id="loadSenderSelect" class="fd-select fd-select-sm" style="width:auto;max-width:140px" aria-label="Load saved sender profile">
+                  <option value="">Load profile…</option>
+                </select>
+              </div>
+              <textarea id="fromName" class="fd-textarea" rows="3" placeholder="Your Studio Name&#10;Address&#10;billing@example.com"></textarea>
+              <div class="inv-profile-save-row">
+                <label for="senderProfileName" class="fd-sr-only">Sender profile name</label>
+                <input id="senderProfileName" class="fd-input fd-input-sm" type="text" placeholder="Save sender as…" />
+                <button type="button" class="fd-btn fd-btn-sm" id="saveSenderBtn">Save</button>
+              </div>
+            </div>
+            <div>
+              <div class="inv-profile-bar">
+                <label class="fd-label" for="clientName" style="margin:0;flex:1">Bill To (Client)</label>
+                <select id="loadClientSelect" class="fd-select fd-select-sm" style="width:auto;max-width:140px" aria-label="Load saved client profile">
+                  <option value="">Load profile…</option>
+                </select>
+              </div>
+              <textarea id="clientName" class="fd-textarea" rows="3" placeholder="Client Company&#10;Attn: Accounts Payable&#10;ap@client.com"></textarea>
+              <div class="inv-profile-save-row">
+                <label for="clientProfileName" class="fd-sr-only">Client profile name</label>
+                <input id="clientProfileName" class="fd-input fd-input-sm" type="text" placeholder="Save client as…" />
+                <button type="button" class="fd-btn fd-btn-sm" id="saveClientBtn">Save</button>
+              </div>
+            </div>
+          </div>
+
+          <hr class="inv-divider" />
+
+          <!-- Line Items with Drag-to-Reorder + Keyboard Up/Down -->
+          <div class="inv-section-head">
+            <h2 class="inv-section-label">Line Items</h2>
+            <div class="fd-row">
+              <div class="fd-tabs" id="discountModeTabs" role="tablist" aria-label="Discount mode">
+                <button type="button" class="fd-tab is-active" role="tab" aria-selected="true" data-tab="global" style="padding:4px 9px;font-size:12px">Global Disc.</button>
+                <button type="button" class="fd-tab" role="tab" aria-selected="false" data-tab="line" style="padding:4px 9px;font-size:12px">Per-Line Disc.</button>
+              </div>
+              <button type="button" class="fd-btn fd-btn-sm fd-btn-accent" id="addItemBtn"></button>
+            </div>
+          </div>
+
+          <div class="inv-items-cols" id="itemsColsHeader">
+            <span></span>
+            <span>Description</span>
+            <span style="text-align:right">Qty</span>
+            <span style="text-align:right">Rate</span>
+            <span id="discColHeader" hidden>Discount</span>
+            <span style="text-align:right">Amount</span>
+            <span style="text-align:right">Order / Act</span>
+          </div>
+          <div class="inv-items-list" id="itemsList"></div>
+
+          <hr class="inv-divider" />
+
+          <!-- Global Discount & Compound Dual Tax -->
+          <div class="inv-form-grid" id="globalDiscountRow" style="margin-bottom:12px">
+            <div>
+              <label class="fd-label" for="globalDiscountType">Global Discount Type</label>
+              <select id="globalDiscountType" class="fd-select fd-select-sm">
+                <option value="pct">Percentage (%)</option>
+                <option value="flat">Flat Amount</option>
+              </select>
+            </div>
+            <div>
+              <label class="fd-label" for="globalDiscountValue">Global Discount Value</label>
+              <input id="globalDiscountValue" class="fd-input fd-input-sm tabular" type="number" min="0" step="0.01" />
+            </div>
+          </div>
+
+          <div class="inv-section-head">
+            <h2 class="inv-section-label">Tax &amp; Compound Rates</h2>
+            <select id="taxPresetSelect" class="fd-select fd-select-sm" style="width:auto;min-width:170px" aria-label="Tax preset"></select>
+          </div>
+
+          <div class="inv-tax-box">
+            <div class="inv-tax-row">
+              <label class="fd-check" aria-label="Enable Tax 1"><input type="checkbox" id="tax1Enabled" /></label>
+              <input id="tax1Name" class="fd-input fd-input-sm" type="text" placeholder="Tax 1 label (e.g. GST)" aria-label="Tax 1 name" />
+              <input id="tax1Rate" class="fd-input fd-input-sm tabular" type="number" min="0" max="100" step="0.001" aria-label="Tax 1 rate percent" />
+              <span class="fd-small fd-muted">%</span>
+            </div>
+            <div class="inv-tax-row">
+              <label class="fd-check" aria-label="Enable Tax 2"><input type="checkbox" id="tax2Enabled" /></label>
+              <input id="tax2Name" class="fd-input fd-input-sm" type="text" placeholder="Tax 2 label (e.g. SGST / QST)" aria-label="Tax 2 name" />
+              <input id="tax2Rate" class="fd-input fd-input-sm tabular" type="number" min="0" max="100" step="0.001" aria-label="Tax 2 rate percent" />
+              <label class="fd-check inv-compound-wrap" style="font-size:12px" title="Calculate Tax 2 on (Taxable Subtotal + Tax 1)">
+                <input type="checkbox" id="tax2Compound" /> Compound
+              </label>
+            </div>
+          </div>
+
+          <div class="fd-mt-16">
+            <label class="fd-label" for="notes">Payment Terms &amp; Notes</label>
+            <textarea id="notes" class="fd-textarea" rows="2" placeholder="Bank transfer details, payment instructions, thank-you note…"></textarea>
+          </div>
+        </div>
+
+        <!-- TAB 2: Saved Sender & Client Profiles -->
+        <div id="pane-profiles" class="fd-panel-pad fd-panel-swap" hidden>
+          <div class="inv-section-head">
+            <h2 class="inv-section-label">Saved Sender Profiles</h2>
+            <span class="fd-small fd-muted">Stored locally in your browser</span>
+          </div>
+          <div id="senderProfilesList" class="inv-saved-list" style="margin-bottom:18px"></div>
+
+          <div class="inv-section-head">
+            <h2 class="inv-section-label">Saved Client Profiles</h2>
+          </div>
+          <div id="clientProfilesList" class="inv-saved-list"></div>
+        </div>
+
+        <!-- TAB 3: Invoice History -->
+        <div id="pane-history" class="fd-panel-pad fd-panel-swap" hidden>
+          <div class="inv-section-head">
+            <h2 class="inv-section-label">Invoice History</h2>
+            <div class="fd-row">
+              <label for="historySearch" class="fd-sr-only">Filter saved invoices</label>
+              <input id="historySearch" class="fd-input fd-input-sm" type="search" placeholder="Search # or client…" style="width:170px" />
+              <button type="button" class="fd-btn fd-btn-sm fd-btn-primary" id="saveHistoryBtn2">Save Current</button>
+            </div>
+          </div>
+          <div id="historyList" class="inv-saved-list"></div>
+        </div>
+
+        <!-- TAB 4: JSON Backup / Import -->
+        <div id="pane-backup" class="fd-panel-pad fd-panel-swap" hidden>
+          <div class="inv-section-head">
+            <h2 class="inv-section-label">JSON Backup &amp; Restore</h2>
+          </div>
+          <p class="fd-small fd-muted" style="margin-top:0">Export your active invoice (including line items, tax setup, and logo) as portable JSON, or drag-and-drop a previous backup to restore it immediately.</p>
+          <div id="jsonDropzone" class="fd-dropzone" role="button" tabindex="0" aria-label="Import JSON invoice backup">
+            <span id="jsonDropIcon"></span>
+            <strong>Drop .json backup here</strong>
+            <span class="fd-small">or click to choose a file (max 2 MB)</span>
+            <input type="file" id="jsonFileInput" accept=".json,application/json" hidden />
+          </div>
+          <div class="fd-row fd-mt-16">
+            <button type="button" class="fd-btn fd-btn-primary" id="downloadJsonBtn"></button>
+            <button type="button" class="fd-btn" id="copyJsonBtn"></button>
+            <button type="button" class="fd-btn" id="loadSampleBtn">Load Rich Sample</button>
+          </div>
         </div>
       </section>
 
-      <aside class="card summary-box" aria-label="Invoice summary">
-        <h2 style="margin-top:0;">Summary</h2>
-        <div class="summary-line">
-          <span class="muted">Subtotal</span>
-          <strong id="outSubtotal">$0.00</strong>
-        </div>
-        <div class="summary-line">
-          <span class="muted">Discount (<span id="outDiscPct">0</span>%)</span>
-          <span id="outDiscount">-$0.00</span>
-        </div>
-        <div class="summary-line">
-          <span class="muted">Taxable Subtotal</span>
-          <span id="outTaxable">$0.00</span>
-        </div>
-        <div class="summary-line">
-          <span class="muted">Tax (<span id="outTaxPct">0</span>%)</span>
-          <span id="outTax">$0.00</span>
-        </div>
-        <div class="summary-line total">
-          <span>Total Due</span>
-          <span id="outTotal">$0.00</span>
-        </div>
+      <!-- Right Sticky WYSIWYG A4 Preview -->
+      <aside class="inv-preview-sticky" aria-label="Live A4 invoice preview">
+        <div class="fd-panel inv-preview-card">
+          <div class="fd-panel-header inv-preview-chrome">
+            <div class="fd-tabs" id="templateTabs" role="tablist" aria-label="Invoice template">
+              <button type="button" class="fd-tab is-active" role="tab" aria-selected="true" data-tab="swiss">Classic Swiss</button>
+              <button type="button" class="fd-tab" role="tab" aria-selected="false" data-tab="slate">Minimal Slate</button>
+            </div>
+            <span class="fd-badge tabular" id="previewTotalBadge">$0.00</span>
+          </div>
 
-        <div class="actions no-print">
-          <button type="button" class="btn btn-primary" id="printBtn">Print / Save PDF</button>
-          <button type="button" class="btn" id="csvBtn">Download CSV</button>
+          <div class="inv-stage">
+            <article class="a4-paper tpl-swiss" id="a4Paper" aria-label="Rendered invoice document">
+              <div class="a4-accent-bar"></div>
+              <div class="a4-body">
+                <header class="a4-header">
+                  <div class="a4-brand-side">
+                    <img id="pvLogo" class="a4-logo" alt="Sender logo" hidden />
+                    <div style="min-width:0">
+                      <div class="a4-brand-name" id="pvBrandName">Studio</div>
+                      <div class="a4-brand-sub" id="pvBrandSub"></div>
+                    </div>
+                  </div>
+                  <div class="a4-title-side">
+                    <div class="a4-doc-title">INVOICE</div>
+                    <div class="a4-meta-list" id="pvMetaList"></div>
+                  </div>
+                </header>
+
+                <section class="a4-parties" aria-label="Sender and recipient">
+                  <div>
+                    <div class="a4-party-label">From</div>
+                    <div class="a4-party-text" id="pvFrom"></div>
+                  </div>
+                  <div>
+                    <div class="a4-party-label">Bill To</div>
+                    <div class="a4-party-text" id="pvClient"></div>
+                  </div>
+                </section>
+
+                <table class="a4-table" aria-label="Invoice items breakdown">
+                  <thead>
+                    <tr>
+                      <th>Description</th>
+                      <th class="r" style="width:52px">Qty</th>
+                      <th class="r" style="width:82px">Rate</th>
+                      <th class="r" style="width:88px">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pvItemsBody"></tbody>
+                </table>
+
+                <div class="a4-totals-wrap">
+                  <div class="a4-totals" id="pvTotals"></div>
+                </div>
+
+                <section class="a4-notes" id="pvNotesSection">
+                  <div class="a4-notes-label">Notes &amp; Payment Terms</div>
+                  <div class="a4-notes-text" id="pvNotes"></div>
+                </section>
+              </div>
+              <footer class="a4-foot">
+                <span id="pvFooterLeft">Invoice Studio · ForgeDesk</span>
+                <span class="tabular" id="pvFooterRight">Page 1 of 1</span>
+              </footer>
+            </article>
+          </div>
+
+          <div class="inv-export-strip no-print">
+            <button type="button" class="fd-btn fd-btn-accent" id="downloadPdfBtn"></button>
+            <button type="button" class="fd-btn fd-btn-primary" id="printBtn"></button>
+            <button type="button" class="fd-btn fd-btn-sm" id="downloadCsvBtn"></button>
+            <button type="button" class="fd-btn fd-btn-sm" id="downloadJsonBtn2"></button>
+          </div>
         </div>
-        <p class="small muted mt-12 no-print" id="saveStatus">Draft autosaves locally in your browser.</p>
       </aside>
     </div>
 
-    <section class="card cta-strip no-print">
-      <h3>Coming Soon: Freelance Client Ops Starter Kit</h3>
-      <p>Need a reusable offline Excel/Google Sheets income &amp; tax tracker, retainer planner, and printable invoice templates in one bundle? We are preparing the downloadable starter kit on ForgeDesk—check back on <a href="/">the ForgeDesk hub</a>.</p>
+    <section class="fd-pro-banner fd-mt-24 no-print">
+      <div>
+        <h3>Freelance Client Ops Kit</h3>
+        <p>Need reusable offline spreadsheet trackers, retainer ledgers, SOW templates, and batch multi-currency invoice packs? Explore ForgeDesk's transparent one-time offline Pro Kits.</p>
+      </div>
+      <a class="fd-btn fd-btn-primary" href="/pricing/">View Pricing &amp; Pro Kits</a>
     </section>
 
-    <section class="faq no-print">
-      <h2>Frequently Asked Questions</h2>
-      <details>
-        <summary>Is my client or billing data sent to any server?</summary>
-        <p>No. Everything stays inside your browser memory and optional localStorage draft. Nothing is uploaded.</p>
-      </details>
-      <details>
-        <summary>How is tax applied when I include a discount?</summary>
-        <p>The percentage discount is subtracted from the subtotal first. Tax (GST, VAT, or sales tax) is then calculated on the discounted taxable amount.</p>
-      </details>
-      <details>
-        <summary>How do I save the invoice as a PDF?</summary>
-        <p>Click <strong>Print / Save PDF</strong> and choose “Save as PDF” in your browser print dialog. Navigation buttons and editing controls are automatically hidden.</p>
-      </details>
+    <section class="fd-mt-24 no-print" aria-label="Frequently asked questions">
+      <h2 style="font-size:18px;letter-spacing:-0.02em;margin:0 0 12px">Frequently Asked Questions</h2>
+      <div class="fd-faq">
+        <details>
+          <summary>
+            <span>How does Invoice Studio eliminate floating-point penny bugs?</span>
+            <svg class="fd-icon fd-icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div>All amounts are parsed into exact integer minor units (cents/paise) and computed via <code>BigInt</code> arithmetic with half-up rounding, so totals like <code>0.10 + 0.20</code> always equal <code>0.30</code> cleanly.</div>
+        </details>
+        <details>
+          <summary>
+            <span>Can I apply per-line discounts or compound dual taxes?</span>
+            <svg class="fd-icon fd-icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div>Yes. Toggle between Global and Per-Line discounts (% or flat), and use Tax 1 + Tax 2 with optional <strong>Compound</strong> mode for jurisdictions like Quebec GST/QST or parallel CGST + SGST.</div>
+        </details>
+        <details>
+          <summary>
+            <span>Is the PDF button a real vector PDF file?</span>
+            <svg class="fd-icon fd-icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div>Yes. <strong>Download PDF</strong> builds a genuine downloadable binary <code>%PDF-1.4</code> document client-side with zero external APIs or uploads. You can also use <strong>Print</strong> for the full-fidelity CSS A4 layout including your uploaded raster logo.</div>
+        </details>
+        <details>
+          <summary>
+            <span>Are my logos, profiles, and invoice history private?</span>
+            <svg class="fd-icon fd-icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div>100% private. Everything lives in your browser memory and <code>localStorage</code>. Logo uploads strictly accept PNG, JPG, and WebP images up to 500 KB (SVG blocked for safety).</div>
+        </details>
+      </div>
     </section>
+
+    <section class="fd-mt-24 no-print" id="fd-related-slot"></section>
   </main>
 
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <span>&copy; 2026 ForgeDesk. Fast, private browser utilities.</span>
-      <div class="footer-links">
-        <a href="/about/">About</a>
-        <a href="/privacy/">Privacy</a>
-        <a href="/terms/">Terms</a>
-        <a href="/contact/">Contact</a>
-      </div>
-    </div>
-  </footer>
+  <div id="fd-footer-slot"></div>
 
   <script type="module">
-    import { calculateInvoice, formatMoney, invoiceToCsv } from "./calc.js";
-    import { downloadTextFile } from "/assets/app.js";
+    import { initShell, createUndoStack, initSlidingTabs, bindDropzone, escapeHtml } from "/assets/shell.js";
+    import { icon } from "/assets/icons.js";
+    import { buildDocumentPdfBytes } from "/assets/pdf-writer.js";
+    import {
+      CURRENCIES,
+      TAX_PRESETS,
+      PAYMENT_TERMS,
+      ACCENT_SWATCHES,
+      MAX_LOGO_BYTES,
+      createDefaultInvoiceState,
+      makeItemId,
+      isValidLogoDataUrl,
+      reorderItems,
+      normalizeInvoiceState,
+      calculateInvoice,
+      formatMinor,
+      minorToDecimalString,
+      invoiceToCsv,
+      buildInvoicePdfPayload,
+    } from "./calc.js";
 
-    const STORAGE_KEY = "forgedesk_invoice_draft_v1";
-    const today = new Date().toISOString().slice(0, 10);
-    const dueDefault = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+    const shell = initShell({ toolSlug: "invoice-calculator" });
 
-    const defaults = () => ({
-      invoiceNumber: "INV-2026-001",
-      date: today,
-      dueDate: dueDefault,
-      currency: "USD",
-      fromName: "",
-      clientName: "",
-      discountPercent: 0,
-      taxPercent: 0,
-      notes: "Payment due within 14 days. Thank you for your business.",
-      items: [
-        { description: "Design & Implementation", qty: 10, rate: 50 },
-        { description: "QA & Handoff Documentation", qty: 2, rate: 50 },
-      ],
-    });
+    const DRAFT_KEY = "forgedesk_invoice_studio_v2";
+    const PROFILES_KEY = "forgedesk_invoice_profiles_v2";
+    const HISTORY_KEY = "forgedesk_invoice_history_v2";
 
-    function loadState() {
+    function readJson(key, fallback) {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return defaults();
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed.items) || parsed.items.length === 0) parsed.items = defaults().items;
-        return { ...defaults(), ...parsed };
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
       } catch {
-        return defaults();
+        return fallback;
+      }
+    }
+    function writeJson(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+        return true;
+      } catch {
+        shell.showToast("Browser storage is full or unavailable — export a JSON backup.", "warn");
+        return false;
       }
     }
 
-    let state = loadState();
+    let state = normalizeInvoiceState(readJson(DRAFT_KEY, null) || createDefaultInvoiceState());
+    let profiles = readJson(PROFILES_KEY, { senders: [], clients: [] });
+    if (!Array.isArray(profiles?.senders) || !Array.isArray(profiles?.clients)) {
+      profiles = { senders: [], clients: [] };
+    }
+    let history = readJson(HISTORY_KEY, []);
+    if (!Array.isArray(history)) history = [];
+
+    const undoStack = createUndoStack(state, 60);
+    let undoTimer = null;
+    let dragFromIdx = null;
+
+    // Populate icons
+    document.getElementById("heroIcon").innerHTML = icon("invoice", "fd-icon-lg");
+    document.getElementById("undoBtn").innerHTML = `${icon("undo", "fd-icon-sm")} Undo`;
+    document.getElementById("redoBtn").innerHTML = `${icon("redo", "fd-icon-sm")} Redo`;
+    document.getElementById("saveHistoryBtn").innerHTML = `${icon("layers", "fd-icon-sm")} Save`;
+    document.getElementById("newInvoiceBtn").innerHTML = `${icon("refresh", "fd-icon-sm")} New`;
+    document.getElementById("addItemBtn").innerHTML = `${icon("plus", "fd-icon-sm")} Add Item`;
+    document.getElementById("logoDropIcon").innerHTML = icon("upload", "fd-icon-sm");
+    document.getElementById("jsonDropIcon").innerHTML = icon("upload", "fd-icon-lg");
+    document.getElementById("downloadJsonBtn").innerHTML = `${icon("download", "fd-icon-sm")} Download JSON Backup`;
+    document.getElementById("copyJsonBtn").innerHTML = `${icon("copy", "fd-icon-sm")} Copy JSON`;
+    document.getElementById("downloadPdfBtn").innerHTML = `${icon("download", "fd-icon-sm")} Download PDF`;
+    document.getElementById("printBtn").innerHTML = `${icon("printer", "fd-icon-sm")} Print A4`;
+    document.getElementById("downloadCsvBtn").innerHTML = `${icon("table", "fd-icon-sm")} Export CSV`;
+    document.getElementById("downloadJsonBtn2").innerHTML = `${icon("braces", "fd-icon-sm")} Export JSON`;
+
+    // Populate selects
     const els = {
       invNumber: document.getElementById("invNumber"),
+      poNumber: document.getElementById("poNumber"),
+      currency: document.getElementById("currency"),
       invDate: document.getElementById("invDate"),
       dueDate: document.getElementById("dueDate"),
-      currency: document.getElementById("currency"),
+      paymentTerms: document.getElementById("paymentTerms"),
+      accentHex: document.getElementById("accentHex"),
+      swatchGroup: document.getElementById("swatchGroup"),
+      logoThumb: document.getElementById("logoThumb"),
+      removeLogoBtn: document.getElementById("removeLogoBtn"),
       fromName: document.getElementById("fromName"),
       clientName: document.getElementById("clientName"),
-      discountPct: document.getElementById("discountPct"),
-      taxPct: document.getElementById("taxPct"),
+      loadSenderSelect: document.getElementById("loadSenderSelect"),
+      loadClientSelect: document.getElementById("loadClientSelect"),
+      senderProfileName: document.getElementById("senderProfileName"),
+      clientProfileName: document.getElementById("clientProfileName"),
+      itemsColsHeader: document.getElementById("itemsColsHeader"),
+      discColHeader: document.getElementById("discColHeader"),
+      itemsList: document.getElementById("itemsList"),
+      globalDiscountRow: document.getElementById("globalDiscountRow"),
+      globalDiscountType: document.getElementById("globalDiscountType"),
+      globalDiscountValue: document.getElementById("globalDiscountValue"),
+      taxPresetSelect: document.getElementById("taxPresetSelect"),
+      tax1Enabled: document.getElementById("tax1Enabled"),
+      tax1Name: document.getElementById("tax1Name"),
+      tax1Rate: document.getElementById("tax1Rate"),
+      tax2Enabled: document.getElementById("tax2Enabled"),
+      tax2Name: document.getElementById("tax2Name"),
+      tax2Rate: document.getElementById("tax2Rate"),
+      tax2Compound: document.getElementById("tax2Compound"),
       notes: document.getElementById("notes"),
-      itemsBody: document.getElementById("itemsBody"),
-      outSubtotal: document.getElementById("outSubtotal"),
-      outDiscPct: document.getElementById("outDiscPct"),
-      outDiscount: document.getElementById("outDiscount"),
-      outTaxable: document.getElementById("outTaxable"),
-      outTaxPct: document.getElementById("outTaxPct"),
-      outTax: document.getElementById("outTax"),
-      outTotal: document.getElementById("outTotal"),
       saveStatus: document.getElementById("saveStatus"),
+      undoBtn: document.getElementById("undoBtn"),
+      redoBtn: document.getElementById("redoBtn"),
+      profilesCountBadge: document.getElementById("profilesCountBadge"),
+      historyCountBadge: document.getElementById("historyCountBadge"),
+      historySearch: document.getElementById("historySearch"),
+      // Preview
+      a4Paper: document.getElementById("a4Paper"),
+      previewTotalBadge: document.getElementById("previewTotalBadge"),
+      pvLogo: document.getElementById("pvLogo"),
+      pvBrandName: document.getElementById("pvBrandName"),
+      pvBrandSub: document.getElementById("pvBrandSub"),
+      pvMetaList: document.getElementById("pvMetaList"),
+      pvFrom: document.getElementById("pvFrom"),
+      pvClient: document.getElementById("pvClient"),
+      pvItemsBody: document.getElementById("pvItemsBody"),
+      pvTotals: document.getElementById("pvTotals"),
+      pvNotesSection: document.getElementById("pvNotesSection"),
+      pvNotes: document.getElementById("pvNotes"),
+      pvFooterLeft: document.getElementById("pvFooterLeft"),
     };
 
-    function persist() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        els.saveStatus.textContent = "Draft saved locally (" + new Date().toLocaleTimeString() + ").";
-      } catch {
-        els.saveStatus.textContent = "Local draft storage unavailable in this browser context.";
-      }
+    Object.entries(CURRENCIES).forEach(([code, cfg]) => {
+      const opt = document.createElement("option");
+      opt.value = code;
+      opt.textContent = cfg.label;
+      els.currency.appendChild(opt);
+    });
+    PAYMENT_TERMS.forEach((term) => {
+      const opt = document.createElement("option");
+      opt.value = term;
+      opt.textContent = term;
+      els.paymentTerms.appendChild(opt);
+    });
+    const customTaxOpt = document.createElement("option");
+    customTaxOpt.value = "custom";
+    customTaxOpt.textContent = "Custom Tax Setup";
+    els.taxPresetSelect.appendChild(customTaxOpt);
+    TAX_PRESETS.forEach((p) => {
+      const opt = document.createElement("option");
+      opt.value = p.id;
+      opt.textContent = p.label;
+      els.taxPresetSelect.appendChild(opt);
+    });
+
+    ACCENT_SWATCHES.forEach((hex) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "inv-swatch";
+      btn.style.background = hex;
+      btn.dataset.swatch = hex;
+      btn.setAttribute("aria-label", `Use accent color ${hex}`);
+      btn.addEventListener("click", () => {
+        state.accentHex = hex;
+        els.accentHex.value = hex;
+        commitState(true);
+      });
+      els.swatchGroup.appendChild(btn);
+    });
+
+    // Sliding Tabs
+    const editorTabs = initSlidingTabs(document.getElementById("editorTabs"), (tabId) => {
+      ["editor", "profiles", "history", "backup"].forEach((id) => {
+        document.getElementById(`pane-${id}`).hidden = id !== tabId;
+      });
+      if (tabId === "profiles") renderProfilesTab();
+      if (tabId === "history") renderHistoryTab();
+    });
+
+    const discountTabs = initSlidingTabs(document.getElementById("discountModeTabs"), (tabId) => {
+      state.discountMode = tabId === "line" ? "line" : "global";
+      renderItemsEditor();
+      commitState(true);
+    });
+
+    const templateTabs = initSlidingTabs(document.getElementById("templateTabs"), (tabId) => {
+      state.template = tabId === "slate" ? "slate" : "swiss";
+      commitState(true);
+    });
+
+    function syncUndoButtons() {
+      els.undoBtn.disabled = !undoStack.canUndo();
+      els.redoBtn.disabled = !undoStack.canRedo();
     }
 
-    function syncInputs() {
+    function commitState(immediateSnapshot = false) {
+      if (immediateSnapshot) {
+        clearTimeout(undoTimer);
+        undoStack.push(state);
+        syncUndoButtons();
+      } else {
+        clearTimeout(undoTimer);
+        undoTimer = setTimeout(() => {
+          undoStack.push(state);
+          syncUndoButtons();
+        }, 320);
+      }
+      if (writeJson(DRAFT_KEY, state)) {
+        els.saveStatus.textContent = `Saved ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+      }
+      renderPreviewAndTotals();
+    }
+
+    function syncInputsFromState() {
       els.invNumber.value = state.invoiceNumber;
+      els.poNumber.value = state.poNumber;
+      els.currency.value = state.currency;
       els.invDate.value = state.date;
       els.dueDate.value = state.dueDate;
-      els.currency.value = state.currency;
+      if (![...els.paymentTerms.options].some((o) => o.value === state.paymentTerms)) {
+        const opt = document.createElement("option");
+        opt.value = state.paymentTerms;
+        opt.textContent = state.paymentTerms;
+        els.paymentTerms.appendChild(opt);
+      }
+      els.paymentTerms.value = state.paymentTerms;
+      els.accentHex.value = state.accentHex;
       els.fromName.value = state.fromName;
       els.clientName.value = state.clientName;
-      els.discountPct.value = state.discountPercent;
-      els.taxPct.value = state.taxPercent;
+      els.globalDiscountType.value = state.globalDiscountType;
+      els.globalDiscountValue.value = state.globalDiscountValue;
+      els.taxPresetSelect.value = TAX_PRESETS.some((p) => p.id === state.taxPreset) ? state.taxPreset : "custom";
+      els.tax1Enabled.checked = state.tax1.enabled;
+      els.tax1Name.value = state.tax1.name;
+      els.tax1Rate.value = state.tax1.ratePct;
+      els.tax2Enabled.checked = state.tax2.enabled;
+      els.tax2Name.value = state.tax2.name;
+      els.tax2Rate.value = state.tax2.ratePct;
+      els.tax2Compound.checked = state.tax2.compound;
       els.notes.value = state.notes;
+
+      if (state.logoDataUrl) {
+        els.logoThumb.src = state.logoDataUrl;
+        els.logoThumb.hidden = false;
+        els.removeLogoBtn.hidden = false;
+      } else {
+        els.logoThumb.removeAttribute("src");
+        els.logoThumb.hidden = true;
+        els.removeLogoBtn.hidden = true;
+      }
+
+      document.querySelectorAll("[data-swatch]").forEach((b) => {
+        b.classList.toggle("is-active", b.dataset.swatch.toLowerCase() === state.accentHex.toLowerCase());
+      });
+      // Reflect tab state visually without triggering onChange recursion
+      const setTabVisual = (containerId, activeId) => {
+        const box = document.getElementById(containerId);
+        if (!box) return;
+        box.querySelectorAll(".fd-tab").forEach((t) => {
+          const on = t.dataset.tab === activeId;
+          t.classList.toggle("is-active", on);
+          t.setAttribute("aria-selected", on ? "true" : "false");
+        });
+      };
+      setTabVisual("discountModeTabs", state.discountMode);
+      setTabVisual("templateTabs", state.template);
+      requestAnimationFrame(() => {
+        discountTabs?.refresh?.();
+        templateTabs?.refresh?.();
+      });
+      renderItemsEditor();
     }
 
-    function renderItems() {
-      els.itemsBody.innerHTML = "";
+    function renderItemsEditor() {
+      const isLine = state.discountMode === "line";
+      els.itemsColsHeader.classList.toggle("has-line-disc", isLine);
+      els.discColHeader.hidden = !isLine;
+      els.globalDiscountRow.hidden = isLine;
+
+      const calc = calculateInvoice(state);
+      els.itemsList.innerHTML = "";
+
       state.items.forEach((item, idx) => {
-        const tr = document.createElement("tr");
+        const row = document.createElement("div");
+        row.className = `inv-item-row ${isLine ? "has-line-disc" : ""}`;
+        row.draggable = true;
+        row.dataset.idx = String(idx);
 
-        const tdDesc = document.createElement("td");
-        const inDesc = document.createElement("input");
-        inDesc.type = "text";
-        inDesc.value = item.description;
-        inDesc.placeholder = "Service or deliverable";
-        inDesc.setAttribute("aria-label", `Item ${idx + 1} description`);
-        inDesc.addEventListener("input", () => {
-          state.items[idx].description = inDesc.value;
-          updateTotals();
-        });
-        tdDesc.appendChild(inDesc);
+        const handle = document.createElement("span");
+        handle.className = "inv-drag-handle";
+        handle.title = "Drag to reorder";
+        handle.setAttribute("aria-hidden", "true");
+        handle.innerHTML = icon("grip", "fd-icon-sm");
 
-        const tdQty = document.createElement("td");
-        const inQty = document.createElement("input");
-        inQty.type = "number";
-        inQty.min = "0";
-        inQty.step = "0.5";
-        inQty.value = item.qty;
-        inQty.setAttribute("aria-label", `Item ${idx + 1} quantity`);
-        inQty.addEventListener("input", () => {
-          state.items[idx].qty = inQty.value;
-          updateTotals();
-        });
-        tdQty.appendChild(inQty);
-
-        const tdRate = document.createElement("td");
-        const inRate = document.createElement("input");
-        inRate.type = "number";
-        inRate.min = "0";
-        inRate.step = "0.01";
-        inRate.value = item.rate;
-        inRate.setAttribute("aria-label", `Item ${idx + 1} rate`);
-        inRate.addEventListener("input", () => {
-          state.items[idx].rate = inRate.value;
-          updateTotals();
-        });
-        tdRate.appendChild(inRate);
-
-        const tdAmt = document.createElement("td");
-        tdAmt.className = "num";
-        tdAmt.dataset.amtIdx = String(idx);
-
-        const tdRm = document.createElement("td");
-        tdRm.className = "no-print";
-        const btnRm = document.createElement("button");
-        btnRm.type = "button";
-        btnRm.className = "btn btn-sm";
-        btnRm.textContent = "×";
-        btnRm.setAttribute("aria-label", `Remove item ${idx + 1}`);
-        btnRm.addEventListener("click", () => {
-          if (state.items.length > 1) {
-            state.items.splice(idx, 1);
-            renderItems();
-            updateTotals();
+        // Drag & drop reorder handlers
+        row.addEventListener("dragstart", (e) => {
+          dragFromIdx = idx;
+          row.classList.add("is-dragging");
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("text/plain", String(idx));
           }
         });
-        tdRm.appendChild(btnRm);
+        row.addEventListener("dragend", () => {
+          dragFromIdx = null;
+          row.classList.remove("is-dragging");
+          els.itemsList.querySelectorAll(".drop-before,.drop-after").forEach((el) => {
+            el.classList.remove("drop-before", "drop-after");
+          });
+        });
+        row.addEventListener("dragover", (e) => {
+          if (dragFromIdx === null || dragFromIdx === idx) return;
+          e.preventDefault();
+          const rect = row.getBoundingClientRect();
+          const after = e.clientY > rect.top + rect.height / 2;
+          row.classList.toggle("drop-before", !after);
+          row.classList.toggle("drop-after", after);
+        });
+        row.addEventListener("dragleave", () => {
+          row.classList.remove("drop-before", "drop-after");
+        });
+        row.addEventListener("drop", (e) => {
+          e.preventDefault();
+          const from = dragFromIdx;
+          if (from === null || from === idx) return;
+          const rect = row.getBoundingClientRect();
+          const after = e.clientY > rect.top + rect.height / 2;
+          let target = after ? idx + 1 : idx;
+          if (from < target) target -= 1;
+          state.items = reorderItems(state.items, from, target);
+          dragFromIdx = null;
+          renderItemsEditor();
+          commitState(true);
+        });
 
-        tr.append(tdDesc, tdQty, tdRate, tdAmt, tdRm);
-        els.itemsBody.appendChild(tr);
+        const desc = document.createElement("input");
+        desc.type = "text";
+        desc.className = "fd-input fd-input-sm";
+        desc.value = item.description;
+        desc.placeholder = "Deliverable or service";
+        desc.setAttribute("aria-label", `Line item ${idx + 1} description`);
+        desc.addEventListener("input", () => {
+          state.items[idx].description = desc.value;
+          commitState(false);
+        });
+
+        const qty = document.createElement("input");
+        qty.type = "number";
+        qty.min = "0";
+        qty.step = "0.25";
+        qty.className = "fd-input fd-input-sm tabular inv-f-qty";
+        qty.style.textAlign = "right";
+        qty.value = item.qty;
+        qty.setAttribute("aria-label", `Line item ${idx + 1} quantity`);
+        qty.addEventListener("input", () => {
+          state.items[idx].qty = qty.value;
+          const next = calculateInvoice(state);
+          amt.textContent = formatMinor(next.items[idx]?.amountMinor || 0, state.currency);
+          commitState(false);
+        });
+
+        const rate = document.createElement("input");
+        rate.type = "number";
+        rate.min = "0";
+        rate.step = "0.01";
+        rate.className = "fd-input fd-input-sm tabular inv-f-rate";
+        rate.style.textAlign = "right";
+        rate.value = item.rate;
+        rate.setAttribute("aria-label", `Line item ${idx + 1} rate`);
+        rate.addEventListener("input", () => {
+          state.items[idx].rate = rate.value;
+          const next = calculateInvoice(state);
+          amt.textContent = formatMinor(next.items[idx]?.amountMinor || 0, state.currency);
+          commitState(false);
+        });
+
+        let discWrap = null;
+        if (isLine) {
+          discWrap = document.createElement("div");
+          discWrap.className = "inv-item-disc-wrap inv-f-disc";
+          const dVal = document.createElement("input");
+          dVal.type = "number";
+          dVal.min = "0";
+          dVal.step = "0.01";
+          dVal.className = "fd-input fd-input-sm tabular";
+          dVal.style.textAlign = "right";
+          dVal.value = item.discountValue ?? 0;
+          dVal.setAttribute("aria-label", `Line item ${idx + 1} discount value`);
+          const dType = document.createElement("select");
+          dType.className = "fd-select fd-select-sm";
+          dType.setAttribute("aria-label", `Line item ${idx + 1} discount type`);
+          dType.innerHTML = `<option value="pct">%</option><option value="flat">${escapeHtml(CURRENCIES[state.currency].symbol)}</option>`;
+          dType.value = item.discountType || "pct";
+          dVal.addEventListener("input", () => {
+            state.items[idx].discountValue = dVal.value;
+            const next = calculateInvoice(state);
+            amt.textContent = formatMinor(next.items[idx]?.amountMinor || 0, state.currency);
+            commitState(false);
+          });
+          dType.addEventListener("change", () => {
+            state.items[idx].discountType = dType.value;
+            const next = calculateInvoice(state);
+            amt.textContent = formatMinor(next.items[idx]?.amountMinor || 0, state.currency);
+            commitState(true);
+          });
+          discWrap.append(dVal, dType);
+        }
+
+        const amt = document.createElement("div");
+        amt.className = "inv-item-amt";
+        amt.textContent = formatMinor(calc.items[idx]?.amountMinor || 0, state.currency);
+
+        const acts = document.createElement("div");
+        acts.className = "inv-item-actions";
+
+        const upBtn = document.createElement("button");
+        upBtn.type = "button";
+        upBtn.className = "inv-mini-btn";
+        upBtn.disabled = idx === 0;
+        upBtn.title = "Move up";
+        upBtn.setAttribute("aria-label", `Move line item ${idx + 1} up`);
+        upBtn.innerHTML = icon("arrowUp", "fd-icon-sm");
+        upBtn.addEventListener("click", () => {
+          state.items = reorderItems(state.items, idx, idx - 1);
+          renderItemsEditor();
+          commitState(true);
+        });
+
+        const downBtn = document.createElement("button");
+        downBtn.type = "button";
+        downBtn.className = "inv-mini-btn";
+        downBtn.disabled = idx === state.items.length - 1;
+        downBtn.title = "Move down";
+        downBtn.setAttribute("aria-label", `Move line item ${idx + 1} down`);
+        downBtn.innerHTML = icon("arrowDown", "fd-icon-sm");
+        downBtn.addEventListener("click", () => {
+          state.items = reorderItems(state.items, idx, idx + 1);
+          renderItemsEditor();
+          commitState(true);
+        });
+
+        const dupBtn = document.createElement("button");
+        dupBtn.type = "button";
+        dupBtn.className = "inv-mini-btn";
+        dupBtn.title = "Duplicate line item";
+        dupBtn.setAttribute("aria-label", `Duplicate line item ${idx + 1}`);
+        dupBtn.innerHTML = icon("copy", "fd-icon-sm");
+        dupBtn.addEventListener("click", () => {
+          const copy = { ...state.items[idx], id: makeItemId(String(idx)) };
+          state.items.splice(idx + 1, 0, copy);
+          renderItemsEditor();
+          commitState(true);
+          shell.showToast("Duplicated line item", "info");
+        });
+
+        const rmBtn = document.createElement("button");
+        rmBtn.type = "button";
+        rmBtn.className = "inv-mini-btn danger";
+        rmBtn.disabled = state.items.length <= 1;
+        rmBtn.title = "Remove line item";
+        rmBtn.setAttribute("aria-label", `Remove line item ${idx + 1}`);
+        rmBtn.innerHTML = icon("trash", "fd-icon-sm");
+        rmBtn.addEventListener("click", () => {
+          if (state.items.length <= 1) return;
+          const [removed] = state.items.splice(idx, 1);
+          renderItemsEditor();
+          commitState(true);
+          shell.showToast("Removed line item", "info", {
+            actionLabel: "Undo",
+            onAction: () => {
+              state.items.splice(idx, 0, removed);
+              renderItemsEditor();
+              commitState(true);
+            },
+          });
+        });
+
+        acts.append(upBtn, downBtn, dupBtn, rmBtn);
+        row.append(handle, desc, qty, rate);
+        if (discWrap) row.append(discWrap);
+        row.append(amt, acts);
+        els.itemsList.appendChild(row);
       });
     }
 
-    function updateTotals() {
-      const calc = calculateInvoice(state.items, state.discountPercent, state.taxPercent);
+    function renderPreviewAndTotals() {
+      const calc = calculateInvoice(state);
       const cur = state.currency;
-      calc.items.forEach((it, idx) => {
-        const cell = els.itemsBody.querySelector(`[data-amt-idx="${idx}"]`);
-        if (cell) cell.textContent = formatMoney(it.amount, cur);
+      const fmt = (minor) => formatMinor(minor, cur);
+
+      els.a4Paper.className = `a4-paper tpl-${state.template === "slate" ? "slate" : "swiss"}`;
+      els.a4Paper.style.setProperty("--inv-accent", state.accentHex);
+
+      document.querySelectorAll("[data-swatch]").forEach((b) => {
+        b.classList.toggle("is-active", b.dataset.swatch.toLowerCase() === state.accentHex.toLowerCase());
       });
-      els.outSubtotal.textContent = formatMoney(calc.subtotal, cur);
-      els.outDiscPct.textContent = String(calc.discountPercent);
-      els.outDiscount.textContent = "-" + formatMoney(calc.discountAmount, cur);
-      els.outTaxable.textContent = formatMoney(calc.taxableSubtotal, cur);
-      els.outTaxPct.textContent = String(calc.taxPercent);
-      els.outTax.textContent = formatMoney(calc.taxAmount, cur);
-      els.outTotal.textContent = formatMoney(calc.total, cur);
-      persist();
+
+      const fromLines = String(state.fromName || "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+      els.pvBrandName.textContent = fromLines[0] || "Your Business";
+      els.pvBrandSub.textContent = fromLines.slice(1, 3).join("\n");
+      els.pvFrom.textContent = fromLines.join("\n") || "Add sender details";
+      els.pvClient.textContent = String(state.clientName || "").trim() || "Add client details";
+      els.pvFooterLeft.textContent = `${fromLines[0] || "ForgeDesk"} · ${state.invoiceNumber || "Invoice"}`;
+
+      if (state.logoDataUrl) {
+        els.pvLogo.src = state.logoDataUrl;
+        els.pvLogo.hidden = false;
+      } else {
+        els.pvLogo.removeAttribute("src");
+        els.pvLogo.hidden = true;
+      }
+
+      const metaRows = [["Invoice #", state.invoiceNumber || "—"]];
+      if (state.poNumber.trim()) metaRows.push(["PO #", state.poNumber.trim()]);
+      metaRows.push(["Issued", state.date || "—"]);
+      metaRows.push(["Due", state.dueDate || "—"]);
+      if (state.paymentTerms) metaRows.push(["Terms", state.paymentTerms]);
+      els.pvMetaList.innerHTML = metaRows
+        .map(([k, v]) => `<div class="a4-meta-row"><span class="a4-meta-key">${escapeHtml(k)}</span><span class="a4-meta-val">${escapeHtml(v)}</span></div>`)
+        .join("");
+
+      els.pvItemsBody.innerHTML = calc.items
+        .map((it) => {
+          const discNote =
+            calc.discountMode === "line" && it.discountMinor > 0
+              ? `<div class="a4-disc-note">Discount: −${escapeHtml(fmt(it.discountMinor))}</div>`
+              : "";
+          return `<tr>
+            <td>${escapeHtml(it.description || "Untitled item")}${discNote}</td>
+            <td class="r mono-td">${escapeHtml(String(it.qty))}</td>
+            <td class="r mono-td">${escapeHtml(fmt(it.rateMinor))}</td>
+            <td class="r mono-td" style="font-weight:600">${escapeHtml(fmt(it.amountMinor))}</td>
+          </tr>`;
+        })
+        .join("");
+
+      const totRows = [`<div class="a4-tot-row"><span>Subtotal</span><span class="v">${escapeHtml(fmt(calc.subtotalMinor))}</span></div>`];
+      if (calc.discountAmountMinor > 0) {
+        const dLabel =
+          calc.discountMode === "line"
+            ? "Line Discounts"
+            : calc.globalDiscountType === "flat"
+              ? "Discount (Flat)"
+              : `Discount (${calc.discountPercent}%)`;
+        totRows.push(`<div class="a4-tot-row"><span>${escapeHtml(dLabel)}</span><span class="v" style="color:#047857">−${escapeHtml(fmt(calc.discountAmountMinor))}</span></div>`);
+        totRows.push(`<div class="a4-tot-row"><span>Taxable Subtotal</span><span class="v">${escapeHtml(fmt(calc.taxableSubtotalMinor))}</span></div>`);
+      }
+      if (calc.tax1.enabled && calc.tax1.ratePct > 0) {
+        totRows.push(`<div class="a4-tot-row"><span>${escapeHtml(calc.tax1.name)} (${calc.tax1.ratePct}%)</span><span class="v">${escapeHtml(fmt(calc.tax1Minor))}</span></div>`);
+      }
+      if (calc.tax2.enabled && calc.tax2.ratePct > 0) {
+        const compTag = calc.tax2.compound ? " · comp." : "";
+        totRows.push(`<div class="a4-tot-row"><span>${escapeHtml(calc.tax2.name)} (${calc.tax2.ratePct}%${compTag})</span><span class="v">${escapeHtml(fmt(calc.tax2Minor))}</span></div>`);
+      }
+      totRows.push(`<div class="a4-tot-grand"><span>Total Due</span><span class="v">${escapeHtml(fmt(calc.totalMinor))}</span></div>`);
+      els.pvTotals.innerHTML = totRows.join("");
+
+      els.previewTotalBadge.textContent = fmt(calc.totalMinor);
+      els.pvNotesSection.hidden = !String(state.notes || "").trim();
+      els.pvNotes.textContent = state.notes || "";
+      updateBadges();
       return calc;
     }
 
-    [
-      ["invNumber", "invoiceNumber"],
-      ["invDate", "date"],
-      ["dueDate", "dueDate"],
-      ["currency", "currency"],
-      ["fromName", "fromName"],
-      ["clientName", "clientName"],
-      ["discountPct", "discountPercent"],
-      ["taxPct", "taxPercent"],
-      ["notes", "notes"],
-    ].forEach(([elKey, stateKey]) => {
-      els[elKey].addEventListener("input", () => {
-        state[stateKey] = els[elKey].value;
-        updateTotals();
+    function updateBadges() {
+      els.profilesCountBadge.textContent = String(profiles.senders.length + profiles.clients.length);
+      els.historyCountBadge.textContent = String(history.length);
+
+      const populateSelect = (sel, list) => {
+        sel.innerHTML = `<option value="">Load profile…</option>`;
+        list.forEach((p) => {
+          const opt = document.createElement("option");
+          opt.value = p.id;
+          opt.textContent = p.name;
+          sel.appendChild(opt);
+        });
+      };
+      populateSelect(els.loadSenderSelect, profiles.senders);
+      populateSelect(els.loadClientSelect, profiles.clients);
+    }
+
+    function renderProfilesTab() {
+      const drawGroup = (containerId, key, list) => {
+        const box = document.getElementById(containerId);
+        if (!list.length) {
+          box.innerHTML = `<div class="inv-empty-state">No saved ${key === "senders" ? "sender" : "client"} profiles yet. Save one right above the text box in the Editor tab.</div>`;
+          return;
+        }
+        box.innerHTML = "";
+        list.forEach((p) => {
+          const card = document.createElement("div");
+          card.className = "inv-saved-card";
+          card.innerHTML = `
+            <div class="inv-saved-card-meta">
+              <div class="inv-saved-card-title">${escapeHtml(p.name)}</div>
+              <div class="inv-saved-card-sub">${escapeHtml(p.text.replace(/\r?\n/g, " · "))}</div>
+            </div>
+            <div class="fd-row">
+              <button type="button" class="fd-btn fd-btn-sm" data-apply>Apply</button>
+              <button type="button" class="fd-btn fd-btn-sm fd-btn-danger" data-del aria-label="Delete profile">${icon("trash", "fd-icon-sm")}</button>
+            </div>
+          `;
+          card.querySelector("[data-apply]").addEventListener("click", () => {
+            if (key === "senders") state.fromName = p.text;
+            else state.clientName = p.text;
+            syncInputsFromState();
+            commitState(true);
+            editorTabs?.activateById?.("editor");
+            shell.showToast(`Loaded "${p.name}"`, "ok");
+          });
+          card.querySelector("[data-del]").addEventListener("click", () => {
+            profiles[key] = profiles[key].filter((x) => x.id !== p.id);
+            writeJson(PROFILES_KEY, profiles);
+            updateBadges();
+            renderProfilesTab();
+            shell.showToast(`Deleted "${p.name}"`, "info");
+          });
+          box.appendChild(card);
+        });
+      };
+      drawGroup("senderProfilesList", "senders", profiles.senders);
+      drawGroup("clientProfilesList", "clients", profiles.clients);
+    }
+
+    function renderHistoryTab() {
+      const box = document.getElementById("historyList");
+      const q = (els.historySearch.value || "").trim().toLowerCase();
+      const filtered = history.filter((h) => {
+        if (!q) return true;
+        return `${h.invoiceNumber} ${h.clientLine} ${h.totalFormatted}`.toLowerCase().includes(q);
+      });
+      if (!filtered.length) {
+        box.innerHTML = `<div class="inv-empty-state">${q ? "No saved invoices match your filter." : "No saved invoices yet. Click Save to archive a snapshot locally."}</div>`;
+        return;
+      }
+      box.innerHTML = "";
+      filtered.forEach((entry) => {
+        const card = document.createElement("div");
+        card.className = "inv-saved-card";
+        card.innerHTML = `
+          <div class="inv-saved-card-meta">
+            <div class="inv-saved-card-title">${escapeHtml(entry.invoiceNumber)} · <span class="tabular">${escapeHtml(entry.totalFormatted)}</span></div>
+            <div class="inv-saved-card-sub">${escapeHtml(entry.clientLine || "Unnamed client")} · Saved ${escapeHtml(entry.savedAtLabel)}</div>
+          </div>
+          <div class="fd-row">
+            <button type="button" class="fd-btn fd-btn-sm fd-btn-primary" data-open>Reopen</button>
+            <button type="button" class="fd-btn fd-btn-sm fd-btn-danger" data-del aria-label="Delete saved invoice">${icon("trash", "fd-icon-sm")}</button>
+          </div>
+        `;
+        card.querySelector("[data-open]").addEventListener("click", () => {
+          state = normalizeInvoiceState(entry.snapshot);
+          syncInputsFromState();
+          commitState(true);
+          editorTabs?.activateById?.("editor");
+          shell.showToast(`Reopened ${entry.invoiceNumber}`, "ok");
+        });
+        card.querySelector("[data-del]").addEventListener("click", () => {
+          history = history.filter((x) => x.id !== entry.id);
+          writeJson(HISTORY_KEY, history);
+          updateBadges();
+          renderHistoryTab();
+          shell.showToast(`Deleted ${entry.invoiceNumber}`, "info");
+        });
+        box.appendChild(card);
+      });
+    }
+
+    // Bind scalar form fields
+    const bindField = (el, handler, immediate = false) => {
+      el.addEventListener(el.tagName === "SELECT" || el.type === "checkbox" || el.type === "color" ? "change" : "input", () => {
+        handler();
+        commitState(immediate);
+      });
+    };
+    bindField(els.invNumber, () => (state.invoiceNumber = els.invNumber.value));
+    bindField(els.poNumber, () => (state.poNumber = els.poNumber.value));
+    bindField(els.currency, () => {
+      state.currency = els.currency.value;
+      renderItemsEditor();
+    }, true);
+    bindField(els.invDate, () => (state.date = els.invDate.value), true);
+    bindField(els.dueDate, () => (state.dueDate = els.dueDate.value), true);
+    bindField(els.paymentTerms, () => (state.paymentTerms = els.paymentTerms.value), true);
+    bindField(els.accentHex, () => (state.accentHex = els.accentHex.value), true);
+    bindField(els.fromName, () => (state.fromName = els.fromName.value));
+    bindField(els.clientName, () => (state.clientName = els.clientName.value));
+    bindField(els.globalDiscountType, () => (state.globalDiscountType = els.globalDiscountType.value), true);
+    bindField(els.globalDiscountValue, () => (state.globalDiscountValue = els.globalDiscountValue.value));
+    bindField(els.tax1Enabled, () => { state.tax1.enabled = els.tax1Enabled.checked; state.taxPreset = "custom"; els.taxPresetSelect.value = "custom"; }, true);
+    bindField(els.tax1Name, () => { state.tax1.name = els.tax1Name.value; state.taxPreset = "custom"; els.taxPresetSelect.value = "custom"; });
+    bindField(els.tax1Rate, () => { state.tax1.ratePct = els.tax1Rate.value; state.taxPreset = "custom"; els.taxPresetSelect.value = "custom"; });
+    bindField(els.tax2Enabled, () => { state.tax2.enabled = els.tax2Enabled.checked; state.taxPreset = "custom"; els.taxPresetSelect.value = "custom"; }, true);
+    bindField(els.tax2Name, () => { state.tax2.name = els.tax2Name.value; state.taxPreset = "custom"; els.taxPresetSelect.value = "custom"; });
+    bindField(els.tax2Rate, () => { state.tax2.ratePct = els.tax2Rate.value; state.taxPreset = "custom"; els.taxPresetSelect.value = "custom"; });
+    bindField(els.tax2Compound, () => { state.tax2.compound = els.tax2Compound.checked; state.taxPreset = "custom"; els.taxPresetSelect.value = "custom"; }, true);
+    bindField(els.notes, () => (state.notes = els.notes.value));
+
+    els.taxPresetSelect.addEventListener("change", () => {
+      const preset = TAX_PRESETS.find((p) => p.id === els.taxPresetSelect.value);
+      if (!preset) {
+        state.taxPreset = "custom";
+        return;
+      }
+      state.taxPreset = preset.id;
+      state.tax1 = { ...preset.tax1 };
+      state.tax2 = { ...preset.tax2 };
+      syncInputsFromState();
+      commitState(true);
+      shell.showToast(`Applied ${preset.label}`, "info");
+    });
+
+    // Save/Load Profiles
+    const saveProfile = (kind, nameInput, textVal) => {
+      const name = nameInput.value.trim();
+      const text = textVal.trim();
+      if (!name) {
+        shell.showToast("Enter a short profile name first", "warn");
+        nameInput.focus();
+        return;
+      }
+      if (!text) {
+        shell.showToast("Enter sender/client details before saving", "warn");
+        return;
+      }
+      profiles[kind].unshift({ id: makeItemId(kind[0]), name: name.slice(0, 48), text });
+      profiles[kind] = profiles[kind].slice(0, 30);
+      writeJson(PROFILES_KEY, profiles);
+      nameInput.value = "";
+      updateBadges();
+      shell.showToast(`Saved profile "${name}"`, "ok");
+    };
+    document.getElementById("saveSenderBtn").addEventListener("click", () => saveProfile("senders", els.senderProfileName, state.fromName));
+    document.getElementById("saveClientBtn").addEventListener("click", () => saveProfile("clients", els.clientProfileName, state.clientName));
+    els.loadSenderSelect.addEventListener("change", () => {
+      const found = profiles.senders.find((p) => p.id === els.loadSenderSelect.value);
+      if (found) {
+        state.fromName = found.text;
+        syncInputsFromState();
+        commitState(true);
+        shell.showToast(`Loaded sender "${found.name}"`, "info");
+      }
+      els.loadSenderSelect.value = "";
+    });
+    els.loadClientSelect.addEventListener("change", () => {
+      const found = profiles.clients.find((p) => p.id === els.loadClientSelect.value);
+      if (found) {
+        state.clientName = found.text;
+        syncInputsFromState();
+        commitState(true);
+        shell.showToast(`Loaded client "${found.name}"`, "info");
+      }
+      els.loadClientSelect.value = "";
+    });
+
+    // Logo Upload Dropzone (PNG/JPG/WebP, max 500 KB)
+    const logoDropzoneEl = document.getElementById("logoDropzone");
+    logoDropzoneEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        document.getElementById("logoFileInput").click();
+      }
+    });
+    bindDropzone(
+      logoDropzoneEl,
+      (files) => {
+        const file = files[0];
+        if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
+          shell.showToast("Only PNG, JPEG, or WebP logos are allowed (SVG blocked for security).", "err");
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = String(reader.result || "");
+          if (!isValidLogoDataUrl(dataUrl, MAX_LOGO_BYTES)) {
+            shell.showToast("Logo failed validation or exceeded 500 KB limit.", "err");
+            return;
+          }
+          state.logoDataUrl = dataUrl;
+          syncInputsFromState();
+          commitState(true);
+          shell.showToast("Logo attached locally", "ok");
+        };
+        reader.readAsDataURL(file);
+      },
+      { maxBytes: MAX_LOGO_BYTES }
+    );
+    document.getElementById("removeLogoBtn").addEventListener("click", () => {
+      state.logoDataUrl = "";
+      syncInputsFromState();
+      commitState(true);
+      shell.showToast("Logo removed", "info");
+    });
+
+    // Add Item / New / Undo / Redo / History
+    document.getElementById("addItemBtn").addEventListener("click", () => {
+      state.items.push({ id: makeItemId("n"), description: "", qty: 1, rate: 0, discountType: "pct", discountValue: 0 });
+      renderItemsEditor();
+      commitState(true);
+      const inputs = els.itemsList.querySelectorAll('input[type="text"]');
+      inputs[inputs.length - 1]?.focus();
+    });
+
+    const saveToHistory = () => {
+      const calc = calculateInvoice(state);
+      const clientLine = String(state.clientName || "").split(/\r?\n/)[0] || "";
+      history.unshift({
+        id: makeItemId("h"),
+        invoiceNumber: state.invoiceNumber || "INV",
+        clientLine,
+        totalFormatted: formatMinor(calc.totalMinor, state.currency),
+        savedAtLabel: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+        snapshot: JSON.parse(JSON.stringify(state)),
+      });
+      history = history.slice(0, 40);
+      writeJson(HISTORY_KEY, history);
+      updateBadges();
+      renderHistoryTab();
+      shell.showToast(`Archived ${state.invoiceNumber || "invoice"} to local history`, "ok");
+    };
+    document.getElementById("saveHistoryBtn").addEventListener("click", saveToHistory);
+    document.getElementById("saveHistoryBtn2").addEventListener("click", saveToHistory);
+    els.historySearch.addEventListener("input", renderHistoryTab);
+
+    const doUndo = () => {
+      const prev = undoStack.undo();
+      if (!prev) return;
+      state = normalizeInvoiceState(prev);
+      syncInputsFromState();
+      writeJson(DRAFT_KEY, state);
+      renderPreviewAndTotals();
+      syncUndoButtons();
+      shell.showToast("Undid change", "info");
+    };
+    const doRedo = () => {
+      const next = undoStack.redo();
+      if (!next) return;
+      state = normalizeInvoiceState(next);
+      syncInputsFromState();
+      writeJson(DRAFT_KEY, state);
+      renderPreviewAndTotals();
+      syncUndoButtons();
+      shell.showToast("Redid change", "info");
+    };
+    els.undoBtn.addEventListener("click", doUndo);
+    els.redoBtn.addEventListener("click", doRedo);
+
+    document.addEventListener("keydown", (e) => {
+      const tag = document.activeElement?.tagName;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && tag !== "INPUT" && tag !== "TEXTAREA") {
+        e.preventDefault();
+        if (e.shiftKey) doRedo();
+        else doUndo();
+      }
+    });
+
+    document.getElementById("newInvoiceBtn").addEventListener("click", () => {
+      const prev = JSON.parse(JSON.stringify(state));
+      const blank = createDefaultInvoiceState();
+      blank.invoiceNumber = `INV-${new Date().getFullYear()}-${String(history.length + 1).padStart(3, "0")}`;
+      blank.fromName = state.fromName;
+      blank.logoDataUrl = state.logoDataUrl;
+      blank.items = [{ id: makeItemId("i"), description: "", qty: 1, rate: 0, discountType: "pct", discountValue: 0 }];
+      state = blank;
+      syncInputsFromState();
+      commitState(true);
+      shell.showToast("Started fresh invoice", "info", {
+        actionLabel: "Undo",
+        onAction: () => {
+          state = normalizeInvoiceState(prev);
+          syncInputsFromState();
+          commitState(true);
+        },
       });
     });
 
-    document.getElementById("addItemBtn").addEventListener("click", () => {
-      state.items.push({ description: "", qty: 1, rate: 0 });
-      renderItems();
-      updateTotals();
+    document.getElementById("loadSampleBtn").addEventListener("click", () => {
+      state = createDefaultInvoiceState();
+      state.taxPreset = "cgst_sgst";
+      state.tax1 = { enabled: true, name: "CGST", ratePct: 9 };
+      state.tax2 = { enabled: true, name: "SGST", ratePct: 9, compound: false };
+      state.currency = "INR";
+      state.items = [
+        { id: "s1", description: "Brand Identity & UI Component System", qty: 1, rate: 85000, discountType: "pct", discountValue: 0 },
+        { id: "s2", description: "Responsive Marketing Site Build", qty: 1, rate: 62000, discountType: "pct", discountValue: 5 },
+      ];
+      state.discountMode = "line";
+      syncInputsFromState();
+      commitState(true);
+      editorTabs?.activateById?.("editor");
+      shell.showToast("Loaded sample GST invoice", "ok");
     });
 
-    document.getElementById("resetBtn").addEventListener("click", () => {
-      state = defaults();
-      syncInputs();
-      renderItems();
-      updateTotals();
+    // Backup Import Dropzone
+    const jsonDropzoneEl = document.getElementById("jsonDropzone");
+    jsonDropzoneEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        document.getElementById("jsonFileInput").click();
+      }
+    });
+    bindDropzone(
+      jsonDropzoneEl,
+      (files) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || "{}"));
+            state = normalizeInvoiceState(parsed);
+            syncInputsFromState();
+            commitState(true);
+            editorTabs?.activateById?.("editor");
+            shell.showToast(`Imported ${state.invoiceNumber}`, "ok");
+          } catch {
+            shell.showToast("Invalid JSON backup file", "err");
+          }
+        };
+        reader.readAsText(files[0]);
+      },
+      { maxBytes: 2 * 1024 * 1024 }
+    );
+
+    const safeFileBase = () => (state.invoiceNumber || "invoice").replace(/[^A-Za-z0-9_-]/g, "_") || "invoice";
+
+    const exportJson = () => {
+      const payload = JSON.stringify({ ...state, exportedAt: new Date().toISOString(), minorUnitNote: "ForgeDesk Invoice Studio v2" }, null, 2);
+      shell.downloadFile(`${safeFileBase()}.json`, payload, "application/json;charset=utf-8");
+    };
+    document.getElementById("downloadJsonBtn").addEventListener("click", exportJson);
+    document.getElementById("downloadJsonBtn2").addEventListener("click", exportJson);
+    document.getElementById("copyJsonBtn").addEventListener("click", () => {
+      shell.copyText(JSON.stringify(state, null, 2), "Invoice JSON copied");
+    });
+
+    document.getElementById("downloadCsvBtn").addEventListener("click", () => {
+      const calc = calculateInvoice(state);
+      shell.downloadFile(`${safeFileBase()}.csv`, invoiceToCsv(state, calc), "text/csv;charset=utf-8");
+    });
+
+    document.getElementById("downloadPdfBtn").addEventListener("click", () => {
+      const calc = calculateInvoice(state);
+      const pdfBytes = buildDocumentPdfBytes(buildInvoicePdfPayload(state, calc));
+      const blob = new Blob([pdfBytes], { type: "application/pdf" });
+      shell.downloadBlob(`${safeFileBase()}.pdf`, blob);
+      shell.showToast(`Exported ${safeFileBase()}.pdf (${(pdfBytes.length / 1024).toFixed(1)} KB)`, "ok");
     });
 
     document.getElementById("printBtn").addEventListener("click", () => window.print());
-    document.getElementById("csvBtn").addEventListener("click", () => {
-      const calc = updateTotals();
-      const csv = invoiceToCsv(state, calc);
-      const safeName = (state.invoiceNumber || "invoice").replace(/[^A-Za-z0-9_-]/g, "_");
-      downloadTextFile(`${safeName}.csv`, csv, "text/csv;charset=utf-8");
-    });
 
-    syncInputs();
-    renderItems();
-    updateTotals();
+    // Initial render
+    syncInputsFromState();
+    renderPreviewAndTotals();
+    syncUndoButtons();
   </script>
 </body>
 </html>

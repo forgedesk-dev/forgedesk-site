@@ -3,63 +3,196 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Free JSON Formatter, Validator, Diff &amp; TypeScript Generator — ForgeDesk</title>
-  <meta name="description" content="Format, validate with line/column errors, minify, sort keys, diff two JSON payloads, and generate nested TypeScript interfaces 100% locally in your browser." />
+  <title>JSON / TS Studio — Formatter, Repair, Tree, JSONPath, Diff, Zod &amp; Schema | ForgeDesk</title>
+  <meta name="description" content="Syntax-highlighted JSON workbench with smart auto-repair, collapsible tree explorer, JSONPath query runner, structural diff, and TypeScript, Zod, and JSON Schema Draft 2020-12 generators — 100% local." />
   <link rel="canonical" href="https://forgedesk-7pd.pages.dev/tools/json-formatter/" />
-  <meta property="og:title" content="Free JSON Formatter, Validator, Diff & TypeScript Generator — ForgeDesk" />
-  <meta property="og:description" content="Zero-login browser JSON workbench: pretty-print, minify, key-sort, structural diff summary, and TypeScript interface generator." />
+  <meta property="og:title" content="JSON / TS Studio — ForgeDesk" />
+  <meta property="og:description" content="Format, auto-repair, inspect as a collapsible tree, query with JSONPath, diff, and generate TypeScript, Zod, and JSON Schema locally in your browser." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://forgedesk-7pd.pages.dev/tools/json-formatter/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/styles.css" />
   <style>
-    .tab-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
-    .tab-btn[aria-selected="true"] { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; }
-    .code-area {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-      font-size: 0.86rem;
-      line-height: 1.5;
-      tab-size: 2;
-      resize: vertical;
+    .fd-hidden { display: none !important; }
+    .js-code-stack {
+      position: relative;
+      display: grid;
+      min-width: 100%;
+      min-height: 100%;
     }
-    .split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    @media (max-width: 820px) { .split-grid { grid-template-columns: 1fr; } }
-    .status-box {
-      margin-top: 12px;
-      padding: 10px 12px;
-      border-radius: 10px;
+    .js-code-stack > .fd-code-highlight,
+    .js-code-stack > .fd-code-input {
+      grid-area: 1 / 1;
+      position: static;
+      min-width: 100%;
+      min-height: 100%;
+      overflow: hidden;
+    }
+    .js-editor-tall { min-height: 296px; }
+    .js-editor-tall .fd-code-viewport { min-height: 296px; max-height: 440px; }
+    @media (max-width: 640px) {
+      .fd-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .fd-stats > .fd-stat:last-child { grid-column: 1 / -1; }
+    }
+    .js-diff-editor { min-height: 240px; }
+    .js-diff-editor .fd-code-viewport { min-height: 240px; max-height: 360px; }
+    .fd-err-line {
+      display: inline-block;
+      min-width: 100%;
+      background: var(--danger-soft);
+      border-radius: 3px;
+      margin: 0 -6px;
+      padding: 0 6px;
+    }
+    .js-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .js-diag-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .js-diag-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+    .js-tree-key { color: var(--syn-key); font-weight: 500; cursor: pointer; }
+    .js-tree-key:hover { text-decoration: underline; }
+    .js-tree-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 0 5px;
+      border-radius: 4px;
+      background: var(--surface-subtle);
       border: 1px solid var(--border);
-      background: var(--surface-2);
-      font-size: 0.88rem;
+      font-variant-numeric: tabular-nums;
     }
-    .status-box.ok { border-color: rgba(52, 211, 153, 0.45); color: var(--ok); }
-    .status-box.err { border-color: rgba(248, 113, 113, 0.5); color: #f87171; }
-    @media (prefers-color-scheme: light) {
-      .status-box.err { color: #b91c1c; border-color: rgba(185, 28, 28, 0.35); }
+    .js-tree-path-btn {
+      margin-left: auto;
+      opacity: 0;
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: opacity 0.12s ease;
     }
-    .err-snippet {
-      margin: 8px 0 0;
-      padding: 8px 10px;
-      border-radius: 8px;
-      background: var(--bg);
+    .fd-tree-row:hover .js-tree-path-btn,
+    .js-tree-path-btn:focus-visible { opacity: 1; }
+    .js-tree-node-active { background: var(--accent-soft) !important; }
+    .js-query-bar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+    }
+    @media (max-width: 640px) { .js-query-bar { grid-template-columns: minmax(0, 1fr); } }
+    .js-chip-btn {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: border-color 0.12s ease, color 0.12s ease;
+    }
+    .js-chip-btn:hover { border-color: var(--accent-border); color: var(--accent); background: var(--accent-soft); }
+    .js-match-card {
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      background: var(--surface);
+      overflow: hidden;
+    }
+    .js-match-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+    }
+    .js-match-pre {
+      margin: 0;
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.5;
+      overflow-x: auto;
+      background: var(--surface-code);
       color: var(--text);
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.82rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .js-diff-filter.is-active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+    .js-drop-compact {
+      flex-direction: row;
+      justify-content: space-between;
+      padding: 10px 14px;
+      text-align: left;
+      gap: 12px;
+    }
+    @media (max-width: 640px) { .js-drop-compact { flex-direction: column; align-items: flex-start; } }
+    .js-mono-cell {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      word-break: break-word;
+      max-width: 300px;
+    }
+    .js-diff-row-add td:first-child { box-shadow: inset 3px 0 0 var(--success); }
+    .js-diff-row-rem td:first-child { box-shadow: inset 3px 0 0 var(--danger); }
+    .js-diff-row-chg td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+    .js-err-snippet {
+      margin: 6px 0 0;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: var(--surface-code);
+      border: 1px solid var(--danger-border);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text);
       overflow-x: auto;
       white-space: pre;
     }
-    .inline-opts { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
-    .inline-opts label { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 500; cursor: pointer; }
-    .inline-opts input[type="checkbox"] { width: auto; }
-    .stats-row { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; font-size: 0.84rem; color: var(--muted); }
-    .diff-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
-    .diff-add { background: rgba(52, 211, 153, 0.16); color: var(--ok); }
-    .diff-rem { background: rgba(248, 113, 113, 0.16); color: #f87171; }
-    .diff-chg { background: rgba(96, 165, 250, 0.18); color: var(--accent); }
-    @media (prefers-color-scheme: light) {
-      .diff-rem { color: #b91c1c; }
+    .js-repair-btn {
+      border-color: var(--warning-border);
+      background: var(--warning-soft);
+      color: var(--warning);
     }
-    .mono-cell { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.82rem; word-break: break-word; }
-    .hidden { display: none !important; }
+    .js-repair-btn:hover { background: var(--warning-soft); border-color: var(--warning); color: var(--warning); }
+    .js-code-out { max-height: 520px; }
+    .js-tree-wrap { max-height: 520px; }
+    .js-path-btn {
+      background: none;
+      border: 0;
+      padding: 0;
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+      text-align: left;
+      word-break: break-all;
+    }
+    .js-path-btn:hover { text-decoration: underline; }
+    .js-indent-sel { width: auto; min-width: 112px; }
+    .js-root-input { width: 170px; }
+    .js-filter-input { max-width: 280px; }
   </style>
   <script type="application/ld+json">
   {
@@ -67,7 +200,7 @@
     "@graph": [
       {
         "@type": "SoftwareApplication",
-        "name": "ForgeDesk JSON Formatter, Diff & TypeScript Generator",
+        "name": "ForgeDesk JSON / TS Studio",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Web Browser",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -81,15 +214,23 @@
             "name": "Is my JSON payload uploaded anywhere?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. Formatting, validation, key sorting, diffing, and TypeScript interface generation all execute 100% locally in your browser."
+              "text": "No. Syntax highlighting, smart repair, tree exploration, JSONPath querying, diffing, and TypeScript/Zod/JSON Schema generation execute 100% locally in your browser."
             }
           },
           {
             "@type": "Question",
-            "name": "How does the JSON to TypeScript generator handle arrays of objects?",
+            "name": "What syntax errors can Auto-Repair fix automatically?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "It merges all object shapes inside each array, marks keys that appear in only some elements as optional (?), and creates union types for mixed primitive or nullable fields."
+              "text": "Auto-Repair fixes trailing commas, single-quoted strings and keys, unquoted object keys, // and /* */ comments, UTF-8 BOMs, curly quotes, and Python/JS literals like True, False, None, and undefined while leaving valid double-quoted strings untouched."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which JSONPath expressions are supported?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "ForgeDesk supports root ($), dot and bracket property access, numeric and negative array indices ([-1]), slices ([0:2]), wildcards ([*] and .*), and recursive descent (..key and ..[*])."
             }
           }
         ]
@@ -99,159 +240,334 @@
   </script>
 </head>
 <body>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="/"><span class="brand-mark">FD</span>ForgeDesk</a>
-      <nav class="nav" aria-label="Primary">
-        <a href="/">All Tools</a>
-        <a href="/tools/invoice-calculator/">Invoice Calc</a>
-        <a href="/about/">About</a>
-        <a href="/contact/">Contact</a>
-      </nav>
-    </div>
-  </header>
+  <div id="fd-header-slot"></div>
 
-  <main class="container tool-shell">
-    <span class="badge">100% Browser-Side · Zero Login · Zero Uploads</span>
-    <h1>JSON Formatter, Diff &amp; TypeScript Generator</h1>
-    <p class="lead">Format, validate with exact line/column error pointers, minify, sort keys recursively, compare two JSON payloads side by side, and generate nested TypeScript interfaces—all offline in your browser.</p>
-
-    <div class="tab-bar" role="tablist" aria-label="JSON workbench modes">
-      <button type="button" class="btn btn-sm tab-btn" role="tab" id="tab-format" aria-selected="true" aria-controls="panel-format">Format &amp; Validate</button>
-      <button type="button" class="btn btn-sm tab-btn" role="tab" id="tab-diff" aria-selected="false" aria-controls="panel-diff">Diff Summary</button>
-      <button type="button" class="btn btn-sm tab-btn" role="tab" id="tab-ts" aria-selected="false" aria-controls="panel-ts">JSON → TypeScript</button>
-    </div>
-
-    <section class="card" id="panel-format" role="tabpanel" aria-labelledby="tab-format">
-      <div class="split-grid">
+  <main class="fd-container fd-wb-main">
+    <section class="fd-tool-hero fd-enter">
+      <div class="fd-tool-hero-top">
         <div>
-          <label for="jsonInput">Input JSON</label>
-          <textarea id="jsonInput" class="code-area" rows="15" spellcheck="false" placeholder='{"name":"ForgeDesk","tags":["json","ts"],"active":true}'></textarea>
+          <div class="fd-tool-title-row">
+            <span class="fd-tool-icon-tile" id="heroIcon"></span>
+            <h1>JSON / TS Studio</h1>
+          </div>
+          <p class="fd-tool-sub">Syntax-highlighted JSON workbench with smart repair diagnostics, collapsible tree explorer, JSONPath runner, structural diff, and TypeScript, Zod, and JSON Schema Draft 2020-12 generators.</p>
+          <div class="fd-tool-meta-bar">
+            <span class="fd-badge fd-badge-success"><span class="fd-pulse-dot"></span> 100% Browser-Side</span>
+            <span class="fd-badge">Zero Uploads</span>
+            <span class="fd-badge fd-badge-accent">Tree + JSONPath + Zod</span>
+            <span class="fd-small fd-muted"><kbd class="fd-kbd">⌘</kbd>+<kbd class="fd-kbd">↵</kbd> Format</span>
+            <span class="fd-small fd-muted"><kbd class="fd-kbd">⌘</kbd>+<kbd class="fd-kbd">Z</kbd> Undo</span>
+            <span class="fd-small fd-muted"><kbd class="fd-kbd">⌘</kbd>+<kbd class="fd-kbd">K</kbd> Jump</span>
+          </div>
         </div>
-        <div>
-          <label for="jsonOutput">Output JSON</label>
-          <textarea id="jsonOutput" class="code-area" rows="15" spellcheck="false" readonly placeholder="Formatted, minified, or key-sorted output appears here..."></textarea>
+        <div class="js-toolbar">
+          <button type="button" class="fd-btn fd-btn-sm" id="btnUndo" disabled aria-label="Undo edit"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="btnRedo" disabled aria-label="Redo edit"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="btnLoadSample">Sample</button>
+          <button type="button" class="fd-btn fd-btn-sm" id="btnLoadBroken">Broken JSON</button>
+          <button type="button" class="fd-btn fd-btn-sm" id="btnClear">Clear</button>
         </div>
       </div>
+    </section>
 
-      <div class="inline-opts">
-        <label for="indentSelect">Indent:
-          <select id="indentSelect" style="width:auto; padding:5px 8px;">
-            <option value="2" selected>2 spaces</option>
-            <option value="4">4 spaces</option>
-            <option value="tab">Tab</option>
+    <div class="fd-dropzone js-drop-compact fd-mb-12 fd-enter fd-enter-d1" id="jsonDropzone" role="button" tabindex="0" aria-label="Drop a JSON file or click to import">
+      <div class="fd-row">
+        <span id="dropIcon" class="fd-muted"></span>
+        <span><strong>Drop a <code>.json</code> / <code>.jsonc</code> file here</strong> or click to browse (max 10 MB, processed locally)</span>
+      </div>
+      <span class="fd-small fd-muted tabular" id="payloadMetaBadge">0 B</span>
+      <input type="file" accept=".json,.jsonc,.txt,application/json" class="fd-sr-only" aria-label="Import JSON file" />
+    </div>
+
+    <div class="fd-mb-12 fd-enter fd-enter-d2">
+      <div class="fd-tabs" role="tablist" aria-label="JSON workbench views" id="mainTabs">
+        <button type="button" class="fd-tab is-active" role="tab" id="tab-editor" data-tab="editor" aria-selected="true" aria-controls="panel-editor">Editor &amp; Repair</button>
+        <button type="button" class="fd-tab" role="tab" id="tab-tree" data-tab="tree" aria-selected="false" aria-controls="panel-tree">Tree Explorer</button>
+        <button type="button" class="fd-tab" role="tab" id="tab-path" data-tab="path" aria-selected="false" aria-controls="panel-path">JSONPath Query</button>
+        <button type="button" class="fd-tab" role="tab" id="tab-schema" data-tab="schema" aria-selected="false" aria-controls="panel-schema">Schema &amp; Code</button>
+        <button type="button" class="fd-tab" role="tab" id="tab-diff" data-tab="diff" aria-selected="false" aria-controls="panel-diff">Diff View</button>
+      </div>
+    </div>
+
+    <!-- Panel 1: Editor & Smart Repair -->
+    <section id="panel-editor" class="fd-panel-swap" role="tabpanel" aria-labelledby="tab-editor">
+      <div class="fd-stats fd-mb-12" aria-label="JSON payload metrics">
+        <div class="fd-stat"><div class="fd-stat-label">Top-Level Type</div><div class="fd-stat-value tabular" id="statType">—</div></div>
+        <div class="fd-stat"><div class="fd-stat-label">Object Keys</div><div class="fd-stat-value tabular" id="statKeys">0</div></div>
+        <div class="fd-stat"><div class="fd-stat-label">Max Depth</div><div class="fd-stat-value tabular" id="statDepth">0</div></div>
+        <div class="fd-stat"><div class="fd-stat-label">Characters</div><div class="fd-stat-value tabular" id="statChars">0</div></div>
+        <div class="fd-stat"><div class="fd-stat-label">UTF-8 Bytes</div><div class="fd-stat-value tabular" id="statBytes">0</div></div>
+      </div>
+
+      <div class="fd-split-even">
+        <div class="fd-panel">
+          <div class="fd-panel-header">
+            <span class="fd-panel-title" id="inTitle">Input JSON</span>
+            <div class="js-toolbar">
+              <label for="indentSelect" class="fd-sr-only">Indentation</label>
+              <select id="indentSelect" class="fd-select fd-select-sm js-indent-sel" aria-label="Indentation size">
+                <option value="2" selected>2 spaces</option>
+                <option value="4">4 spaces</option>
+                <option value="tab">Tab</option>
+              </select>
+              <label class="fd-check fd-small"><input type="checkbox" id="ciSort" /> A–z sort</label>
+            </div>
+          </div>
+          <div class="fd-code-shell js-editor-tall" id="inputShell">
+            <div class="fd-gutter" id="inputGutter" aria-hidden="true">1</div>
+            <div class="fd-code-viewport" id="inputViewport">
+              <div class="js-code-stack">
+                <pre class="fd-code-highlight" id="inputHighlight" aria-hidden="true"></pre>
+                <textarea id="jsonInput" class="fd-code-input" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-label="JSON input editor" placeholder='{"service":"forgedesk","active":true}'></textarea>
+              </div>
+            </div>
+          </div>
+          <div class="fd-panel-pad" style="border-top:1px solid var(--border);padding:12px 14px">
+            <div class="js-toolbar">
+              <button type="button" class="fd-btn fd-btn-primary fd-btn-sm" id="btnFormat">Format</button>
+              <button type="button" class="fd-btn fd-btn-sm" id="btnMinify">Minify</button>
+              <button type="button" class="fd-btn fd-btn-sm" id="btnSort">Sort Keys</button>
+              <button type="button" class="fd-btn fd-btn-sm js-repair-btn fd-hidden" id="btnRepair">Auto-Repair JSON</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="fd-panel">
+          <div class="fd-panel-header">
+            <span class="fd-panel-title">Output Preview <span class="fd-badge" id="outModeBadge">Formatted</span></span>
+            <div class="js-toolbar">
+              <button type="button" class="fd-btn fd-btn-sm" id="btnUseOutput" title="Replace editor input with formatted output">Apply → Input</button>
+              <button type="button" class="fd-btn fd-btn-sm" id="btnCopyJson">Copy</button>
+              <button type="button" class="fd-btn fd-btn-sm" id="btnDownloadJson">Download .json</button>
+            </div>
+          </div>
+          <div class="fd-code-shell js-editor-tall">
+            <div class="fd-gutter" id="outputGutter" aria-hidden="true">1</div>
+            <div class="fd-code-viewport" id="outputViewport">
+              <pre class="fd-code-highlight js-code-out" id="outputHighlight" aria-label="Formatted JSON output"></pre>
+            </div>
+          </div>
+          <div class="fd-panel-pad" style="border-top:1px solid var(--border);padding:12px 14px">
+            <div id="formatStatus" class="fd-status ok" role="status" aria-live="polite"></div>
+            <div id="repairDiagBox" class="js-diag-list fd-hidden"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel 2: Collapsible Tree Explorer -->
+    <section id="panel-tree" class="fd-panel fd-hidden" role="tabpanel" aria-labelledby="tab-tree">
+      <div class="fd-panel-header">
+        <div class="js-toolbar" style="flex:1;min-width:0">
+          <input type="search" id="treeSearch" class="fd-input fd-input-sm js-filter-input" placeholder="Filter keys, values, or paths…" aria-label="Filter JSON tree" />
+          <span class="fd-badge tabular" id="treeNodeBadge">0 nodes</span>
+          <span class="fd-badge fd-badge-warning fd-hidden" id="treeTruncBadge">Truncated for smoothness</span>
+        </div>
+        <div class="js-toolbar">
+          <button type="button" class="fd-btn fd-btn-sm" id="btnExpandAll">Expand All</button>
+          <button type="button" class="fd-btn fd-btn-sm" id="btnCollapseAll">Collapse All</button>
+        </div>
+      </div>
+      <div class="fd-panel-pad">
+        <p class="fd-small fd-muted fd-mb-8" style="margin-top:0">Click any key or value row to copy its exact JSONPath (e.g. <code>$.endpoints[0].path</code>).</p>
+        <div id="treeError" class="fd-status err fd-hidden fd-mb-12" role="alert"></div>
+        <div id="treeContainer" class="fd-tree js-tree-wrap" role="tree" aria-label="Collapsible JSON tree"></div>
+      </div>
+    </section>
+
+    <!-- Panel 3: JSONPath Query Runner -->
+    <section id="panel-path" class="fd-panel fd-hidden" role="tabpanel" aria-labelledby="tab-path">
+      <div class="fd-panel-header">
+        <span class="fd-panel-title">JSONPath / Dot-Bracket Query Runner</span>
+        <div class="js-toolbar">
+          <span class="fd-badge tabular" id="pathMatchBadge">0 matches</span>
+          <button type="button" class="fd-btn fd-btn-sm" id="btnCopyPathJson">Copy Matches JSON</button>
+          <button type="button" class="fd-btn fd-btn-sm" id="btnDownloadPathJson">Download .json</button>
+        </div>
+      </div>
+      <div class="fd-panel-pad fd-stack">
+        <div class="js-query-bar">
+          <input type="text" id="pathInput" class="fd-input mono" value="$.endpoints[*].path" placeholder="$.endpoints[*].path" spellcheck="false" aria-label="JSONPath expression" />
+          <button type="button" class="fd-btn fd-btn-primary" id="btnRunPath">Run Query</button>
+        </div>
+        <div class="js-toolbar" aria-label="Example JSONPath queries">
+          <span class="fd-small fd-muted">Examples:</span>
+          <button type="button" class="js-chip-btn" data-jp="$.endpoints[*].path">$.endpoints[*].path</button>
+          <button type="button" class="js-chip-btn" data-jp="$.owner.name">$.owner.name</button>
+          <button type="button" class="js-chip-btn" data-jp="$.endpoints[-1]">$.endpoints[-1]</button>
+          <button type="button" class="js-chip-btn" data-jp="$.endpoints[0:2]">$.endpoints[0:2]</button>
+          <button type="button" class="js-chip-btn" data-jp="$..auth">$..auth</button>
+          <button type="button" class="js-chip-btn" data-jp="$[&quot;x-region&quot;]">$["x-region"]</button>
+        </div>
+        <div id="pathStatus" class="fd-status ok" role="status" aria-live="polite"></div>
+        <div id="pathResults" class="fd-stack"></div>
+      </div>
+    </section>
+
+    <!-- Panel 4: Schema & Code Generator -->
+    <section id="panel-schema" class="fd-panel fd-hidden" role="tabpanel" aria-labelledby="tab-schema">
+      <div class="fd-panel-header">
+        <div class="fd-tabs" role="tablist" aria-label="Generator target" id="schemaTargetTabs">
+          <button type="button" class="fd-tab is-active" role="tab" data-tab="ts" aria-selected="true">TypeScript</button>
+          <button type="button" class="fd-tab" role="tab" data-tab="zod" aria-selected="false">Zod Schema</button>
+          <button type="button" class="fd-tab" role="tab" data-tab="jsonschema" aria-selected="false">JSON Schema 2020-12</button>
+        </div>
+        <div class="js-toolbar">
+          <button type="button" class="fd-btn fd-btn-sm" id="btnCopySchema">Copy Code</button>
+          <button type="button" class="fd-btn fd-btn-sm" id="btnDownloadSchema">Download</button>
+        </div>
+      </div>
+      <div class="fd-panel-pad fd-stack">
+        <div class="js-toolbar">
+          <label class="fd-small fd-muted" for="schemaRootName">Root name:</label>
+          <input type="text" id="schemaRootName" class="fd-input fd-input-sm js-root-input mono" value="Root" />
+          <label class="fd-small fd-muted" id="tsStyleWrap" for="tsStyleSelect">Style:</label>
+          <select id="tsStyleSelect" class="fd-select fd-select-sm js-indent-sel">
+            <option value="interface" selected>interface</option>
+            <option value="type">type alias</option>
           </select>
-        </label>
-        <label><input type="checkbox" id="ciSort" /> Case-insensitive key sort</label>
+          <label class="fd-check fd-small" id="tsReadonlyWrap"><input type="checkbox" id="tsReadonly" /> readonly</label>
+          <label class="fd-check fd-small"><input type="checkbox" id="schemaStrictNull" checked /> Strict null</label>
+          <label class="fd-check fd-small"><input type="checkbox" id="schemaOptionalAll" /> Optional (?) all</label>
+        </div>
+        <div id="schemaStatus" class="fd-status ok" role="status" aria-live="polite"></div>
+        <pre id="schemaOutput" class="fd-pre js-code-out mono" aria-label="Generated schema code"></pre>
       </div>
-
-      <div class="actions">
-        <button type="button" class="btn btn-primary" id="btnFormat">Format / Validate</button>
-        <button type="button" class="btn" id="btnMinify">Minify</button>
-        <button type="button" class="btn" id="btnSort">Sort Keys</button>
-        <button type="button" class="btn" id="btnCopyJson">Copy Output</button>
-        <button type="button" class="btn" id="btnDownloadJson">Download .json</button>
-        <button type="button" class="btn btn-sm" id="btnSampleJson">Load Sample</button>
-        <button type="button" class="btn btn-sm" id="btnClearJson">Clear</button>
-      </div>
-
-      <div id="formatStatus" class="status-box hidden" role="status" aria-live="polite"></div>
-      <div id="formatStats" class="stats-row"></div>
     </section>
 
-    <section class="card hidden" id="panel-diff" role="tabpanel" aria-labelledby="tab-diff">
-      <div class="split-grid">
-        <div>
-          <label for="diffLeft">Left JSON (Before)</label>
-          <textarea id="diffLeft" class="code-area" rows="12" spellcheck="false" placeholder='{"version":1,"debug":true}'></textarea>
+    <!-- Panel 5: Structural Diff View -->
+    <section id="panel-diff" class="fd-hidden" role="tabpanel" aria-labelledby="tab-diff">
+      <div class="fd-split-even fd-mb-12">
+        <div class="fd-panel">
+          <div class="fd-panel-header">
+            <span class="fd-panel-title">Left JSON (Before)</span>
+            <button type="button" class="fd-btn fd-btn-sm" id="btnDiffUseMain">Use Editor Input</button>
+          </div>
+          <div class="fd-code-shell js-diff-editor">
+            <div class="fd-gutter" id="diffLeftGutter" aria-hidden="true">1</div>
+            <div class="fd-code-viewport" id="diffLeftViewport">
+              <div class="js-code-stack">
+                <pre class="fd-code-highlight" id="diffLeftHighlight" aria-hidden="true"></pre>
+                <textarea id="diffLeft" class="fd-code-input" spellcheck="false" aria-label="Left JSON before comparison"></textarea>
+              </div>
+            </div>
+          </div>
         </div>
-        <div>
-          <label for="diffRight">Right JSON (After)</label>
-          <textarea id="diffRight" class="code-area" rows="12" spellcheck="false" placeholder='{"version":2,"region":"ap-south-1"}'></textarea>
-        </div>
-      </div>
 
-      <div class="actions">
-        <button type="button" class="btn btn-primary" id="btnDiff">Compare JSON</button>
-        <button type="button" class="btn" id="btnDiffSwap">Swap Sides</button>
-        <button type="button" class="btn btn-sm" id="btnDiffSample">Load Sample Diff</button>
-      </div>
-
-      <div id="diffStatus" class="status-box hidden" role="status" aria-live="polite"></div>
-      <div id="diffResults" class="mt-12"></div>
-    </section>
-
-    <section class="card hidden" id="panel-ts" role="tabpanel" aria-labelledby="tab-ts">
-      <div class="split-grid">
-        <div>
-          <label for="tsInput">Input JSON</label>
-          <textarea id="tsInput" class="code-area" rows="15" spellcheck="false" placeholder='{"id":1,"profile":{"name":"Asha","bio":null}}'></textarea>
-        </div>
-        <div>
-          <label for="tsOutput">Generated TypeScript Interfaces</label>
-          <textarea id="tsOutput" class="code-area" rows="15" spellcheck="false" readonly placeholder="export interface Root { ... }"></textarea>
+        <div class="fd-panel">
+          <div class="fd-panel-header">
+            <span class="fd-panel-title">Right JSON (After)</span>
+            <div class="js-toolbar">
+              <button type="button" class="fd-btn fd-btn-sm" id="btnDiffSwap">Swap Sides</button>
+              <button type="button" class="fd-btn fd-btn-sm" id="btnDiffSample">Sample Diff</button>
+            </div>
+          </div>
+          <div class="fd-code-shell js-diff-editor">
+            <div class="fd-gutter" id="diffRightGutter" aria-hidden="true">1</div>
+            <div class="fd-code-viewport" id="diffRightViewport">
+              <div class="js-code-stack">
+                <pre class="fd-code-highlight" id="diffRightHighlight" aria-hidden="true"></pre>
+                <textarea id="diffRight" class="fd-code-input" spellcheck="false" aria-label="Right JSON after comparison"></textarea>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div class="inline-opts">
-        <label for="tsRootName">Root interface name:
-          <input id="tsRootName" type="text" value="Root" style="width:180px; padding:5px 8px;" />
-        </label>
+      <div class="fd-panel">
+        <div class="fd-panel-header">
+          <div class="js-toolbar">
+            <button type="button" class="fd-btn fd-btn-primary fd-btn-sm" id="btnRunDiff">Compare JSON</button>
+            <button type="button" class="fd-btn fd-btn-sm js-diff-filter is-active" data-filter="all">All</button>
+            <button type="button" class="fd-btn fd-btn-sm js-diff-filter" data-filter="added">Added</button>
+            <button type="button" class="fd-btn fd-btn-sm js-diff-filter" data-filter="removed">Removed</button>
+            <button type="button" class="fd-btn fd-btn-sm js-diff-filter" data-filter="changed">Changed</button>
+          </div>
+          <button type="button" class="fd-btn fd-btn-sm" id="btnCopyDiffReport">Copy Diff JSON</button>
+        </div>
+        <div class="fd-panel-pad fd-stack">
+          <div id="diffStatus" class="fd-status ok" role="status" aria-live="polite"></div>
+          <div id="diffTableWrap" class="fd-table-wrap fd-hidden">
+            <table class="fd-table" aria-label="Structural JSON differences">
+              <thead>
+                <tr>
+                  <th style="width:100px">Change</th>
+                  <th>JSONPath (click to copy)</th>
+                  <th>Before</th>
+                  <th>After</th>
+                </tr>
+              </thead>
+              <tbody id="diffTableBody"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
-
-      <div class="actions">
-        <button type="button" class="btn btn-primary" id="btnGenTs">Generate TypeScript</button>
-        <button type="button" class="btn" id="btnCopyTs">Copy .ts</button>
-        <button type="button" class="btn" id="btnDownloadTs">Download .ts</button>
-        <button type="button" class="btn btn-sm" id="btnTsFromMain">Copy from Format Tab</button>
-      </div>
-
-      <div id="tsStatus" class="status-box hidden" role="status" aria-live="polite"></div>
     </section>
 
-    <section class="card cta-strip">
-      <h3>Coming Soon: Indie Dev Toolkit Bundle</h3>
-      <p>We are putting together an offline developer utility pack with printable API/Regex/SQL cheat sheets, reusable starter templates, and batch CLI scripts. Follow updates on <a href="/">the ForgeDesk hub</a>.</p>
+    <section class="fd-pro-banner fd-mt-24">
+      <div>
+        <h3>Indie Dev Toolkit — Offline Desktop Bundle</h3>
+        <p>Need printable JSON/Regex/SQL cheat sheets, offline batch scripts, and reusable API schema starter kits? See the transparent one-time Pro Kit comparison on our pricing page.</p>
+      </div>
+      <a class="fd-btn fd-btn-primary" href="/pricing/">View Pricing &amp; Pro Kits</a>
     </section>
 
-    <section class="faq">
-      <h2>Frequently Asked Questions</h2>
-      <details>
-        <summary>Does this tool send my JSON or API responses to a server?</summary>
-        <p>No. Every operation runs directly in your browser using JavaScript. Sensitive tokens, configs, and payloads never leave your device.</p>
-      </details>
-      <details>
-        <summary>How does key sorting handle arrays?</summary>
-        <p>Object keys are sorted recursively at every nesting depth while preserving the exact order of elements inside arrays.</p>
-      </details>
-      <details>
-        <summary>What if a JSON error only shows a character position?</summary>
-        <p>ForgeDesk converts the character offset into a 1-based line and column number and highlights the exact line with a caret pointer so you can fix syntax errors quickly.</p>
-      </details>
+    <section id="fd-related-slot" class="fd-mt-24"></section>
+
+    <section class="fd-mt-24" aria-labelledby="faqHeading">
+      <h2 id="faqHeading" style="font-size:17px;letter-spacing:-0.02em;margin:0 0 12px">Frequently Asked Questions</h2>
+      <div class="fd-faq" id="faqList">
+        <details>
+          <summary><span>Does JSON / TS Studio upload API payloads or secrets?</span><span class="fd-chevron-slot"></span></summary>
+          <div>No. Formatting, smart repair, tree exploration, JSONPath evaluation, diffing, and schema generation run completely inside your browser memory with zero network calls.</div>
+        </details>
+        <details>
+          <summary><span>What happens when I paste a very large JSON file?</span><span class="fd-chevron-slot"></span></summary>
+          <div>Above 120 KB, syntax highlighting gracefully falls back to fast plain text escaping, and the Tree Explorer caps rendered nodes at 4,000 (depth 32) so the browser never freezes while full formatting, validation, and downloads still work cleanly.</div>
+        </details>
+        <details>
+          <summary><span>How does Auto-Repair avoid corrupting URLs or quotes inside strings?</span><span class="fd-chevron-slot"></span></summary>
+          <div>Repair uses a string-aware single-pass scanner instead of naive regexes, so <code>"https://example.com"</code>, escaped quotes, and commas inside valid double-quoted strings are preserved verbatim.</div>
+        </details>
+      </div>
     </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <span>&copy; 2026 ForgeDesk. Fast, private browser utilities.</span>
-      <div class="footer-links">
-        <a href="/about/">About</a>
-        <a href="/privacy/">Privacy</a>
-        <a href="/terms/">Terms</a>
-        <a href="/contact/">Contact</a>
-      </div>
-    </div>
-  </footer>
+  <div id="fd-footer-slot"></div>
 
   <script type="module">
+    import { initShell, createUndoStack, initSlidingTabs, bindDropzone, escapeHtml } from "/assets/shell.js";
+    import { icon } from "/assets/icons.js";
     import {
+      parseJson,
       formatJson,
       minifyJson,
       formatSortedJson,
+      highlightJsonToHtml,
+      diagnoseJsonIssues,
+      repairJson,
+      inspectJsonSafety,
+      buildJsonPath,
+      queryJsonPath,
       diffJsonStrings,
       jsonStringToTypeScript,
+      jsonStringToZod,
+      jsonStringToJsonSchema,
+      MAX_TREE_DEPTH,
+      MAX_TREE_NODES,
     } from "./tool.js";
-    import { downloadTextFile } from "/assets/app.js";
+
+    const shell = initShell({ toolSlug: "json-formatter" });
+    const STORAGE_KEY = "fd_json_studio_v1";
+
+    // Icons
+    document.getElementById("heroIcon").innerHTML = icon("braces", "fd-icon-lg");
+    document.getElementById("dropIcon").innerHTML = icon("upload");
+    document.getElementById("btnUndo").innerHTML = `${icon("undo", "fd-icon-sm")} Undo`;
+    document.getElementById("btnRedo").innerHTML = `${icon("redo", "fd-icon-sm")} Redo`;
+    document.querySelectorAll(".fd-chevron-slot").forEach((el) => {
+      el.innerHTML = icon("chevronDown", "fd-icon-chevron");
+    });
 
     const SAMPLE_JSON = JSON.stringify(
       {
@@ -259,10 +575,11 @@
         version: 2,
         active: true,
         "x-region": "ap-south-1",
-        owner: { name: "Dev Team", email: "team@example.com" },
+        owner: { name: "Dev Team", email: "team@example.com", verified: true },
         endpoints: [
           { path: "/health", method: "GET", auth: false },
           { path: "/invoices", method: "POST", auth: true, rateLimit: 60 },
+          { path: "/exports/pdf", method: "POST", auth: true, rateLimit: 20, tags: ["billing", "pdf"] },
         ],
         notes: null,
       },
@@ -270,242 +587,826 @@
       2
     );
 
-    const tabs = ["format", "diff", "ts"];
-    tabs.forEach((id) => {
-      document.getElementById(`tab-${id}`).addEventListener("click", () => {
-        tabs.forEach((other) => {
-          const active = other === id;
-          document.getElementById(`tab-${other}`).setAttribute("aria-selected", String(active));
-          document.getElementById(`panel-${other}`).classList.toggle("hidden", !active);
-        });
-      });
-    });
+    const SAMPLE_BROKEN = [
+      "// API config with comments, unquoted keys, single quotes & trailing commas",
+      "{",
+      "  service: 'forgedesk-api',",
+      '  url: "https://forgedesk-7pd.pages.dev/", // safe inside string',
+      "  enabled: True,",
+      "  retries: 3,",
+      "  tags: ['json', 'ts', 'zod',],",
+      "  notes: None,",
+      "}",
+    ].join("\n");
 
-    function showStatus(el, ok, message, snippet = "") {
-      el.classList.remove("hidden", "ok", "err");
-      el.classList.add(ok ? "ok" : "err");
-      el.textContent = message;
-      if (snippet) {
-        const pre = document.createElement("pre");
-        pre.className = "err-snippet";
-        pre.textContent = snippet;
-        el.appendChild(pre);
-      }
-    }
+    const SAMPLE_DIFF_LEFT = JSON.stringify(
+      { name: "ForgeDesk", version: 1, features: ["format", "minify"], debug: true, owner: { team: "Core" } },
+      null,
+      2
+    );
+    const SAMPLE_DIFF_RIGHT = JSON.stringify(
+      { name: "ForgeDesk", version: 2, features: ["format", "repair", "tree", "zod"], region: "global", owner: { team: "Platform" } },
+      null,
+      2
+    );
 
-    async function copyText(text, statusEl, label) {
-      if (!text) {
-        showStatus(statusEl, false, `Nothing to copy for ${label}.`);
-        return;
-      }
-      try {
-        await navigator.clipboard.writeText(text);
-        showStatus(statusEl, true, `${label} copied to clipboard.`);
-      } catch {
-        showStatus(statusEl, false, "Clipboard permission denied. Select the output text and press Ctrl+C.");
-      }
-    }
+    // State
+    let initialRaw = SAMPLE_JSON;
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved !== null) initialRaw = saved;
+    } catch { /* storage unavailable */ }
 
+    let currentMode = "format"; // format | minify | sort
+    let schemaTarget = "ts"; // ts | zod | jsonschema
+    let diffFilter = "all";
+    let lastOutput = "";
+    let lastParsedValue = undefined;
+    let lastDiffResult = null;
+    let lastPathMatches = [];
+    let lastSchemaCode = "";
+    let expandedPaths = new Set(["$", "$.owner", "$.endpoints"]);
+
+    const undoStack = createUndoStack(initialRaw, 60);
+    let undoTimer = null;
+
+    // DOM refs
     const jsonInput = document.getElementById("jsonInput");
-    const jsonOutput = document.getElementById("jsonOutput");
+    const inputHighlight = document.getElementById("inputHighlight");
+    const inputGutter = document.getElementById("inputGutter");
+    const inputViewport = document.getElementById("inputViewport");
+    const outputHighlight = document.getElementById("outputHighlight");
+    const outputGutter = document.getElementById("outputGutter");
+    const outputViewport = document.getElementById("outputViewport");
     const indentSelect = document.getElementById("indentSelect");
     const ciSort = document.getElementById("ciSort");
     const formatStatus = document.getElementById("formatStatus");
-    const formatStats = document.getElementById("formatStats");
+    const repairDiagBox = document.getElementById("repairDiagBox");
+    const btnRepair = document.getElementById("btnRepair");
+    const btnUndo = document.getElementById("btnUndo");
+    const btnRedo = document.getElementById("btnRedo");
+    const outModeBadge = document.getElementById("outModeBadge");
+    const payloadMetaBadge = document.getElementById("payloadMetaBadge");
 
-    jsonInput.value = SAMPLE_JSON;
-
-    function renderStats(stats) {
-      formatStats.textContent = "";
-      if (!stats) return;
-      [
-        `Type: ${stats.topLevelType}`,
-        `Keys: ${stats.keys}`,
-        `Max depth: ${stats.maxDepth}`,
-        `Chars: ${stats.characters.toLocaleString()}`,
-        `UTF-8 bytes: ${stats.bytes.toLocaleString()}`,
-      ].forEach((txt) => {
-        const span = document.createElement("span");
-        span.textContent = txt;
-        formatStats.appendChild(span);
-      });
-    }
-
-    function applyFormatResult(res, okLabel) {
-      if (!res.ok) {
-        jsonOutput.value = "";
-        renderStats(null);
-        const loc = res.error.line ? ` (Line ${res.error.line}, Column ${res.error.column})` : "";
-        showStatus(formatStatus, false, `Invalid JSON${loc}: ${res.error.message}`, res.error.snippet);
-        return;
-      }
-      jsonOutput.value = res.output;
-      renderStats(res.stats);
-      showStatus(formatStatus, true, `Valid JSON — ${okLabel}.`);
-    }
-
-    document.getElementById("btnFormat").addEventListener("click", () => {
-      applyFormatResult(formatJson(jsonInput.value, indentSelect.value), "formatted");
-    });
-    document.getElementById("btnMinify").addEventListener("click", () => {
-      applyFormatResult(minifyJson(jsonInput.value), "minified");
-    });
-    document.getElementById("btnSort").addEventListener("click", () => {
-      applyFormatResult(
-        formatSortedJson(jsonInput.value, indentSelect.value, { caseInsensitive: ciSort.checked }),
-        "keys sorted recursively"
-      );
-    });
-    document.getElementById("btnCopyJson").addEventListener("click", () => {
-      copyText(jsonOutput.value, formatStatus, "JSON output");
-    });
-    document.getElementById("btnDownloadJson").addEventListener("click", () => {
-      const content = jsonOutput.value || jsonInput.value;
-      if (!content.trim()) {
-        showStatus(formatStatus, false, "No JSON available to download.");
-        return;
-      }
-      downloadTextFile("formatted.json", content, "application/json;charset=utf-8");
-    });
-    document.getElementById("btnSampleJson").addEventListener("click", () => {
-      jsonInput.value = SAMPLE_JSON;
-      applyFormatResult(formatJson(jsonInput.value, indentSelect.value), "sample loaded");
-    });
-    document.getElementById("btnClearJson").addEventListener("click", () => {
-      jsonInput.value = "";
-      jsonOutput.value = "";
-      renderStats(null);
-      formatStatus.classList.add("hidden");
-    });
-
-    // Diff tab
     const diffLeft = document.getElementById("diffLeft");
     const diffRight = document.getElementById("diffRight");
-    const diffStatus = document.getElementById("diffStatus");
-    const diffResults = document.getElementById("diffResults");
+    const diffLeftHighlight = document.getElementById("diffLeftHighlight");
+    const diffRightHighlight = document.getElementById("diffRightHighlight");
+    const diffLeftGutter = document.getElementById("diffLeftGutter");
+    const diffRightGutter = document.getElementById("diffRightGutter");
+    const diffLeftViewport = document.getElementById("diffLeftViewport");
+    const diffRightViewport = document.getElementById("diffRightViewport");
 
-    function loadSampleDiff() {
-      diffLeft.value = JSON.stringify({ name: "ForgeDesk", version: 1, features: ["format", "minify"], debug: true }, null, 2);
-      diffRight.value = JSON.stringify({ name: "ForgeDesk", version: 2, features: ["format", "diff", "ts"], region: "global" }, null, 2);
+    // Sync gutter scroll with code viewport
+    const bindScrollSync = (vp, gutter) => {
+      vp.addEventListener("scroll", () => { gutter.scrollTop = vp.scrollTop; }, { passive: true });
+    };
+    bindScrollSync(inputViewport, inputGutter);
+    bindScrollSync(outputViewport, outputGutter);
+    bindScrollSync(diffLeftViewport, diffLeftGutter);
+    bindScrollSync(diffRightViewport, diffRightGutter);
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return `${bytes.toLocaleString()} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
     }
-    loadSampleDiff();
 
-    function renderDiff() {
-      diffResults.textContent = "";
-      const res = diffJsonStrings(diffLeft.value, diffRight.value);
-      if (!res.ok) {
-        const loc = res.error.line ? ` (Line ${res.error.line}, Column ${res.error.column})` : "";
-        showStatus(diffStatus, false, `Invalid ${res.side} JSON${loc}: ${res.error.message}`, res.error.snippet);
+    function renderGutter(el, lineCount, errorLine = null) {
+      const cap = Math.min(lineCount, 20000);
+      if (errorLine && errorLine >= 1 && errorLine <= cap) {
+        const parts = [];
+        for (let i = 1; i <= cap; i++) {
+          parts.push(i === errorLine ? `<span class="err-line">${i}</span>` : String(i));
+        }
+        el.innerHTML = parts.join("\n");
+      } else {
+        const nums = [];
+        for (let i = 1; i <= cap; i++) nums.push(i);
+        el.textContent = nums.join("\n");
+      }
+    }
+
+    function updateUndoButtons() {
+      btnUndo.disabled = !undoStack.canUndo();
+      btnRedo.disabled = !undoStack.canRedo();
+    }
+
+    function saveDraft(val) {
+      try {
+        if (val.length < 400_000) localStorage.setItem(STORAGE_KEY, val);
+      } catch { /* ignore quota error */ }
+    }
+
+    function setStatus(el, kind, message, snippet = "") {
+      el.className = `fd-status ${kind}`;
+      el.textContent = "";
+      const ic = document.createElement("span");
+      ic.style.display = "inline-flex";
+      ic.style.marginTop = "1px";
+      ic.innerHTML = icon(kind === "ok" ? "check" : "alert", "fd-icon-sm");
+      const wrap = document.createElement("div");
+      wrap.style.flex = "1";
+      wrap.style.minWidth = "0";
+      const msgDiv = document.createElement("div");
+      msgDiv.textContent = message;
+      wrap.appendChild(msgDiv);
+      if (snippet) {
+        const pre = document.createElement("pre");
+        pre.className = "js-err-snippet";
+        pre.textContent = snippet;
+        wrap.appendChild(pre);
+      }
+      el.append(ic, wrap);
+    }
+
+    function renderCodePanel(highlightEl, gutterEl, text, errorLine = null) {
+      const hl = highlightJsonToHtml(text, { errorLine });
+      highlightEl.innerHTML = hl.html;
+      renderGutter(gutterEl, hl.lineCount, errorLine);
+      return hl.truncated;
+    }
+
+    function updateStats(stats, safety) {
+      document.getElementById("statType").textContent = stats ? stats.topLevelType : "—";
+      document.getElementById("statKeys").textContent = stats ? stats.keys.toLocaleString() : "0";
+      document.getElementById("statDepth").textContent = stats ? String(stats.maxDepth) : "0";
+      document.getElementById("statChars").textContent = (stats ? stats.characters : jsonInput.value.length).toLocaleString();
+      const b = stats ? stats.bytes : safety.bytes;
+      document.getElementById("statBytes").textContent = formatBytes(b);
+      payloadMetaBadge.textContent = `${formatBytes(b)}${safety.highlightDisabled ? " · Highlight guard" : ""}`;
+    }
+
+    function renderEditor(pushUndo = false) {
+      const raw = jsonInput.value;
+      saveDraft(raw);
+      if (pushUndo) {
+        undoStack.push(raw);
+        updateUndoButtons();
+      }
+
+      const parsed = parseJson(raw);
+      const safety = inspectJsonSafety(raw, parsed.ok ? parsed.value : undefined);
+      lastParsedValue = parsed.ok ? parsed.value : undefined;
+
+      if (!parsed.ok) {
+        const errLine = parsed.error.line || null;
+        const inTrunc = renderCodePanel(inputHighlight, inputGutter, raw, errLine);
+        outputHighlight.textContent = "";
+        renderGutter(outputGutter, 1);
+        lastOutput = "";
+        outModeBadge.textContent = "Error";
+        updateStats(null, safety);
+
+        const diag = diagnoseJsonIssues(raw);
+        if (diag.hasRepairable) {
+          const totalFixes = diag.issues.reduce((sum, it) => sum + it.count, 0);
+          btnRepair.classList.remove("fd-hidden");
+          btnRepair.innerHTML = `${icon("sparkles", "fd-icon-sm")} Auto-Repair JSON (${totalFixes})`;
+          repairDiagBox.classList.remove("fd-hidden");
+          repairDiagBox.innerHTML = diag.issues
+            .map((it) => `<div class="js-diag-item"><span class="fd-badge fd-badge-warning tabular">${it.count}</span><span>${escapeHtml(it.label)}</span></div>`)
+            .join("");
+        } else {
+          btnRepair.classList.add("fd-hidden");
+          repairDiagBox.classList.add("fd-hidden");
+          repairDiagBox.innerHTML = "";
+        }
+
+        const loc = errLine ? ` (Line ${errLine}, Col ${parsed.error.column})` : "";
+        setStatus(
+          formatStatus,
+          "err",
+          `Invalid JSON${loc}: ${parsed.error.message}${inTrunc ? " (large file highlight paused)" : ""}`,
+          parsed.error.snippet
+        );
+      } else {
+        btnRepair.classList.add("fd-hidden");
+        repairDiagBox.classList.add("fd-hidden");
+        repairDiagBox.innerHTML = "";
+
+        let res;
+        if (currentMode === "minify") {
+          res = minifyJson(raw);
+          outModeBadge.textContent = "Minified";
+        } else if (currentMode === "sort") {
+          res = formatSortedJson(raw, indentSelect.value, { caseInsensitive: ciSort.checked });
+          outModeBadge.textContent = ciSort.checked ? "Sorted (A–z)" : "Sorted";
+        } else {
+          res = formatJson(raw, indentSelect.value);
+          outModeBadge.textContent = "Formatted";
+        }
+        lastOutput = res.output;
+        renderCodePanel(inputHighlight, inputGutter, raw, null);
+        const outTrunc = renderCodePanel(outputHighlight, outputGutter, res.output, null);
+        updateStats(res.stats, safety);
+
+        if (safety.isLarge || outTrunc) {
+          setStatus(formatStatus, "warn", `Valid JSON (${formatBytes(res.stats.bytes)}). Large-payload guard paused syntax highlighting to keep editing smooth.`);
+        } else {
+          setStatus(formatStatus, "ok", `Valid JSON — ${res.stats.keys.toLocaleString()} key(s), max depth ${res.stats.maxDepth}, ${formatBytes(res.stats.bytes)}.`);
+        }
+      }
+
+      if (activeTab === "tree") renderTree();
+      if (activeTab === "path") runPathQuery();
+      if (activeTab === "schema") renderSchema();
+    }
+
+    // ---- Tree Explorer ----
+    const treeContainer = document.getElementById("treeContainer");
+    const treeError = document.getElementById("treeError");
+    const treeSearch = document.getElementById("treeSearch");
+    const treeNodeBadge = document.getElementById("treeNodeBadge");
+    const treeTruncBadge = document.getElementById("treeTruncBadge");
+
+    function matchesTreeFilter(val, keyLabel, path, q) {
+      if (!q) return true;
+      if (String(keyLabel).toLowerCase().includes(q) || path.toLowerCase().includes(q)) return true;
+      if (val === null) return "null".includes(q);
+      if (typeof val !== "object") return String(val).toLowerCase().includes(q);
+      if (Array.isArray(val)) {
+        return val.some((el, idx) => matchesTreeFilter(el, idx, `${path}[${idx}]`, q));
+      }
+      return Object.entries(val).some(([k, v]) => matchesTreeFilter(v, k, `${path}.${k}`, q));
+    }
+
+    function renderTree() {
+      treeContainer.textContent = "";
+      if (lastParsedValue === undefined) {
+        treeError.classList.remove("fd-hidden");
+        setStatus(treeError, "err", "Fix or Auto-Repair JSON in the Editor tab to explore its tree.");
+        treeNodeBadge.textContent = "0 nodes";
+        treeTruncBadge.classList.add("fd-hidden");
         return;
       }
-      const { added, removed, changed, summary } = res.diff;
-      if (summary.identical) {
-        showStatus(diffStatus, true, "Identical JSON structures — 0 differences found.");
-        return;
-      }
-      showStatus(
-        diffStatus,
-        true,
-        `${summary.total} difference(s): +${summary.added} added, -${summary.removed} removed, ~${summary.changed} changed.`
-      );
+      treeError.classList.add("fd-hidden");
+      const query = treeSearch.value.trim().toLowerCase();
+      let nodeCount = 0;
+      let truncated = false;
+      const frag = document.createDocumentFragment();
 
-      const table = document.createElement("table");
-      table.className = "items-table";
-      table.setAttribute("aria-label", "JSON diff summary");
-      const thead = document.createElement("thead");
-      const hrow = document.createElement("tr");
-      ["Type", "Path", "Before", "After"].forEach((h) => {
-        const th = document.createElement("th");
-        th.textContent = h;
-        hrow.appendChild(th);
-      });
-      thead.appendChild(hrow);
-      table.appendChild(thead);
+      const buildNode = (val, keyLabel, segments, depth, isRoot = false) => {
+        if (nodeCount >= MAX_TREE_NODES || depth > MAX_TREE_DEPTH) {
+          truncated = true;
+          return;
+        }
+        const path = buildJsonPath(segments);
+        if (query && !matchesTreeFilter(val, keyLabel ?? "", path, query)) return;
+        nodeCount++;
 
-      const tbody = document.createElement("tbody");
-      const addRow = (type, cls, path, before, after) => {
-        const tr = document.createElement("tr");
-        const tdType = document.createElement("td");
-        const badge = document.createElement("span");
-        badge.className = `diff-badge ${cls}`;
-        badge.textContent = type;
-        tdType.appendChild(badge);
+        const isArr = Array.isArray(val);
+        const isObj = val !== null && typeof val === "object" && !isArr;
+        const isBranch = isArr || isObj;
+        const isOpen = query ? true : expandedPaths.has(path);
 
-        const tdPath = document.createElement("td");
-        tdPath.className = "mono-cell";
-        tdPath.textContent = path;
+        const row = document.createElement("div");
+        row.className = "fd-tree-row";
+        row.style.paddingLeft = `${Math.max(4, depth * 18)}px`;
+        row.setAttribute("role", "treeitem");
+        if (isBranch) row.setAttribute("aria-expanded", String(isOpen));
 
-        const tdBefore = document.createElement("td");
-        tdBefore.className = "mono-cell";
-        tdBefore.textContent = before;
+        if (isBranch) {
+          const tog = document.createElement("button");
+          tog.type = "button";
+          tog.className = "fd-tree-toggle";
+          tog.setAttribute("aria-expanded", String(isOpen));
+          tog.setAttribute("aria-label", `${isOpen ? "Collapse" : "Expand"} ${path}`);
+          tog.innerHTML = icon("chevronDown", "fd-icon-sm");
+          tog.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (expandedPaths.has(path)) expandedPaths.delete(path);
+            else expandedPaths.add(path);
+            renderTree();
+          });
+          row.appendChild(tog);
+        } else {
+          const spacer = document.createElement("span");
+          spacer.style.display = "inline-block";
+          spacer.style.width = "16px";
+          row.appendChild(spacer);
+        }
 
-        const tdAfter = document.createElement("td");
-        tdAfter.className = "mono-cell";
-        tdAfter.textContent = after;
+        if (!isRoot) {
+          const keyEl = document.createElement("span");
+          keyEl.className = "js-tree-key";
+          keyEl.textContent = typeof keyLabel === "number" ? `[${keyLabel}]` : JSON.stringify(String(keyLabel));
+          row.appendChild(keyEl);
+          const colon = document.createElement("span");
+          colon.className = "syn-punct";
+          colon.textContent = ": ";
+          row.appendChild(colon);
+        } else {
+          const rootTag = document.createElement("span");
+          rootTag.className = "js-tree-key";
+          rootTag.textContent = "$";
+          row.appendChild(rootTag);
+          const colon = document.createElement("span");
+          colon.className = "syn-punct";
+          colon.textContent = " ";
+          row.appendChild(colon);
+        }
 
-        tr.append(tdType, tdPath, tdBefore, tdAfter);
-        tbody.appendChild(tr);
+        if (isBranch) {
+          const len = isArr ? val.length : Object.keys(val).length;
+          const badge = document.createElement("span");
+          badge.className = "js-tree-meta";
+          badge.textContent = isArr ? `Array [${len}]` : `Object {${len}}`;
+          row.appendChild(badge);
+        } else {
+          const valSpan = document.createElement("span");
+          if (val === null) {
+            valSpan.className = "syn-null";
+            valSpan.textContent = "null";
+          } else if (typeof val === "string") {
+            valSpan.className = "syn-str";
+            valSpan.textContent = JSON.stringify(val);
+          } else if (typeof val === "number") {
+            valSpan.className = "syn-num tabular";
+            valSpan.textContent = String(val);
+          } else if (typeof val === "boolean") {
+            valSpan.className = "syn-bool";
+            valSpan.textContent = String(val);
+          }
+          row.appendChild(valSpan);
+        }
+
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "js-tree-path-btn";
+        copyBtn.textContent = "Copy path";
+        copyBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          shell.copyText(path, `Copied ${path}`);
+        });
+        row.appendChild(copyBtn);
+
+        row.addEventListener("click", () => {
+          treeContainer.querySelectorAll(".js-tree-node-active").forEach((n) => n.classList.remove("js-tree-node-active"));
+          row.classList.add("js-tree-node-active");
+          shell.copyText(path, `Copied ${path}`);
+        });
+
+        frag.appendChild(row);
+
+        if (isBranch && isOpen) {
+          if (isArr) {
+            for (let i = 0; i < val.length; i++) {
+              buildNode(val[i], i, [...segments, i], depth + 1, false);
+              if (truncated) break;
+            }
+          } else {
+            for (const [k, v] of Object.entries(val)) {
+              buildNode(v, k, [...segments, k], depth + 1, false);
+              if (truncated) break;
+            }
+          }
+        }
       };
 
-      added.forEach((e) => addRow("Added", "diff-add", e.path, "—", JSON.stringify(e.value)));
-      removed.forEach((e) => addRow("Removed", "diff-rem", e.path, JSON.stringify(e.value), "—"));
-      changed.forEach((e) => addRow("Changed", "diff-chg", e.path, JSON.stringify(e.before), JSON.stringify(e.after)));
-
-      table.appendChild(tbody);
-      diffResults.appendChild(table);
+      buildNode(lastParsedValue, "$", [], 0, true);
+      if (nodeCount === 0) {
+        const empty = document.createElement("div");
+        empty.className = "fd-muted fd-small";
+        empty.style.padding = "12px";
+        empty.textContent = query ? `No nodes matched "${treeSearch.value}".` : "Empty JSON value.";
+        frag.appendChild(empty);
+      }
+      treeContainer.appendChild(frag);
+      treeNodeBadge.textContent = `${nodeCount.toLocaleString()} nodes`;
+      treeTruncBadge.classList.toggle("fd-hidden", !truncated);
     }
 
-    document.getElementById("btnDiff").addEventListener("click", renderDiff);
+    function collectExpandablePaths(val, segments = [], depth = 0, out = new Set()) {
+      if (out.size >= 1500 || depth > 12) return out;
+      if (val !== null && typeof val === "object") {
+        out.add(buildJsonPath(segments));
+        if (Array.isArray(val)) {
+          val.forEach((el, idx) => collectExpandablePaths(el, [...segments, idx], depth + 1, out));
+        } else {
+          Object.entries(val).forEach(([k, v]) => collectExpandablePaths(v, [...segments, k], depth + 1, out));
+        }
+      }
+      return out;
+    }
+
+    document.getElementById("btnExpandAll").addEventListener("click", () => {
+      if (lastParsedValue === undefined) return;
+      expandedPaths = collectExpandablePaths(lastParsedValue);
+      renderTree();
+    });
+    document.getElementById("btnCollapseAll").addEventListener("click", () => {
+      expandedPaths = new Set(["$"]);
+      renderTree();
+    });
+    treeSearch.addEventListener("input", renderTree);
+
+    // ---- JSONPath Query ----
+    const pathInput = document.getElementById("pathInput");
+    const pathStatus = document.getElementById("pathStatus");
+    const pathResults = document.getElementById("pathResults");
+    const pathMatchBadge = document.getElementById("pathMatchBadge");
+
+    function runPathQuery() {
+      pathResults.textContent = "";
+      lastPathMatches = [];
+      if (lastParsedValue === undefined) {
+        pathMatchBadge.textContent = "0 matches";
+        setStatus(pathStatus, "err", "Fix or Auto-Repair JSON in the Editor tab before running JSONPath queries.");
+        return;
+      }
+      const res = queryJsonPath(lastParsedValue, pathInput.value);
+      if (!res.ok) {
+        pathMatchBadge.textContent = "0 matches";
+        setStatus(pathStatus, "err", res.error);
+        return;
+      }
+      lastPathMatches = res.matches;
+      pathMatchBadge.textContent = `${res.matches.length.toLocaleString()} match${res.matches.length === 1 ? "" : "es"}`;
+      if (res.matches.length === 0) {
+        setStatus(pathStatus, "warn", `No nodes matched "${pathInput.value}".`);
+        return;
+      }
+      setStatus(pathStatus, "ok", `Matched ${res.matches.length} node(s)${res.truncated ? " (capped at 1,000)" : ""}.`);
+      res.matches.slice(0, 120).forEach((m) => {
+        const card = document.createElement("div");
+        card.className = "js-match-card";
+        const head = document.createElement("div");
+        head.className = "js-match-head";
+        const pathBtn = document.createElement("button");
+        pathBtn.type = "button";
+        pathBtn.className = "js-path-btn";
+        pathBtn.textContent = m.path;
+        pathBtn.addEventListener("click", () => shell.copyText(m.path, `Copied ${m.path}`));
+        const copyValBtn = document.createElement("button");
+        copyValBtn.type = "button";
+        copyValBtn.className = "fd-btn fd-btn-sm";
+        copyValBtn.textContent = "Copy value";
+        const valText = JSON.stringify(m.value, null, 2);
+        copyValBtn.addEventListener("click", () => shell.copyText(valText, "Copied match value"));
+        head.append(pathBtn, copyValBtn);
+
+        const pre = document.createElement("pre");
+        pre.className = "js-match-pre";
+        pre.innerHTML = highlightJsonToHtml(valText, { maxChars: 12000 }).html;
+        card.append(head, pre);
+        pathResults.appendChild(card);
+      });
+    }
+
+    document.getElementById("btnRunPath").addEventListener("click", runPathQuery);
+    pathInput.addEventListener("input", runPathQuery);
+    document.querySelectorAll("[data-jp]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        pathInput.value = chip.dataset.jp;
+        runPathQuery();
+      });
+    });
+    document.getElementById("btnCopyPathJson").addEventListener("click", () => {
+      if (!lastPathMatches.length) return shell.showToast("No query results to copy", "warn");
+      shell.copyText(JSON.stringify(lastPathMatches.map((m) => m.value), null, 2), "Copied matched JSON values");
+    });
+    document.getElementById("btnDownloadPathJson").addEventListener("click", () => {
+      if (!lastPathMatches.length) return shell.showToast("No query results to download", "warn");
+      shell.downloadFile("jsonpath-results.json", JSON.stringify(lastPathMatches, null, 2), "application/json;charset=utf-8");
+    });
+
+    // ---- Schema & Code Generator ----
+    const schemaRootName = document.getElementById("schemaRootName");
+    const tsStyleSelect = document.getElementById("tsStyleSelect");
+    const tsReadonly = document.getElementById("tsReadonly");
+    const schemaStrictNull = document.getElementById("schemaStrictNull");
+    const schemaOptionalAll = document.getElementById("schemaOptionalAll");
+    const schemaStatus = document.getElementById("schemaStatus");
+    const schemaOutput = document.getElementById("schemaOutput");
+
+    function renderSchema() {
+      const showTsOnly = schemaTarget === "ts";
+      document.getElementById("tsStyleWrap").classList.toggle("fd-hidden", !showTsOnly);
+      tsStyleSelect.classList.toggle("fd-hidden", !showTsOnly);
+      document.getElementById("tsReadonlyWrap").classList.toggle("fd-hidden", !showTsOnly);
+
+      const opts = {
+        style: tsStyleSelect.value,
+        readonly: tsReadonly.checked,
+        strictNull: schemaStrictNull.checked,
+        optionalAll: schemaOptionalAll.checked,
+      };
+      const rootName = schemaRootName.value.trim() || "Root";
+
+      let res;
+      if (schemaTarget === "zod") {
+        res = jsonStringToZod(jsonInput.value, rootName, opts);
+        if (res.ok) lastSchemaCode = res.code;
+      } else if (schemaTarget === "jsonschema") {
+        res = jsonStringToJsonSchema(jsonInput.value, rootName, opts);
+        if (res.ok) lastSchemaCode = res.json;
+      } else {
+        res = jsonStringToTypeScript(jsonInput.value, rootName, opts);
+        if (res.ok) lastSchemaCode = res.code;
+      }
+
+      if (!res.ok) {
+        lastSchemaCode = "";
+        schemaOutput.textContent = "";
+        const loc = res.error.line ? ` (Line ${res.error.line}, Col ${res.error.column})` : "";
+        setStatus(schemaStatus, "err", `Fix JSON in Editor tab first${loc}: ${res.error.message}`, res.error.snippet);
+        return;
+      }
+
+      if (schemaTarget === "jsonschema") {
+        schemaOutput.innerHTML = highlightJsonToHtml(lastSchemaCode).html;
+      } else {
+        schemaOutput.textContent = lastSchemaCode;
+      }
+      const label = schemaTarget === "zod" ? "Zod schema" : schemaTarget === "jsonschema" ? "JSON Schema (Draft 2020-12)" : `TypeScript ${opts.style}`;
+      setStatus(schemaStatus, "ok", `Generated ${label} for root "${rootName}".`);
+    }
+
+    initSlidingTabs(document.getElementById("schemaTargetTabs"), (tabId) => {
+      schemaTarget = tabId;
+      renderSchema();
+    });
+    [schemaRootName, tsStyleSelect, tsReadonly, schemaStrictNull, schemaOptionalAll].forEach((el) => {
+      el.addEventListener("input", renderSchema);
+      el.addEventListener("change", renderSchema);
+    });
+    document.getElementById("btnCopySchema").addEventListener("click", () => {
+      if (!lastSchemaCode) return shell.showToast("Nothing to copy yet", "warn");
+      shell.copyText(lastSchemaCode, "Generated schema copied");
+    });
+    document.getElementById("btnDownloadSchema").addEventListener("click", () => {
+      if (!lastSchemaCode) return shell.showToast("Generate valid schema first", "warn");
+      const base = (schemaRootName.value.trim() || "root").replace(/[^A-Za-z0-9_-]/g, "_").toLowerCase();
+      const ext = schemaTarget === "zod" ? "zod.ts" : schemaTarget === "jsonschema" ? "schema.json" : "ts";
+      const mime = schemaTarget === "jsonschema" ? "application/json" : "text/typescript";
+      shell.downloadFile(`${base}.${ext}`, lastSchemaCode + "\n", `${mime};charset=utf-8`);
+    });
+
+    // ---- Diff View ----
+    const diffStatus = document.getElementById("diffStatus");
+    const diffTableWrap = document.getElementById("diffTableWrap");
+    const diffTableBody = document.getElementById("diffTableBody");
+
+    function renderDiffEditors(leftErrLine = null, rightErrLine = null) {
+      renderCodePanel(diffLeftHighlight, diffLeftGutter, diffLeft.value, leftErrLine);
+      renderCodePanel(diffRightHighlight, diffRightGutter, diffRight.value, rightErrLine);
+    }
+
+    function runDiff() {
+      const res = diffJsonStrings(diffLeft.value, diffRight.value);
+      diffTableBody.textContent = "";
+      if (!res.ok) {
+        lastDiffResult = null;
+        diffTableWrap.classList.add("fd-hidden");
+        const errLine = res.error.line || null;
+        renderDiffEditors(res.side === "left" ? errLine : null, res.side === "right" ? errLine : null);
+        setStatus(diffStatus, "err", `Invalid ${res.side} JSON (Line ${res.error.line || "?"}, Col ${res.error.column || "?"}): ${res.error.message}`, res.error.snippet);
+        return;
+      }
+
+      renderDiffEditors(null, null);
+      lastDiffResult = res.diff;
+      const { added, removed, changed, summary } = res.diff;
+      if (summary.identical) {
+        diffTableWrap.classList.add("fd-hidden");
+        setStatus(diffStatus, "ok", "Identical JSON structures — 0 differences found.");
+        return;
+      }
+
+      setStatus(diffStatus, "ok", `${summary.total} difference(s): +${summary.added} added, -${summary.removed} removed, ~${summary.changed} changed.`);
+
+      const rows = [];
+      if (diffFilter === "all" || diffFilter === "added") {
+        added.forEach((e) => rows.push({ kind: "Added", cls: "fd-badge-success", rowCls: "js-diff-row-add", path: e.path, before: "—", after: JSON.stringify(e.value) }));
+      }
+      if (diffFilter === "all" || diffFilter === "removed") {
+        removed.forEach((e) => rows.push({ kind: "Removed", cls: "fd-badge-danger", rowCls: "js-diff-row-rem", path: e.path, before: JSON.stringify(e.value), after: "—" }));
+      }
+      if (diffFilter === "all" || diffFilter === "changed") {
+        changed.forEach((e) => rows.push({ kind: "Changed", cls: "fd-badge-accent", rowCls: "js-diff-row-chg", path: e.path, before: JSON.stringify(e.before), after: JSON.stringify(e.after) }));
+      }
+
+      if (rows.length === 0) {
+        diffTableWrap.classList.add("fd-hidden");
+        return;
+      }
+      diffTableWrap.classList.remove("fd-hidden");
+      rows.forEach((r) => {
+        const tr = document.createElement("tr");
+        tr.className = r.rowCls;
+        const tdType = document.createElement("td");
+        tdType.innerHTML = `<span class="fd-badge ${r.cls}">${r.kind}</span>`;
+        const tdPath = document.createElement("td");
+        const pBtn = document.createElement("button");
+        pBtn.type = "button";
+        pBtn.className = "js-path-btn";
+        pBtn.textContent = r.path;
+        pBtn.addEventListener("click", () => shell.copyText(r.path, `Copied ${r.path}`));
+        tdPath.appendChild(pBtn);
+        const tdBefore = document.createElement("td");
+        tdBefore.className = "js-mono-cell";
+        tdBefore.textContent = r.before;
+        const tdAfter = document.createElement("td");
+        tdAfter.className = "js-mono-cell";
+        tdAfter.textContent = r.after;
+        tr.append(tdType, tdPath, tdBefore, tdAfter);
+        diffTableBody.appendChild(tr);
+      });
+    }
+
+    diffLeft.value = SAMPLE_DIFF_LEFT;
+    diffRight.value = SAMPLE_DIFF_RIGHT;
+    diffLeft.addEventListener("input", runDiff);
+    diffRight.addEventListener("input", runDiff);
+    document.getElementById("btnRunDiff").addEventListener("click", runDiff);
     document.getElementById("btnDiffSwap").addEventListener("click", () => {
       const tmp = diffLeft.value;
       diffLeft.value = diffRight.value;
       diffRight.value = tmp;
-      renderDiff();
+      runDiff();
+      shell.showToast("Swapped diff sides", "info");
     });
     document.getElementById("btnDiffSample").addEventListener("click", () => {
-      loadSampleDiff();
-      renderDiff();
+      diffLeft.value = SAMPLE_DIFF_LEFT;
+      diffRight.value = SAMPLE_DIFF_RIGHT;
+      runDiff();
+    });
+    document.getElementById("btnDiffUseMain").addEventListener("click", () => {
+      diffLeft.value = jsonInput.value;
+      runDiff();
+      shell.showToast("Loaded editor JSON into Left side", "info");
+    });
+    document.querySelectorAll(".js-diff-filter").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        diffFilter = btn.dataset.filter;
+        document.querySelectorAll(".js-diff-filter").forEach((b) => b.classList.toggle("is-active", b === btn));
+        runDiff();
+      });
+    });
+    document.getElementById("btnCopyDiffReport").addEventListener("click", () => {
+      if (!lastDiffResult) return shell.showToast("Run a valid diff first", "warn");
+      shell.copyText(JSON.stringify(lastDiffResult, null, 2), "Diff JSON report copied");
     });
 
-    // TypeScript tab
-    const tsInput = document.getElementById("tsInput");
-    const tsOutput = document.getElementById("tsOutput");
-    const tsRootName = document.getElementById("tsRootName");
-    const tsStatus = document.getElementById("tsStatus");
+    // ---- Main Tabs ----
+    let activeTab = "editor";
+    const tabPanels = ["editor", "tree", "path", "schema", "diff"];
+    initSlidingTabs(document.getElementById("mainTabs"), (tabId) => {
+      activeTab = tabId;
+      tabPanels.forEach((id) => {
+        const panel = document.getElementById(`panel-${id}`);
+        panel.classList.toggle("fd-hidden", id !== tabId);
+        if (id === tabId) {
+          panel.classList.remove("fd-panel-swap");
+          void panel.offsetWidth;
+          panel.classList.add("fd-panel-swap");
+        }
+      });
+      if (tabId === "tree") renderTree();
+      if (tabId === "path") runPathQuery();
+      if (tabId === "schema") renderSchema();
+      if (tabId === "diff") runDiff();
+    });
 
-    tsInput.value = SAMPLE_JSON;
+    // ---- Actions ----
+    const doUndo = () => {
+      const prev = undoStack.undo();
+      if (prev === null) return;
+      jsonInput.value = prev;
+      updateUndoButtons();
+      renderEditor(false);
+      shell.showToast("Undone", "info", { duration: 1500 });
+    };
+    const doRedo = () => {
+      const next = undoStack.redo();
+      if (next === null) return;
+      jsonInput.value = next;
+      updateUndoButtons();
+      renderEditor(false);
+      shell.showToast("Redone", "info", { duration: 1500 });
+    };
 
-    function runTsGen() {
-      const res = jsonStringToTypeScript(tsInput.value, tsRootName.value || "Root");
+    btnUndo.addEventListener("click", doUndo);
+    btnRedo.addEventListener("click", doRedo);
+
+    jsonInput.addEventListener("input", () => {
+      clearTimeout(undoTimer);
+      undoTimer = setTimeout(() => {
+        undoStack.push(jsonInput.value);
+        updateUndoButtons();
+      }, 350);
+      renderEditor(false);
+    });
+
+    jsonInput.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+        e.preventDefault();
+        currentMode = "format";
+        renderEditor(true);
+        if (lastOutput) shell.showToast("Formatted JSON", "ok", { duration: 1400 });
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
+        e.preventDefault();
+        doUndo();
+      } else if ((e.metaKey || e.ctrlKey) && ((e.key.toLowerCase() === "z" && e.shiftKey) || e.key.toLowerCase() === "y")) {
+        e.preventDefault();
+        doRedo();
+      }
+    });
+
+    document.getElementById("btnFormat").addEventListener("click", () => {
+      currentMode = "format";
+      renderEditor(false);
+      if (lastOutput) {
+        jsonInput.value = lastOutput;
+        renderEditor(true);
+        shell.showToast("Formatted JSON", "ok");
+      }
+    });
+    document.getElementById("btnMinify").addEventListener("click", () => {
+      currentMode = "minify";
+      renderEditor(false);
+      if (lastOutput) shell.showToast("Minified output ready", "ok");
+    });
+    document.getElementById("btnSort").addEventListener("click", () => {
+      currentMode = "sort";
+      renderEditor(false);
+      if (lastOutput) shell.showToast("Sorted object keys recursively", "ok");
+    });
+    document.getElementById("btnUseOutput").addEventListener("click", () => {
+      if (!lastOutput) return shell.showToast("No valid output to apply", "warn");
+      jsonInput.value = lastOutput;
+      currentMode = "format";
+      renderEditor(true);
+      shell.showToast("Applied output to editor", "ok");
+    });
+    document.getElementById("btnRepair").addEventListener("click", () => {
+      const res = repairJson(jsonInput.value, indentSelect.value);
       if (!res.ok) {
-        tsOutput.value = "";
-        const loc = res.error.line ? ` (Line ${res.error.line}, Column ${res.error.column})` : "";
-        showStatus(tsStatus, false, `Invalid JSON${loc}: ${res.error.message}`, res.error.snippet);
+        setStatus(formatStatus, "err", `Could not fully repair JSON (Line ${res.error.line || "?"}, Col ${res.error.column || "?"}): ${res.error.message}`, res.error.snippet);
+        shell.showToast("Partial repair still has syntax errors", "warn");
         return;
       }
-      tsOutput.value = res.code;
-      showStatus(tsStatus, true, "TypeScript interfaces generated successfully.");
-    }
-
-    document.getElementById("btnGenTs").addEventListener("click", runTsGen);
-    document.getElementById("btnCopyTs").addEventListener("click", () => {
-      copyText(tsOutput.value, tsStatus, "TypeScript code");
-    });
-    document.getElementById("btnDownloadTs").addEventListener("click", () => {
-      if (!tsOutput.value.trim()) {
-        showStatus(tsStatus, false, "Generate TypeScript output before downloading.");
-        return;
-      }
-      const safeName = (tsRootName.value || "types").replace(/[^A-Za-z0-9_-]/g, "_").toLowerCase() || "types";
-      downloadTextFile(`${safeName}.ts`, tsOutput.value + "\n", "text/typescript;charset=utf-8");
-    });
-    document.getElementById("btnTsFromMain").addEventListener("click", () => {
-      tsInput.value = jsonInput.value;
-      runTsGen();
+      const prev = jsonInput.value;
+      const summary = res.changes.map((c) => `${c.count}× ${c.label}`).join(" · ");
+      jsonInput.value = res.repaired;
+      currentMode = "format";
+      renderEditor(true);
+      shell.showToast(`Repaired: ${summary || "formatted JSON"}`, "ok", {
+        duration: 4500,
+        actionLabel: "Undo",
+        onAction: () => {
+          jsonInput.value = prev;
+          renderEditor(true);
+        },
+      });
     });
 
-    // Initial render
-    applyFormatResult(formatJson(jsonInput.value, indentSelect.value), "sample loaded");
+    indentSelect.addEventListener("change", () => renderEditor(false));
+    ciSort.addEventListener("change", () => {
+      if (currentMode === "sort") renderEditor(false);
+    });
+    document.getElementById("btnCopyJson").addEventListener("click", () => {
+      if (!lastOutput) return shell.showToast("Nothing valid to copy", "warn");
+      shell.copyText(lastOutput, "Copied JSON output");
+    });
+    document.getElementById("btnDownloadJson").addEventListener("click", () => {
+      const content = lastOutput || jsonInput.value;
+      if (!content.trim()) return shell.showToast("No JSON to download", "warn");
+      shell.downloadFile(currentMode === "minify" ? "minified.json" : "formatted.json", content, "application/json;charset=utf-8");
+    });
+    document.getElementById("btnLoadSample").addEventListener("click", () => {
+      jsonInput.value = SAMPLE_JSON;
+      currentMode = "format";
+      renderEditor(true);
+      shell.showToast("Loaded sample API payload", "info");
+    });
+    document.getElementById("btnLoadBroken").addEventListener("click", () => {
+      jsonInput.value = SAMPLE_BROKEN;
+      currentMode = "format";
+      renderEditor(true);
+      shell.showToast("Loaded malformed JSON — click Auto-Repair JSON", "warn");
+    });
+    document.getElementById("btnClear").addEventListener("click", () => {
+      jsonInput.value = "";
+      renderEditor(true);
+    });
+
+    // Dropzone
+    bindDropzone(document.getElementById("jsonDropzone"), async (files) => {
+      const file = files[0];
+      const text = await file.text();
+      jsonInput.value = text;
+      currentMode = "format";
+      renderEditor(true);
+      shell.showToast(`Loaded ${file.name} (${formatBytes(file.size)})`, "ok");
+    });
+
+    // Init
+    jsonInput.value = initialRaw;
+    updateUndoButtons();
+    renderEditor(false);
+    runDiff();
   </script>
 </body>
 </html>

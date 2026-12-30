@@ -3,62 +3,260 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Free Offline UUID v4, Password, SHA-256/512 &amp; JWT Decoder — ForgeDesk</title>
-  <meta name="description" content="100% offline Web Crypto utility: bulk UUID v4 generator (1-50), CSPRNG password generator with entropy readout, SHA-256/SHA-512 hashing, and JWT header/payload decoder." />
+  <title>Offline Crypto, UUID, ULID, NanoID, Hash &amp; JWT Workbench — ForgeDesk</title>
+  <meta name="description" content="100% offline Web Crypto workbench: bulk UUID v4 / ULID / NanoID generator (1–100), CSPRNG passwords &amp; Diceware passphrases with crack-time estimates, SHA/HMAC &amp; file checksum verifier, JWT inspector with HS256/384/512 verification, and Base64/Hex encoder." />
   <link rel="canonical" href="https://forgedesk-7pd.pages.dev/tools/crypto-jwt-lab/" />
-  <meta property="og:title" content="Free Offline Crypto & JWT Lab — ForgeDesk" />
-  <meta property="og:description" content="Generate UUID v4s and CSPRNG passwords, compute SHA-256/512 hashes, and inspect JWT headers/payloads with zero network calls." />
+  <meta property="og:title" content="Offline Crypto, UUID, Hash & JWT Workbench — ForgeDesk" />
+  <meta property="og:description" content="0 network requests. Generate UUID/ULID/NanoIDs, Diceware passphrases, HMAC file checksums, inspect & verify HS256 JWTs locally via Web Crypto." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://forgedesk-7pd.pages.dev/tools/crypto-jwt-lab/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/styles.css" />
   <style>
-    .lab-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
-    @media (max-width: 860px) { .lab-grid { grid-template-columns: 1fr; } }
-    .mono {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-      font-size: 0.86rem;
-      line-height: 1.5;
-    }
-    .inline-opts { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
-    .inline-opts label { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 500; cursor: pointer; }
-    .inline-opts input[type="checkbox"] { width: auto; }
-    .warn-banner {
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid rgba(251, 191, 36, 0.5);
-      background: rgba(251, 191, 36, 0.12);
-      color: var(--text);
-      font-size: 0.88rem;
+    [hidden] { display: none !important; }
+    .cj-offline-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: var(--r-pill);
+      font-size: 12px;
       font-weight: 600;
-      margin: 10px 0;
+      color: var(--success);
+      background: var(--success-soft);
+      border: 1px solid var(--success-border);
+      font-variant-numeric: tabular-nums;
     }
-    .status-box {
-      margin-top: 10px;
-      padding: 9px 12px;
-      border-radius: 10px;
+    .cj-tabs-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .cj-panel[hidden] { display: none !important; }
+    .cj-mode-pills {
+      display: inline-flex;
+      gap: 4px;
+      padding: 3px;
+      background: var(--surface-subtle);
       border: 1px solid var(--border);
-      background: var(--surface-2);
-      font-size: 0.86rem;
+      border-radius: 9px;
+      flex-wrap: wrap;
     }
-    .status-box.ok { border-color: rgba(52, 211, 153, 0.45); color: var(--ok); }
-    .status-box.err { border-color: rgba(248, 113, 113, 0.5); color: #f87171; }
-    @media (prefers-color-scheme: light) {
-      .status-box.err { color: #b91c1c; border-color: rgba(185, 28, 28, 0.35); }
+    .cj-pill-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 5px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
     }
-    .meter-track {
+    .cj-pill-btn:hover { color: var(--text); }
+    .cj-pill-btn.is-active {
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      box-shadow: var(--shadow-xs);
+    }
+    .cj-check-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      padding: 12px 14px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+    }
+    .cj-secret-field {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .cj-secret-field .fd-input { padding-right: 40px; }
+    .cj-secret-eye {
+      position: absolute;
+      right: 4px;
+      width: 28px;
+      height: 28px;
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+    .cj-secret-eye:hover { background: var(--surface-hover); color: var(--text); }
+    .cj-meter-track {
       height: 8px;
       border-radius: 999px;
-      background: var(--surface-2);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
       overflow: hidden;
-      margin-top: 8px;
     }
-    .meter-fill { height: 100%; border-radius: 999px; background: var(--ok); transition: width 0.2s ease; }
-    .claim-list { display: grid; gap: 8px; margin-top: 12px; }
-    .claim-row {
-      display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-      padding: 8px 10px; border-radius: 8px; background: var(--surface-2); font-size: 0.85rem;
+    .cj-meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.24s var(--ease-out), background 0.2s ease;
     }
-    .hidden { display: none !important; }
+    .cj-pw-batch {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .cj-pw-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      background: var(--surface-code);
+    }
+    .cj-pw-val {
+      flex: 1;
+      min-width: 0;
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      color: var(--text);
+      overflow-wrap: anywhere;
+      letter-spacing: 0.015em;
+    }
+    .cj-jwt-parts {
+      padding: 12px 14px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-code);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.65;
+      overflow-wrap: anywhere;
+      word-break: break-all;
+    }
+    .cj-jwt-h { color: var(--accent); font-weight: 500; }
+    .cj-jwt-p { color: var(--success); font-weight: 500; }
+    .cj-jwt-s { color: var(--warning); font-weight: 500; }
+    .cj-jwt-dot { color: var(--text-muted); font-weight: 700; }
+    .cj-legend-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+    }
+    .cj-lint-list { display: flex; flex-direction: column; gap: 6px; }
+    .cj-lint-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px 11px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+    .cj-lint-item.critical {
+      border-color: var(--danger-border);
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+    .cj-lint-item.warning {
+      border-color: var(--warning-border);
+      background: var(--warning-soft);
+      color: var(--warning);
+    }
+    .cj-timeline {
+      position: relative;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      margin: 10px 0 6px;
+    }
+    .cj-timeline-span {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: var(--success-soft);
+      border-left: 2px solid var(--success);
+      border-right: 2px solid var(--success);
+    }
+    .cj-timeline-now {
+      position: absolute;
+      top: -1px;
+      bottom: -1px;
+      width: 3px;
+      background: var(--accent);
+      border-radius: 2px;
+      transform: translateX(-50%);
+    }
+    .cj-claim-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 8px;
+    }
+    .cj-claim-card {
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      background: var(--surface-subtle);
+    }
+    .cj-claim-key {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+    .cj-claim-val {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .cj-hash-out {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.5;
+      min-height: 58px;
+      word-break: break-all;
+    }
+    .cj-range-row {
+      display: grid;
+      grid-template-columns: 1fr 74px;
+      gap: 10px;
+      align-items: center;
+    }
+    .cj-file-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: var(--r-sm);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      font-size: 12.5px;
+      font-weight: 500;
+      max-width: 100%;
+    }
+    @media (max-width: 640px) {
+      .cj-tabs-wrap { align-items: stretch; }
+      .fd-tabs { width: 100%; }
+    }
   </style>
   <script type="application/ld+json">
   {
@@ -66,7 +264,7 @@
     "@graph": [
       {
         "@type": "SoftwareApplication",
-        "name": "ForgeDesk Offline Crypto & JWT Lab",
+        "name": "ForgeDesk Offline Crypto, UUID & JWT Workbench",
         "applicationCategory": "SecurityApplication",
         "operatingSystem": "Web Browser",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -77,18 +275,26 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "Does the JWT decoder verify the token signature?",
+            "name": "Does this workbench send any tokens, secrets, or files over the network?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. This tool is decode-only and never verifies JWT signatures. Never trust decoded claims for authentication or authorization without server-side signature verification."
+              "text": "No. UUID/ULID/NanoID generation, Diceware passphrases, SHA/HMAC hashing, file checksums, JWT decoding, optional HS256/384/512 verification, and Base64/Hex encoding all execute 100% locally via the native Web Crypto API."
             }
           },
           {
             "@type": "Question",
-            "name": "Does this tool make any network requests?",
+            "name": "How does offline JWT verification work?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. UUID generation, password generation, SHA-256/SHA-512 hashing, and JWT decoding all run 100% offline using your browser's native Web Crypto API."
+              "text": "By default, JWTs are decode-only and never marked verified. If you explicitly enter an HMAC secret for an HS256, HS384, or HS512 token, the browser runs Web Crypto subtle.verify locally in memory and compares the signature without making any network calls."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What makes ULID-style IDs different from UUID v4?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "UUID v4 uses pure random bits, whereas ULID-style IDs prepend a 48-bit millisecond timestamp in Crockford Base32 ahead of 80 random bits, making 26-character IDs lexicographically sortable by creation time."
             }
           }
         ]
@@ -98,332 +304,1246 @@
   </script>
 </head>
 <body>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="/"><span class="brand-mark">FD</span>ForgeDesk</a>
-      <nav class="nav" aria-label="Primary">
-        <a href="/">All Tools</a>
-        <a href="/tools/invoice-calculator/">Invoice Calc</a>
-        <a href="/about/">About</a>
-        <a href="/contact/">Contact</a>
-      </nav>
-    </div>
-  </header>
+  <div id="fd-header-slot"></div>
 
-  <main class="container tool-shell">
-    <span class="badge">100% Offline Web Crypto · Zero Network Calls</span>
-    <h1>Crypto &amp; JWT Lab</h1>
-    <p class="lead">Generate bulk UUID v4 IDs, cryptographically secure passwords with entropy readout, SHA-256 / SHA-512 hashes, and inspect JWT headers and payloads—everything runs locally via Web Crypto.</p>
-
-    <div class="lab-grid">
-      <section class="card" aria-label="UUID v4 generator">
-        <h2 style="margin-top:0;">UUID v4 Generator (Bulk 1–50)</h2>
-        <div class="form-row">
-          <div>
-            <label for="uuidCount">Count (1–50)</label>
-            <input id="uuidCount" type="number" min="1" max="50" value="5" />
+  <main class="fd-container fd-wb-main">
+    <section class="fd-tool-hero">
+      <div class="fd-tool-hero-top">
+        <div>
+          <div class="fd-tool-title-row">
+            <span class="fd-tool-icon-tile" id="heroIcon"></span>
+            <h1>Offline Crypto, UUID &amp; JWT Workbench</h1>
           </div>
+          <p class="fd-tool-sub">Generate bulk UUID / ULID / NanoIDs, CSPRNG passwords &amp; Diceware passphrases, compute SHA/HMAC &amp; file checksums, inspect and locally verify HS256/384/512 JWTs, and encode Base64URL / Hex—all in memory via Web Crypto.</p>
         </div>
-        <div class="inline-opts">
-          <label><input type="checkbox" id="uuidUpper" /> Uppercase</label>
-          <label><input type="checkbox" id="uuidHyphens" checked /> Include hyphens</label>
+        <div class="fd-row">
+          <span class="cj-offline-badge" id="offlineBadge">
+            <span class="fd-pulse-dot"></span>
+            <span id="offlineBadgeIcon"></span>
+            0 Network Requests · Offline Web Crypto
+          </span>
         </div>
-        <textarea id="uuidOut" class="mono" rows="6" readonly aria-label="Generated UUIDs"></textarea>
-        <div class="actions">
-          <button type="button" class="btn btn-primary" id="btnGenUuid">Generate UUIDs</button>
-          <button type="button" class="btn btn-sm" id="btnCopyUuid">Copy</button>
-        </div>
-        <div id="uuidStatus" class="status-box hidden" role="status" aria-live="polite"></div>
-      </section>
+      </div>
+      <div class="fd-tool-meta-bar">
+        <span class="fd-badge fd-badge-accent">Unbiased CSPRNG</span>
+        <span class="fd-badge">HS256 / HS384 / HS512 Local Verify</span>
+        <span class="fd-badge">UTF-8 Safe Encoding</span>
+        <span class="fd-small fd-muted">Shortcuts: <kbd class="fd-kbd">1</kbd>–<kbd class="fd-kbd">5</kbd> Tabs · <kbd class="fd-kbd">⌘K</kbd> Jump</span>
+      </div>
+    </section>
 
-      <section class="card" aria-label="CSPRNG secure password generator">
-        <h2 style="margin-top:0;">CSPRNG Password Generator</h2>
-        <div class="form-row">
-          <div>
-            <label for="pwLen">Length: <strong id="pwLenLabel">20</strong></label>
-            <input id="pwLen" type="range" min="6" max="128" value="20" />
-          </div>
-        </div>
-        <div class="inline-opts">
-          <label><input type="checkbox" id="pwUpper" checked /> A–Z</label>
-          <label><input type="checkbox" id="pwLower" checked /> a–z</label>
-          <label><input type="checkbox" id="pwDigits" checked /> 0–9</label>
-          <label><input type="checkbox" id="pwSymbols" checked /> Symbols</label>
-          <label><input type="checkbox" id="pwNoAmbig" /> Exclude O0l1I|</label>
-        </div>
-        <input id="pwOut" type="text" class="mono" readonly aria-label="Generated password" />
-        <div class="meter-track" aria-hidden="true"><div id="pwMeter" class="meter-fill" style="width:90%;"></div></div>
-        <p class="small muted mt-12" id="pwEntropy" role="status" aria-live="polite"></p>
-        <div class="actions">
-          <button type="button" class="btn btn-primary" id="btnGenPw">Generate Password</button>
-          <button type="button" class="btn btn-sm" id="btnCopyPw">Copy</button>
-        </div>
-      </section>
+    <div class="cj-tabs-wrap">
+      <div class="fd-tabs" id="cjTabs" role="tablist" aria-label="Crypto workbench tabs">
+        <button type="button" class="fd-tab is-active" role="tab" id="tab-ids" data-tab="ids" aria-selected="true" aria-controls="panel-ids">IDs</button>
+        <button type="button" class="fd-tab" role="tab" id="tab-passwords" data-tab="passwords" aria-selected="false" aria-controls="panel-passwords">Passwords &amp; Passphrases</button>
+        <button type="button" class="fd-tab" role="tab" id="tab-hash" data-tab="hash" aria-selected="false" aria-controls="panel-hash">Hash, HMAC &amp; Files</button>
+        <button type="button" class="fd-tab" role="tab" id="tab-jwt" data-tab="jwt" aria-selected="false" aria-controls="panel-jwt">JWT Inspector</button>
+        <button type="button" class="fd-tab" role="tab" id="tab-encode" data-tab="encode" aria-selected="false" aria-controls="panel-encode">Encode / Decode</button>
+      </div>
+      <span class="fd-small fd-muted tabular" id="activePanelMeta">RFC 4122 / Crockford Base32 / CSPRNG</span>
     </div>
 
-    <section class="card mt-12" aria-label="SHA-256 and SHA-512 text hasher">
-      <h2 style="margin-top:0;">SHA-256 / SHA-512 Text Hash</h2>
-      <div class="form-row">
-        <div style="grid-column: 1 / -1;">
-          <label for="hashInput">Input Text (UTF-8)</label>
-          <textarea id="hashInput" class="mono" rows="3" placeholder="Type or paste text to hash locally..."></textarea>
+    <!-- ============ TAB 1: IDs (UUID / ULID / NanoID) ============ -->
+    <section class="cj-panel fd-panel-swap" id="panel-ids" role="tabpanel" aria-labelledby="tab-ids">
+      <div class="fd-split">
+        <div class="fd-panel">
+          <div class="fd-panel-header">
+            <span class="fd-panel-title" id="idPanelTitle">Generator Settings</span>
+            <span class="fd-badge tabular" id="idEntropyBadge">122 random bits</span>
+          </div>
+          <div class="fd-panel-pad fd-stack">
+            <div>
+              <span class="fd-label">Identifier Standard</span>
+              <div class="cj-mode-pills" id="idTypePills" role="radiogroup" aria-label="Identifier type">
+                <button type="button" class="cj-pill-btn is-active" data-id-type="uuid" role="radio" aria-checked="true">UUID v4</button>
+                <button type="button" class="cj-pill-btn" data-id-type="ulid" role="radio" aria-checked="false">ULID-style (Sortable)</button>
+                <button type="button" class="cj-pill-btn" data-id-type="nanoid" role="radio" aria-checked="false">NanoID Custom</button>
+              </div>
+            </div>
+
+            <div>
+              <label class="fd-label" for="idCount">Bulk Count (1–100) <span class="mono tabular fd-muted" id="idCountLabel">10</span></label>
+              <div class="cj-range-row">
+                <input id="idCountRange" type="range" class="fd-range" min="1" max="100" value="10" aria-label="Bulk ID count slider" />
+                <input id="idCount" type="number" class="fd-input fd-input-sm mono tabular" min="1" max="100" value="10" />
+              </div>
+            </div>
+
+            <div id="optsUuid" class="cj-check-grid">
+              <label class="fd-check"><input type="checkbox" id="uuidUpper" /> Uppercase hex</label>
+              <label class="fd-check"><input type="checkbox" id="uuidHyphens" checked /> Include hyphens</label>
+            </div>
+
+            <div id="optsUlid" class="cj-check-grid" hidden>
+              <label class="fd-check"><input type="checkbox" id="ulidMonotonic" checked /> Monotonic sort (strict order)</label>
+              <label class="fd-check"><input type="checkbox" id="ulidLower" /> Lowercase Base32</label>
+            </div>
+
+            <div id="optsNano" class="fd-stack" hidden>
+              <div>
+                <label class="fd-label" for="nanoLen">Token Length (4–128) <span class="mono tabular fd-muted" id="nanoLenLabel">21</span></label>
+                <div class="cj-range-row">
+                  <input id="nanoLenRange" type="range" class="fd-range" min="4" max="128" value="21" aria-label="NanoID length slider" />
+                  <input id="nanoLen" type="number" class="fd-input fd-input-sm mono tabular" min="4" max="128" value="21" />
+                </div>
+              </div>
+              <div class="fd-form-grid">
+                <div>
+                  <label class="fd-label" for="nanoPreset">Alphabet Preset</label>
+                  <select id="nanoPreset" class="fd-select">
+                    <option value="url-safe">URL-safe (64 chars)</option>
+                    <option value="no-lookalike">No lookalikes (57 chars)</option>
+                    <option value="alphanumeric">Alphanumeric (62 chars)</option>
+                    <option value="lowercase">Lowercase + digits (36)</option>
+                    <option value="hex">Hexadecimal (16 chars)</option>
+                    <option value="numbers">Digits only (10 chars)</option>
+                    <option value="custom">Custom alphabet…</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="fd-label" for="nanoAlphabet">Active Alphabet <span class="mono fd-muted tabular" id="nanoAlphaCount">64</span></label>
+                  <input id="nanoAlphabet" type="text" class="fd-input mono" spellcheck="false" />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <span class="fd-label">Output Format</span>
+              <div class="cj-mode-pills" id="idFormatPills" role="radiogroup" aria-label="Output format">
+                <button type="button" class="cj-pill-btn is-active" data-id-fmt="plain" role="radio" aria-checked="true">Plain</button>
+                <button type="button" class="cj-pill-btn" data-id-fmt="csv" role="radio" aria-checked="false">Quoted CSV</button>
+                <button type="button" class="cj-pill-btn" data-id-fmt="json" role="radio" aria-checked="false">JSON Array</button>
+                <button type="button" class="cj-pill-btn" data-id-fmt="sql" role="radio" aria-checked="false">SQL IN-list</button>
+              </div>
+            </div>
+
+            <div class="fd-row">
+              <button type="button" class="fd-btn fd-btn-primary" id="btnGenIds">Regenerate</button>
+              <button type="button" class="fd-btn" id="btnCopyIds">Copy Output</button>
+              <button type="button" class="fd-btn" id="btnDownloadIds">Download</button>
+            </div>
+            <div class="fd-status ok" id="idStatus" role="status" aria-live="polite" hidden></div>
+          </div>
         </div>
-        <div>
-          <label for="hashAlgo">Algorithm</label>
-          <select id="hashAlgo">
-            <option value="SHA-256">SHA-256 (256-bit)</option>
-            <option value="SHA-512">SHA-512 (512-bit)</option>
-          </select>
+
+        <div class="fd-panel">
+          <div class="fd-panel-header">
+            <span class="fd-panel-title">Generated Output</span>
+            <span class="fd-badge tabular" id="idCountSummary">10 IDs · 0 duplicates</span>
+          </div>
+          <div class="fd-panel-pad fd-stack">
+            <textarea id="idOut" class="fd-textarea mono" rows="13" readonly spellcheck="false" aria-label="Generated IDs output"></textarea>
+            <div class="fd-stats">
+              <div class="fd-stat">
+                <div class="fd-stat-label">Unique</div>
+                <div class="fd-stat-value tabular" id="statIdUnique">10 / 10</div>
+              </div>
+              <div class="fd-stat">
+                <div class="fd-stat-label">Char Length</div>
+                <div class="fd-stat-value tabular" id="statIdLen">36</div>
+              </div>
+              <div class="fd-stat">
+                <div class="fd-stat-label">Random Entropy</div>
+                <div class="fd-stat-value tabular" id="statIdEntropy">122 b</div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
-      <div class="mt-12">
-        <label for="hashOut">Hex Digest</label>
-        <input id="hashOut" type="text" class="mono" readonly aria-label="Hash digest" />
-      </div>
-      <div class="actions">
-        <button type="button" class="btn btn-primary" id="btnHash">Compute Hash</button>
-        <button type="button" class="btn btn-sm" id="btnCopyHash">Copy Digest</button>
-      </div>
-      <div id="hashStatus" class="status-box hidden" role="status" aria-live="polite"></div>
     </section>
 
-    <section class="card mt-12" aria-label="JWT header and payload decoder">
-      <h2 style="margin-top:0;">JWT Header / Payload Decoder</h2>
-      <div class="warn-banner" role="alert">Decode only — signature is NOT verified. Do not paste production secrets unnecessarily and never trust unverified claims.</div>
-      <label for="jwtInput">JWT Token (optional <code>Bearer </code> prefix accepted)</label>
-      <textarea id="jwtInput" class="mono" rows="3" spellcheck="false" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."></textarea>
-      <div class="actions">
-        <button type="button" class="btn btn-primary" id="btnDecodeJwt">Decode JWT</button>
-        <button type="button" class="btn btn-sm" id="btnSampleJwt">Load Sample JWT</button>
-        <button type="button" class="btn btn-sm" id="btnClearJwt">Clear</button>
-      </div>
-      <div id="jwtStatus" class="status-box hidden" role="status" aria-live="polite"></div>
-      <div class="lab-grid mt-12">
-        <div>
-          <label for="jwtHeader">Header (JSON)</label>
-          <textarea id="jwtHeader" class="mono" rows="6" readonly></textarea>
+    <!-- ============ TAB 2: Passwords & Diceware Passphrases ============ -->
+    <section class="cj-panel fd-panel-swap" id="panel-passwords" role="tabpanel" aria-labelledby="tab-passwords" hidden>
+      <div class="fd-split">
+        <div class="fd-panel">
+          <div class="fd-panel-header">
+            <span class="fd-panel-title" id="pwPanelTitle">CSPRNG Controls</span>
+            <div class="cj-mode-pills" id="pwModePills" role="radiogroup" aria-label="Password mode">
+              <button type="button" class="cj-pill-btn is-active" data-pw-mode="chars" role="radio" aria-checked="true">Password</button>
+              <button type="button" class="cj-pill-btn" data-pw-mode="phrase" role="radio" aria-checked="false">Passphrase (Diceware)</button>
+            </div>
+          </div>
+          <div class="fd-panel-pad fd-stack">
+            <div id="pwCharsOpts" class="fd-stack">
+              <div>
+                <label class="fd-label" for="pwLen">Length (6–128) <span class="mono tabular fd-muted" id="pwLenLabel">24</span></label>
+                <div class="cj-range-row">
+                  <input id="pwLenRange" type="range" class="fd-range" min="6" max="128" value="24" aria-label="Password length slider" />
+                  <input id="pwLen" type="number" class="fd-input fd-input-sm mono tabular" min="6" max="128" value="24" />
+                </div>
+              </div>
+              <div class="cj-check-grid">
+                <label class="fd-check"><input type="checkbox" id="pwUpper" checked /> Uppercase (A–Z)</label>
+                <label class="fd-check"><input type="checkbox" id="pwLower" checked /> Lowercase (a–z)</label>
+                <label class="fd-check"><input type="checkbox" id="pwDigits" checked /> Digits (0–9)</label>
+                <label class="fd-check"><input type="checkbox" id="pwSymbols" checked /> Symbols (!@#…)</label>
+                <label class="fd-check"><input type="checkbox" id="pwNoAmbig" /> Exclude ambiguous (O0l1I|)</label>
+              </div>
+            </div>
+
+            <div id="pwPhraseOpts" class="fd-stack" hidden>
+              <div>
+                <label class="fd-label" for="ppWords">Word Count (3–10) <span class="mono tabular fd-muted" id="ppWordsLabel">6</span></label>
+                <div class="cj-range-row">
+                  <input id="ppWordsRange" type="range" class="fd-range" min="3" max="10" value="6" aria-label="Passphrase word count slider" />
+                  <input id="ppWords" type="number" class="fd-input fd-input-sm mono tabular" min="3" max="10" value="6" />
+                </div>
+              </div>
+              <div class="fd-form-grid">
+                <div>
+                  <label class="fd-label" for="ppSep">Separator</label>
+                  <select id="ppSep" class="fd-select">
+                    <option value="-">Hyphen ( - )</option>
+                    <option value=".">Period ( . )</option>
+                    <option value="_">Underscore ( _ )</option>
+                    <option value=" ">Space (   )</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="fd-label" for="ppCap">Capitalization</label>
+                  <select id="ppCap" class="fd-select">
+                    <option value="title">Title Case (Readable)</option>
+                    <option value="lower">lowercase</option>
+                    <option value="upper">UPPERCASE</option>
+                    <option value="random">Random per word (+1 b/word)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="cj-check-grid">
+                <label class="fd-check"><input type="checkbox" id="ppAddNum" checked /> Append 2-digit CSPRNG number (+6.6 b)</label>
+                <span class="fd-small fd-muted tabular" id="ppDictInfo">512-word list (9.0 b/word)</span>
+              </div>
+            </div>
+
+            <div>
+              <label class="fd-label" for="pwBatch">Batch Size (1–10) <span class="mono tabular fd-muted" id="pwBatchLabel">5</span></label>
+              <div class="cj-range-row">
+                <input id="pwBatchRange" type="range" class="fd-range" min="1" max="10" value="5" aria-label="Password batch count slider" />
+                <input id="pwBatch" type="number" class="fd-input fd-input-sm mono tabular" min="1" max="10" value="5" />
+              </div>
+            </div>
+
+            <div class="fd-row">
+              <button type="button" class="fd-btn fd-btn-primary" id="btnGenPw">Generate</button>
+              <button type="button" class="fd-btn" id="btnCopyPwAll">Copy All</button>
+              <button type="button" class="fd-btn" id="btnDownloadPw">Download .txt</button>
+            </div>
+          </div>
         </div>
-        <div>
-          <label for="jwtPayload">Payload (JSON)</label>
-          <textarea id="jwtPayload" class="mono" rows="6" readonly></textarea>
+
+        <div class="fd-panel">
+          <div class="fd-panel-header">
+            <span class="fd-panel-title">Strength &amp; Output</span>
+            <span class="fd-badge fd-badge-success tabular" id="pwStrengthBadge">Very Strong</span>
+          </div>
+          <div class="fd-panel-pad fd-stack">
+            <div>
+              <div class="fd-row-between fd-mb-8">
+                <span class="fd-small fd-muted">Cryptographic Entropy</span>
+                <strong class="mono tabular" id="pwEntropyVal">0 bits</strong>
+              </div>
+              <div class="cj-meter-track" aria-hidden="true">
+                <div class="cj-meter-fill" id="pwMeter"></div>
+              </div>
+            </div>
+
+            <div class="fd-stats">
+              <div class="fd-stat">
+                <div class="fd-stat-label">GPU Crack (10B/s SHA-256)</div>
+                <div class="fd-stat-value tabular" style="font-size:14.5px" id="pwCrackFast">—</div>
+              </div>
+              <div class="fd-stat">
+                <div class="fd-stat-label">Argon2id Estimate (1k/s)</div>
+                <div class="fd-stat-value tabular" style="font-size:14.5px" id="pwCrackSlow">—</div>
+              </div>
+              <div class="fd-stat">
+                <div class="fd-stat-label">Pool Size</div>
+                <div class="fd-stat-value tabular" style="font-size:14.5px" id="pwPoolSize">—</div>
+              </div>
+            </div>
+
+            <div class="fd-status warn" id="pwErrBanner" hidden role="alert"></div>
+            <div class="cj-pw-batch" id="pwBatchList" aria-label="Generated passwords or passphrases"></div>
+          </div>
         </div>
       </div>
-      <div id="jwtClaims" class="claim-list"></div>
     </section>
 
-    <section class="card cta-strip">
-      <h3>Coming Soon: Indie Dev Toolkit Bundle</h3>
-      <p>Looking for an offline developer bundle with security checklists, quick-reference cards, and reusable templates? Watch for launches on <a href="/">the ForgeDesk hub</a>.</p>
+    <!-- ============ TAB 3: Hash, HMAC & File Checksum ============ -->
+    <section class="cj-panel fd-panel-swap" id="panel-hash" role="tabpanel" aria-labelledby="tab-hash" hidden>
+      <div class="fd-split">
+        <div class="fd-panel">
+          <div class="fd-panel-header">
+            <span class="fd-panel-title">Input Source</span>
+            <div class="cj-mode-pills" id="hashModePills" role="radiogroup" aria-label="Hash mode">
+              <button type="button" class="cj-pill-btn is-active" data-hash-mode="digest" role="radio" aria-checked="true">Hash Digest</button>
+              <button type="button" class="cj-pill-btn" data-hash-mode="hmac" role="radio" aria-checked="false">HMAC Keyed</button>
+            </div>
+          </div>
+          <div class="fd-panel-pad fd-stack">
+            <div>
+              <span class="fd-label">Algorithm <span class="fd-badge fd-badge-warning" id="sha1Warn" hidden>Legacy · Not collision-resistant</span></span>
+              <div class="cj-mode-pills" id="hashAlgoPills" role="radiogroup" aria-label="Hash algorithm">
+                <button type="button" class="cj-pill-btn" data-algo="SHA-1" role="radio" aria-checked="false">SHA-1</button>
+                <button type="button" class="cj-pill-btn is-active" data-algo="SHA-256" role="radio" aria-checked="true">SHA-256</button>
+                <button type="button" class="cj-pill-btn" data-algo="SHA-384" role="radio" aria-checked="false">SHA-384</button>
+                <button type="button" class="cj-pill-btn" data-algo="SHA-512" role="radio" aria-checked="false">SHA-512</button>
+              </div>
+            </div>
+
+            <div id="hmacKeyWrap" hidden>
+              <label class="fd-label" for="hmacSecret">HMAC Secret Key (UTF-8 · stays in memory)</label>
+              <div class="cj-secret-field">
+                <input id="hmacSecret" type="password" class="fd-input mono" placeholder="Enter shared signing secret…" autocomplete="off" spellcheck="false" />
+                <button type="button" class="cj-secret-eye" id="btnToggleHmacEye" aria-label="Show or hide HMAC secret"></button>
+              </div>
+            </div>
+
+            <div>
+              <label class="fd-label" for="hashInput">Text Input (UTF-8) <span class="mono fd-muted tabular" id="hashInputBytes">9 B</span></label>
+              <textarea id="hashInput" class="fd-textarea mono" rows="4" spellcheck="false" placeholder="Type or paste text to hash locally…">forgedesk</textarea>
+            </div>
+
+            <div class="fd-dropzone" id="hashDropzone" tabindex="0" role="button" aria-label="Drop any file to compute local checksum">
+              <span id="hashDropIcon"></span>
+              <strong>Drop any file here for local checksum</strong>
+              <span class="fd-small">Max 50 MB · Processed in memory, never uploaded</span>
+              <input type="file" id="hashFileInput" class="fd-sr-only" />
+            </div>
+
+            <div class="fd-row-between" id="hashFileMeta" hidden>
+              <span class="cj-file-pill" id="hashFileLabel"></span>
+              <button type="button" class="fd-btn fd-btn-sm" id="btnClearHashFile">Use Text Instead</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="fd-panel">
+          <div class="fd-panel-header">
+            <span class="fd-panel-title">Computed Digest</span>
+            <span class="fd-badge tabular" id="hashMetaBadge">SHA-256 · 256 bits</span>
+          </div>
+          <div class="fd-panel-pad fd-stack">
+            <div>
+              <div class="fd-label">
+                <label for="hashOutHex">Hex Digest</label>
+                <button type="button" class="fd-btn fd-btn-sm fd-btn-ghost" id="btnCopyHashHex">Copy Hex</button>
+              </div>
+              <textarea id="hashOutHex" class="fd-textarea cj-hash-out" rows="3" readonly spellcheck="false"></textarea>
+            </div>
+            <div>
+              <div class="fd-label">
+                <label for="hashOutB64">Base64 Digest</label>
+                <button type="button" class="fd-btn fd-btn-sm fd-btn-ghost" id="btnCopyHashB64">Copy Base64</button>
+              </div>
+              <input id="hashOutB64" type="text" class="fd-input mono" readonly spellcheck="false" />
+            </div>
+
+            <div style="border-top:1px solid var(--border);padding-top:12px">
+              <label class="fd-label" for="hashExpected">Compare Expected Hash <span class="fd-small fd-muted">Constant-time · ignores spaces &amp; <code>sha256:</code></span></label>
+              <input id="hashExpected" type="text" class="fd-input mono" placeholder="Paste expected checksum to verify Match / Mismatch…" spellcheck="false" />
+              <div class="fd-status fd-mt-8" id="hashCompareStatus" role="status" aria-live="polite" hidden></div>
+            </div>
+
+            <div class="fd-row">
+              <button type="button" class="fd-btn fd-btn-primary" id="btnRecomputeHash">Compute</button>
+              <button type="button" class="fd-btn" id="btnDownloadChecksum">Download .sha256</button>
+            </div>
+            <div class="fd-status err" id="hashErrStatus" role="alert" hidden></div>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <section class="faq">
-      <h2>Frequently Asked Questions</h2>
+    <!-- ============ TAB 4: JWT Inspector & Local Verifier ============ -->
+    <section class="cj-panel fd-panel-swap" id="panel-jwt" role="tabpanel" aria-labelledby="tab-jwt" hidden>
+      <div class="fd-stack" style="gap:16px">
+        <div class="fd-panel">
+          <div class="fd-panel-header">
+            <span class="fd-panel-title">Encoded Token</span>
+            <div class="fd-row" style="gap:6px">
+              <button type="button" class="fd-btn fd-btn-sm" id="btnJwtDemoValid">Sample HS256</button>
+              <button type="button" class="fd-btn fd-btn-sm" id="btnJwtDemoNone">Sample <code>alg:none</code></button>
+              <button type="button" class="fd-btn fd-btn-sm" id="btnJwtDemoExpired">Sample Expired</button>
+              <button type="button" class="fd-btn fd-btn-sm fd-btn-ghost" id="btnClearJwt">Clear</button>
+            </div>
+          </div>
+          <div class="fd-panel-pad fd-stack">
+            <div>
+              <label class="fd-label" for="jwtInput">JWT String <span class="fd-small fd-muted">Optional <code>Bearer </code> prefix accepted</span></label>
+              <textarea id="jwtInput" class="fd-textarea mono" rows="3" spellcheck="false" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."></textarea>
+            </div>
+
+            <div>
+              <div class="fd-row-between fd-mb-8">
+                <span class="fd-small fd-muted">Color-Coded Segments</span>
+                <div class="fd-row fd-small fd-muted" style="gap:12px">
+                  <span><span class="cj-legend-dot" style="background:var(--accent)"></span> Header</span>
+                  <span><span class="cj-legend-dot" style="background:var(--success)"></span> Payload</span>
+                  <span><span class="cj-legend-dot" style="background:var(--warning)"></span> Signature</span>
+                </div>
+              </div>
+              <div class="cj-jwt-parts" id="jwtHighlighted" aria-label="Color-coded JWT segments">—</div>
+            </div>
+
+            <div class="fd-status" id="jwtStatusBanner" role="status" aria-live="polite">
+              Decode only — signature is NOT verified until you run local HMAC verification below.
+            </div>
+          </div>
+        </div>
+
+        <div class="fd-split-even">
+          <div class="fd-panel">
+            <div class="fd-panel-header">
+              <span class="fd-panel-title"><span class="cj-legend-dot" style="background:var(--accent)"></span> Header (JOSE)</span>
+              <button type="button" class="fd-btn fd-btn-sm fd-btn-ghost" id="btnCopyJwtHeader">Copy</button>
+            </div>
+            <div class="fd-panel-pad">
+              <pre class="fd-pre" id="jwtHeaderOut" style="min-height:140px">—</pre>
+            </div>
+          </div>
+
+          <div class="fd-panel">
+            <div class="fd-panel-header">
+              <span class="fd-panel-title"><span class="cj-legend-dot" style="background:var(--success)"></span> Payload (Claims)</span>
+              <button type="button" class="fd-btn fd-btn-sm fd-btn-ghost" id="btnCopyJwtPayload">Copy</button>
+            </div>
+            <div class="fd-panel-pad">
+              <pre class="fd-pre" id="jwtPayloadOut" style="min-height:140px">—</pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="fd-split-even">
+          <div class="fd-panel">
+            <div class="fd-panel-header">
+              <span class="fd-panel-title">Claim Timeline &amp; Security Lint</span>
+              <span class="fd-badge" id="jwtExpiryBadge">—</span>
+            </div>
+            <div class="fd-panel-pad fd-stack">
+              <div id="jwtTimelineWrap" hidden>
+                <div class="fd-row-between fd-small fd-muted">
+                  <span id="jwtTlStart">iat</span>
+                  <span id="jwtTlNow">now</span>
+                  <span id="jwtTlEnd">exp</span>
+                </div>
+                <div class="cj-timeline" aria-hidden="true">
+                  <div class="cj-timeline-span" id="jwtTlSpan"></div>
+                  <div class="cj-timeline-now" id="jwtTlMarker"></div>
+                </div>
+              </div>
+              <div class="cj-claim-grid" id="jwtClaimsGrid"></div>
+              <div>
+                <div class="fd-label">Security Lint Findings</div>
+                <div class="cj-lint-list" id="jwtLintList"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="fd-panel">
+            <div class="fd-panel-header">
+              <span class="fd-panel-title">Optional Offline Signature Verification</span>
+              <span class="fd-badge fd-badge-accent">HS256 / 384 / 512</span>
+            </div>
+            <div class="fd-panel-pad fd-stack">
+              <div class="fd-status warn" style="font-size:12.5px">
+                <span>Runs strictly <strong>offline in your browser</strong> via Web Crypto <code>subtle.verify</code>. Demo sample secret: <code class="mono">forgedesk-local-demo-key</code></span>
+              </div>
+              <div>
+                <label class="fd-label" for="jwtSecret">HMAC Shared Secret (UTF-8)</label>
+                <div class="cj-secret-field">
+                  <input id="jwtSecret" type="password" class="fd-input mono" placeholder="Enter HMAC secret to verify locally…" autocomplete="off" spellcheck="false" />
+                  <button type="button" class="cj-secret-eye" id="btnToggleJwtEye" aria-label="Show or hide JWT secret"></button>
+                </div>
+              </div>
+              <div class="fd-row">
+                <button type="button" class="fd-btn fd-btn-accent" id="btnVerifyJwt">Verify Locally</button>
+                <button type="button" class="fd-btn fd-btn-sm" id="btnFillDemoSecret">Fill Demo Secret</button>
+              </div>
+              <div class="fd-status" id="jwtVerifyResult" role="status" aria-live="polite" hidden></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ TAB 5: Encode / Decode ============ -->
+    <section class="cj-panel fd-panel-swap" id="panel-encode" role="tabpanel" aria-labelledby="tab-encode" hidden>
+      <div class="fd-panel">
+        <div class="fd-panel-header">
+          <div class="fd-row" style="gap:10px">
+            <div class="cj-mode-pills" id="encFmtPills" role="radiogroup" aria-label="Encoding format">
+              <button type="button" class="cj-pill-btn is-active" data-enc-fmt="base64" role="radio" aria-checked="true">Base64</button>
+              <button type="button" class="cj-pill-btn" data-enc-fmt="base64url" role="radio" aria-checked="false">Base64URL</button>
+              <button type="button" class="cj-pill-btn" data-enc-fmt="url" role="radio" aria-checked="false">URL</button>
+              <button type="button" class="cj-pill-btn" data-enc-fmt="hex" role="radio" aria-checked="false">Hex</button>
+            </div>
+            <div class="cj-mode-pills" id="encDirPills" role="radiogroup" aria-label="Direction">
+              <button type="button" class="cj-pill-btn is-active" data-enc-dir="encode" role="radio" aria-checked="true">Encode →</button>
+              <button type="button" class="cj-pill-btn" data-enc-dir="decode" role="radio" aria-checked="false">Decode →</button>
+            </div>
+          </div>
+          <div class="fd-row" style="gap:6px">
+            <label class="fd-check" style="font-size:12.5px"><input type="checkbox" id="encPrettyJson" checked /> Auto-prettify JSON</label>
+            <button type="button" class="fd-btn fd-btn-sm" id="btnEncUndo" title="Undo (Ctrl+Z)">Undo</button>
+            <button type="button" class="fd-btn fd-btn-sm" id="btnEncRedo" title="Redo (Ctrl+Shift+Z)">Redo</button>
+          </div>
+        </div>
+        <div class="fd-panel-pad fd-stack">
+          <div class="fd-split-even">
+            <div>
+              <label class="fd-label" for="encInput">Input <span class="mono fd-muted tabular" id="encInMeta">0 B</span></label>
+              <textarea id="encInput" class="fd-textarea mono" rows="10" spellcheck="false" placeholder="Type UTF-8 text, JSON, emojis, or encoded strings…">{"service":"ForgeDesk","mode":"offline","glyph":"✓"}</textarea>
+            </div>
+            <div>
+              <div class="fd-label">
+                <label for="encOutput">Output <span class="mono fd-muted tabular" id="encOutMeta">0 B</span></label>
+                <span class="fd-badge fd-badge-accent" id="encJsonBadge" hidden>JSON Detected</span>
+              </div>
+              <textarea id="encOutput" class="fd-textarea mono" rows="10" readonly spellcheck="false"></textarea>
+            </div>
+          </div>
+          <div class="fd-status err" id="encError" role="alert" hidden></div>
+          <div class="fd-row-between">
+            <div class="fd-row">
+              <button type="button" class="fd-btn fd-btn-primary" id="btnEncSwap">Swap Input &amp; Output</button>
+              <button type="button" class="fd-btn" id="btnCopyEnc">Copy Output</button>
+              <button type="button" class="fd-btn" id="btnDownloadEnc">Download .txt</button>
+            </div>
+            <button type="button" class="fd-btn fd-btn-sm fd-btn-ghost" id="btnClearEnc">Clear</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="fd-related-slot" class="fd-mt-24 no-print"></div>
+
+    <section class="fd-pro-banner fd-mt-24 no-print" aria-label="ForgeDesk Pro Kit">
+      <div>
+        <h3>Indie Dev Offline Toolkit — One-Time Bundle</h3>
+        <p>Take your entire reference workflow offline: security &amp; JWT checklists, regex cheat sheets, API design templates, and printable desk cards with zero subscription.</p>
+      </div>
+      <a class="fd-btn fd-btn-primary" href="/pricing/">View Pro Kits</a>
+    </section>
+
+    <section class="fd-faq fd-mt-24 no-print" aria-label="Frequently Asked Questions">
+      <h2 style="font-size:18px;letter-spacing:-0.02em;margin:0 0 4px">Frequently Asked Questions</h2>
       <details>
-        <summary>How is password randomness generated?</summary>
-        <p>Every character is selected with unbiased rejection sampling over <code>crypto.getRandomValues()</code> (CSPRNG), never <code>Math.random()</code>, then shuffled with Fisher–Yates.</p>
+        <summary><span>Are my tokens, secrets, passwords, or files ever sent to a server?</span><span data-chevron></span></summary>
+        <div>No. Every operation uses your browser’s built-in <code>window.crypto</code> (CSPRNG + SubtleCrypto) and in-memory <code>FileReader</code>/<code>ArrayBuffer</code> processing. You can even turn off Wi-Fi or inspect DevTools Network tab to confirm 0 requests.</div>
       </details>
       <details>
-        <summary>Why does the JWT decoder refuse to say “Valid signature”?</summary>
-        <p>Inspecting a JWT only Base64URL-decodes the header and payload. Without your issuer’s secret or public key and strict algorithm policy, a browser decoder must never claim a token is cryptographically verified.</p>
+        <summary><span>How is entropy and offline crack time calculated?</span><span data-chevron></span></summary>
+        <div>Character passwords use <code>length × log₂(poolSize)</code> with unbiased rejection sampling. Diceware passphrases use <code>wordCount × log₂(512)</code> (+6.6 b for an optional 2-digit number, +1 b/word for random capitalization). Crack times estimate 50% keyspace exhaustion against both a fast GPU rig (10B SHA-256 guesses/s) and a slow Argon2id estimate (1k guesses/s).</div>
+      </details>
+      <details>
+        <summary><span>Why does JWT verification only support HS256, HS384, and HS512 here?</span><span data-chevron></span></summary>
+        <div>HMAC verification uses a shared UTF-8 secret with Web Crypto <code>subtle.verify</code>. Tokens using <code>alg: none</code> are explicitly flagged as critical vulnerabilities and refused. Asymmetric tokens (RS256/ES256) require external issuer JWKS public keys and are safely kept decode-only.</div>
+      </details>
+      <details>
+        <summary><span>Does Base64 encoding handle emojis and non-ASCII UTF-8 characters?</span><span data-chevron></span></summary>
+        <div>Yes. Instead of naive <code>btoa()</code> (which fails on Unicode), this workbench encodes strings through <code>TextEncoder</code> into UTF-8 bytes first and decodes with strict fatal UTF-8 validation.</div>
       </details>
     </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <span>&copy; 2026 ForgeDesk. Fast, private browser utilities.</span>
-      <div class="footer-links">
-        <a href="/about/">About</a>
-        <a href="/privacy/">Privacy</a>
-        <a href="/terms/">Terms</a>
-        <a href="/contact/">Contact</a>
-      </div>
-    </div>
-  </footer>
+  <div id="fd-footer-slot"></div>
 
   <script type="module">
+    import { initShell, initSlidingTabs, bindDropzone, createUndoStack, escapeHtml } from "/assets/shell.js";
+    import { icon } from "/assets/icons.js";
     import {
-      generateUuidBatch,
-      generateSecurePassword,
+      NANOID_ALPHABETS,
+      DICEWARE_WORDS,
+      generateIdBatch,
+      formatIdList,
+      generatePasswordBatch,
+      generatePassphraseBatch,
+      hashBytes,
       hashText,
+      hmacBytes,
+      hmacText,
+      compareDigests,
       decodeJwt,
+      signJwtHmac,
+      verifyJwtHmac,
+      encodeText,
+      decodeToText,
     } from "./tool.js";
 
-    function showStatus(el, ok, msg) {
-      el.classList.remove("hidden", "ok", "err");
-      el.classList.add(ok ? "ok" : "err");
-      el.textContent = msg;
+    const shell = initShell({ toolSlug: "crypto-jwt-lab" });
+
+    // Inject unified SVG icons
+    document.getElementById("heroIcon").innerHTML = icon("lock", "fd-icon-lg");
+    document.getElementById("offlineBadgeIcon").innerHTML = icon("shield", "fd-icon-sm");
+    document.getElementById("hashDropIcon").innerHTML = icon("upload", "fd-icon-lg");
+    document.getElementById("btnToggleHmacEye").innerHTML = icon("eye", "fd-icon-sm");
+    document.getElementById("btnToggleJwtEye").innerHTML = icon("eye", "fd-icon-sm");
+    document.querySelectorAll("[data-chevron]").forEach((el) => {
+      el.innerHTML = icon("chevronDown", "fd-icon-chevron fd-icon-sm");
+    });
+
+    /* ==================== Sliding Tabs ==================== */
+    const TAB_META = {
+      ids: "RFC 4122 / Crockford Base32 / CSPRNG",
+      passwords: `Rejection-sampled CSPRNG · ${DICEWARE_WORDS.length}-word list`,
+      hash: "Web Crypto SubtleCrypto · Constant-time compare",
+      jwt: "Offline Inspector + Optional HMAC Verify",
+      encode: "Strict UTF-8 TextEncoder / TextDecoder",
+    };
+
+    const panelIds = ["ids", "passwords", "hash", "jwt", "encode"];
+    const tabsApi = initSlidingTabs(document.getElementById("cjTabs"), (tabId) => {
+      panelIds.forEach((p) => {
+        document.getElementById(`panel-${p}`).hidden = p !== tabId;
+      });
+      document.getElementById("activePanelMeta").textContent = TAB_META[tabId] || "";
+    });
+
+    document.addEventListener("keydown", (e) => {
+      const tag = (e.target?.tagName || "").toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select" || e.ctrlKey || e.metaKey || e.altKey) return;
+      const idx = Number(e.key) - 1;
+      if (idx >= 0 && idx < panelIds.length) {
+        tabsApi?.activateById(panelIds[idx]);
+      }
+    });
+
+    /* ==================== Helpers ==================== */
+    function setPillGroup(container, attr, activeVal) {
+      container.querySelectorAll(".cj-pill-btn").forEach((btn) => {
+        const active = btn.getAttribute(attr) === activeVal;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-checked", String(active));
+      });
     }
 
-    async function copyText(text, statusEl, label) {
-      if (!text) return;
+    function bindSecretToggle(btnId, inputId) {
+      const btn = document.getElementById(btnId);
+      const inp = document.getElementById(inputId);
+      btn.addEventListener("click", () => {
+        const show = inp.type === "password";
+        inp.type = show ? "text" : "password";
+        btn.setAttribute("aria-label", show ? "Hide secret" : "Show secret");
+      });
+    }
+    bindSecretToggle("btnToggleHmacEye", "hmacSecret");
+    bindSecretToggle("btnToggleJwtEye", "jwtSecret");
+
+    function syncRangePair(rangeId, numId, labelId, onUpdate) {
+      const r = document.getElementById(rangeId);
+      const n = document.getElementById(numId);
+      const lbl = labelId ? document.getElementById(labelId) : null;
+      const push = (val) => {
+        const clamped = Math.min(Number(r.max), Math.max(Number(r.min), Math.floor(Number(val) || Number(r.min))));
+        r.value = String(clamped);
+        n.value = String(clamped);
+        if (lbl) lbl.textContent = String(clamped);
+        onUpdate(clamped);
+      };
+      r.addEventListener("input", () => push(r.value));
+      n.addEventListener("change", () => push(n.value));
+    }
+
+    function formatBytes(b) {
+      if (b < 1024) return `${b} B`;
+      if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+      return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    /* ==================== TAB 1: IDs ==================== */
+    let idType = "uuid";
+    let idFormat = "plain";
+    let currentIds = [];
+
+    const nanoAlphaInp = document.getElementById("nanoAlphabet");
+    const nanoPreset = document.getElementById("nanoPreset");
+    nanoAlphaInp.value = NANOID_ALPHABETS["url-safe"];
+
+    function updateIdEntropyUi() {
+      let bits = 122;
+      if (idType === "ulid") bits = 80;
+      if (idType === "nanoid") {
+        const uniq = new Set([...nanoAlphaInp.value]).size;
+        const len = Number(document.getElementById("nanoLen").value) || 21;
+        document.getElementById("nanoAlphaCount").textContent = String(uniq);
+        bits = uniq >= 2 ? Math.round(len * Math.log2(uniq)) : 0;
+      }
+      document.getElementById("idEntropyBadge").textContent = `${bits} random bits`;
+      document.getElementById("statIdEntropy").textContent = `${bits} b`;
+    }
+
+    function runIds() {
+      const count = Number(document.getElementById("idCount").value) || 10;
+      const statusEl = document.getElementById("idStatus");
       try {
-        await navigator.clipboard.writeText(text);
-        if (statusEl) showStatus(statusEl, true, `${label} copied.`);
-      } catch {
-        if (statusEl) showStatus(statusEl, false, "Clipboard access unavailable.");
+        currentIds = generateIdBatch({
+          type: idType,
+          count,
+          uppercase: document.getElementById("uuidUpper").checked,
+          hyphens: document.getElementById("uuidHyphens").checked,
+          lowercase: document.getElementById("ulidLower").checked,
+          monotonic: document.getElementById("ulidMonotonic").checked,
+          nanoLength: Number(document.getElementById("nanoLen").value) || 21,
+          nanoAlphabet: nanoAlphaInp.value,
+        });
+        const formatted = formatIdList(currentIds, idFormat);
+        document.getElementById("idOut").value = formatted;
+        const uniqueCount = new Set(currentIds).size;
+        const dupes = currentIds.length - uniqueCount;
+        document.getElementById("idCountSummary").textContent = `${currentIds.length} ID${currentIds.length === 1 ? "" : "s"} · ${dupes} duplicate${dupes === 1 ? "" : "s"}`;
+        document.getElementById("statIdUnique").textContent = `${uniqueCount} / ${currentIds.length}`;
+        document.getElementById("statIdLen").textContent = String(currentIds[0]?.length || 0);
+        statusEl.hidden = true;
+        updateIdEntropyUi();
+      } catch (err) {
+        statusEl.hidden = false;
+        statusEl.className = "fd-status err";
+        statusEl.textContent = err instanceof Error ? err.message : String(err);
+        document.getElementById("idOut").value = "";
       }
     }
 
-    // UUID generator
-    const uuidCount = document.getElementById("uuidCount");
-    const uuidOut = document.getElementById("uuidOut");
-    const uuidStatus = document.getElementById("uuidStatus");
+    document.getElementById("idTypePills").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-id-type]");
+      if (!btn) return;
+      idType = btn.dataset.idType;
+      setPillGroup(document.getElementById("idTypePills"), "data-id-type", idType);
+      document.getElementById("optsUuid").hidden = idType !== "uuid";
+      document.getElementById("optsUlid").hidden = idType !== "ulid";
+      document.getElementById("optsNano").hidden = idType !== "nanoid";
+      runIds();
+    });
 
-    function runUuid() {
-      const list = generateUuidBatch(uuidCount.value, {
-        uppercase: document.getElementById("uuidUpper").checked,
-        hyphens: document.getElementById("uuidHyphens").checked,
-      });
-      uuidOut.value = list.join("\n");
-      showStatus(uuidStatus, true, `Generated ${list.length} UUID v4 value(s) locally.`);
-    }
-    document.getElementById("btnGenUuid").addEventListener("click", runUuid);
-    document.getElementById("btnCopyUuid").addEventListener("click", () => copyText(uuidOut.value, uuidStatus, "UUIDs"));
+    document.getElementById("idFormatPills").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-id-fmt]");
+      if (!btn) return;
+      idFormat = btn.dataset.idFmt;
+      setPillGroup(document.getElementById("idFormatPills"), "data-id-fmt", idFormat);
+      document.getElementById("idOut").value = formatIdList(currentIds, idFormat);
+    });
 
-    // Password generator
-    const pwLen = document.getElementById("pwLen");
-    const pwLenLabel = document.getElementById("pwLenLabel");
-    const pwOut = document.getElementById("pwOut");
-    const pwMeter = document.getElementById("pwMeter");
-    const pwEntropy = document.getElementById("pwEntropy");
+    syncRangePair("idCountRange", "idCount", "idCountLabel", runIds);
+    syncRangePair("nanoLenRange", "nanoLen", "nanoLenLabel", runIds);
+    ["uuidUpper", "uuidHyphens", "ulidMonotonic", "ulidLower"].forEach((id) => {
+      document.getElementById(id).addEventListener("change", runIds);
+    });
+    nanoPreset.addEventListener("change", () => {
+      if (nanoPreset.value !== "custom" && NANOID_ALPHABETS[nanoPreset.value]) {
+        nanoAlphaInp.value = NANOID_ALPHABETS[nanoPreset.value];
+        runIds();
+      }
+    });
+    nanoAlphaInp.addEventListener("input", () => {
+      nanoPreset.value = "custom";
+      runIds();
+    });
+    document.getElementById("btnGenIds").addEventListener("click", () => {
+      runIds();
+      shell.showToast(`Generated ${currentIds.length} ${idType.toUpperCase()} value(s)`, "ok");
+    });
+    document.getElementById("btnCopyIds").addEventListener("click", () => {
+      const out = document.getElementById("idOut").value;
+      if (out) shell.copyText(out, `Copied ${currentIds.length} ID(s)`);
+    });
+    document.getElementById("btnDownloadIds").addEventListener("click", () => {
+      const out = document.getElementById("idOut").value;
+      if (!out) return;
+      const ext = idFormat === "json" ? "json" : idFormat === "csv" ? "csv" : idFormat === "sql" ? "sql" : "txt";
+      shell.downloadFile(`${idType}-batch-${currentIds.length}.${ext}`, out);
+    });
 
-    function runPw() {
-      pwLenLabel.textContent = pwLen.value;
-      const res = generateSecurePassword({
-        length: Number(pwLen.value),
-        uppercase: document.getElementById("pwUpper").checked,
-        lowercase: document.getElementById("pwLower").checked,
-        digits: document.getElementById("pwDigits").checked,
-        symbols: document.getElementById("pwSymbols").checked,
-        excludeAmbiguous: document.getElementById("pwNoAmbig").checked,
-      });
-      if (!res.ok) {
-        pwOut.value = "";
-        pwMeter.style.width = "0%";
-        pwEntropy.textContent = res.error;
+    /* ==================== TAB 2: Passwords & Passphrases ==================== */
+    let pwMode = "chars";
+    let currentPasswords = [];
+
+    function renderPasswordResults(items) {
+      const list = document.getElementById("pwBatchList");
+      const errBanner = document.getElementById("pwErrBanner");
+      list.innerHTML = "";
+      const first = items[0];
+      if (!first || !first.ok) {
+        errBanner.hidden = false;
+        errBanner.textContent = first?.error || "Enable at least one option.";
+        document.getElementById("pwEntropyVal").textContent = "0 bits";
+        document.getElementById("pwMeter").style.width = "0%";
+        document.getElementById("pwStrengthBadge").textContent = "Weak";
+        document.getElementById("pwStrengthBadge").className = "fd-badge fd-badge-danger";
+        document.getElementById("pwCrackFast").textContent = "—";
+        document.getElementById("pwCrackSlow").textContent = "—";
+        document.getElementById("pwPoolSize").textContent = "0";
+        currentPasswords = [];
         return;
       }
-      pwOut.value = res.password;
-      const pct = Math.min(100, Math.round((res.entropyBits / 128) * 100));
-      pwMeter.style.width = `${pct}%`;
-      pwEntropy.textContent = `Entropy: ~${res.entropyBits} bits (${res.strength}) · Pool size: ${res.poolSize} chars`;
-    }
-    pwLen.addEventListener("input", runPw);
-    document.getElementById("btnGenPw").addEventListener("click", runPw);
-    ["pwUpper", "pwLower", "pwDigits", "pwSymbols", "pwNoAmbig"].forEach((id) => {
-      document.getElementById(id).addEventListener("change", runPw);
-    });
-    document.getElementById("btnCopyPw").addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(pwOut.value);
-        pwEntropy.textContent = "Copied! " + pwEntropy.textContent.replace(/^Copied!\s*/, "");
-      } catch {
-        pwEntropy.textContent = "Clipboard access denied. Select password and press Ctrl+C.";
+
+      errBanner.hidden = true;
+      currentPasswords = items.map((it) => it.password || it.passphrase);
+      const bits = first.entropyBits;
+      const pct = Math.min(100, Math.round((bits / 128) * 100));
+      const meter = document.getElementById("pwMeter");
+      meter.style.width = `${pct}%`;
+      const badge = document.getElementById("pwStrengthBadge");
+      badge.textContent = first.strength;
+      if (bits < 40) {
+        meter.style.background = "var(--danger)";
+        badge.className = "fd-badge fd-badge-danger";
+      } else if (bits < 60) {
+        meter.style.background = "var(--warning)";
+        badge.className = "fd-badge fd-badge-warning";
+      } else {
+        meter.style.background = "var(--success)";
+        badge.className = "fd-badge fd-badge-success";
       }
+
+      document.getElementById("pwEntropyVal").textContent = `${bits} bits`;
+      document.getElementById("pwCrackFast").textContent = first.crackTime.label;
+      document.getElementById("pwCrackSlow").textContent = first.crackTime.argon2Label;
+      document.getElementById("pwPoolSize").textContent = pwMode === "phrase"
+        ? `${first.wordListSize} words`
+        : `${first.poolSize} chars`;
+
+      currentPasswords.forEach((val, idx) => {
+        const row = document.createElement("div");
+        row.className = "cj-pw-row";
+        const span = document.createElement("span");
+        span.className = "cj-pw-val";
+        span.textContent = val;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "fd-btn fd-btn-sm fd-btn-ghost";
+        btn.innerHTML = icon("copy", "fd-icon-sm");
+        btn.setAttribute("aria-label", `Copy item ${idx + 1}`);
+        btn.addEventListener("click", () => shell.copyText(val, "Copied secret to clipboard"));
+        row.append(span, btn);
+        list.appendChild(row);
+      });
+    }
+
+    function runPasswords() {
+      const batchCount = Number(document.getElementById("pwBatch").value) || 5;
+      if (pwMode === "phrase") {
+        const items = generatePassphraseBatch(batchCount, {
+          words: Number(document.getElementById("ppWords").value) || 6,
+          separator: document.getElementById("ppSep").value,
+          capitalize: document.getElementById("ppCap").value,
+          addNumber: document.getElementById("ppAddNum").checked,
+        });
+        renderPasswordResults(items);
+      } else {
+        const items = generatePasswordBatch(batchCount, {
+          length: Number(document.getElementById("pwLen").value) || 24,
+          uppercase: document.getElementById("pwUpper").checked,
+          lowercase: document.getElementById("pwLower").checked,
+          digits: document.getElementById("pwDigits").checked,
+          symbols: document.getElementById("pwSymbols").checked,
+          excludeAmbiguous: document.getElementById("pwNoAmbig").checked,
+        });
+        renderPasswordResults(items);
+      }
+    }
+
+    document.getElementById("pwModePills").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-pw-mode]");
+      if (!btn) return;
+      pwMode = btn.dataset.pwMode;
+      setPillGroup(document.getElementById("pwModePills"), "data-pw-mode", pwMode);
+      document.getElementById("pwCharsOpts").hidden = pwMode !== "chars";
+      document.getElementById("pwPhraseOpts").hidden = pwMode !== "phrase";
+      runPasswords();
     });
 
-    // SHA-256 / SHA-512 Hasher
-    const hashInput = document.getElementById("hashInput");
-    const hashAlgo = document.getElementById("hashAlgo");
-    const hashOut = document.getElementById("hashOut");
-    const hashStatus = document.getElementById("hashStatus");
+    syncRangePair("pwLenRange", "pwLen", "pwLenLabel", runPasswords);
+    syncRangePair("ppWordsRange", "ppWords", "ppWordsLabel", runPasswords);
+    syncRangePair("pwBatchRange", "pwBatch", "pwBatchLabel", runPasswords);
+    ["pwUpper", "pwLower", "pwDigits", "pwSymbols", "pwNoAmbig", "ppSep", "ppCap", "ppAddNum"].forEach((id) => {
+      document.getElementById(id).addEventListener("change", runPasswords);
+    });
+    document.getElementById("btnGenPw").addEventListener("click", runPasswords);
+    document.getElementById("btnCopyPwAll").addEventListener("click", () => {
+      if (currentPasswords.length) shell.copyText(currentPasswords.join("\n"), `Copied ${currentPasswords.length} item(s)`);
+    });
+    document.getElementById("btnDownloadPw").addEventListener("click", () => {
+      if (currentPasswords.length) shell.downloadFile(`forgedesk-${pwMode}s.txt`, currentPasswords.join("\n") + "\n");
+    });
+
+    /* ==================== TAB 3: Hash, HMAC & Files ==================== */
+    let hashMode = "digest";
+    let hashAlgo = "SHA-256";
+    let activeFileObj = null; // { name, size, bytes }
+    let latestDigestHex = "";
+
+    function updateHashCompare() {
+      const expected = document.getElementById("hashExpected").value;
+      const cmp = compareDigests(latestDigestHex, expected);
+      const box = document.getElementById("hashCompareStatus");
+      if (cmp.empty) {
+        box.hidden = true;
+        return;
+      }
+      box.hidden = false;
+      if (cmp.match) {
+        box.className = "fd-status ok";
+        box.textContent = `EXACT MATCH — ${cmp.normalizedComputed.length} hex chars verified (constant-time compare).`;
+      } else {
+        box.className = "fd-status err";
+        box.textContent = cmp.lengthMismatch
+          ? `MISMATCH — length differs (computed ${cmp.normalizedComputed.length}, expected ${cmp.normalizedExpected.length} hex chars).`
+          : "MISMATCH — digest does not match expected checksum.";
+      }
+    }
 
     async function runHash() {
+      const errBox = document.getElementById("hashErrStatus");
+      const metaBadge = document.getElementById("hashMetaBadge");
+      const inputVal = document.getElementById("hashInput").value;
+      document.getElementById("hashInputBytes").textContent = formatBytes(new TextEncoder().encode(inputVal).byteLength);
+      document.getElementById("sha1Warn").hidden = hashAlgo !== "SHA-1";
       try {
-        const res = await hashText(hashInput.value, hashAlgo.value);
-        hashOut.value = res.hex;
-        showStatus(hashStatus, true, `${res.algorithm} computed locally (${res.hex.length} hex chars / ${res.bits} bits).`);
+        let res;
+        if (hashMode === "hmac") {
+          const sec = document.getElementById("hmacSecret").value;
+          if (activeFileObj) {
+            res = await hmacBytes(new TextEncoder().encode(sec), activeFileObj.bytes, hashAlgo);
+          } else {
+            res = await hmacText(inputVal, sec, hashAlgo);
+          }
+        } else if (activeFileObj) {
+          res = await hashBytes(activeFileObj.bytes, hashAlgo);
+        } else {
+          res = await hashText(inputVal, hashAlgo);
+        }
+        errBox.hidden = true;
+        latestDigestHex = res.hex;
+        document.getElementById("hashOutHex").value = res.hex;
+        document.getElementById("hashOutB64").value = res.base64;
+        metaBadge.textContent = `${res.algorithm} · ${res.bits} bits`;
+        updateHashCompare();
       } catch (err) {
-        hashOut.value = "";
-        showStatus(hashStatus, false, err instanceof Error ? err.message : String(err));
+        latestDigestHex = "";
+        document.getElementById("hashOutHex").value = "";
+        document.getElementById("hashOutB64").value = "";
+        errBox.hidden = false;
+        errBox.textContent = err instanceof Error ? err.message : String(err);
+        updateHashCompare();
       }
     }
-    document.getElementById("btnHash").addEventListener("click", runHash);
-    hashAlgo.addEventListener("change", runHash);
-    document.getElementById("btnCopyHash").addEventListener("click", () => copyText(hashOut.value, hashStatus, "Digest"));
 
-    // JWT Decoder
-    const jwtInput = document.getElementById("jwtInput");
-    const jwtHeader = document.getElementById("jwtHeader");
-    const jwtPayload = document.getElementById("jwtPayload");
-    const jwtStatus = document.getElementById("jwtStatus");
-    const jwtClaims = document.getElementById("jwtClaims");
+    document.getElementById("hashModePills").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-hash-mode]");
+      if (!btn) return;
+      hashMode = btn.dataset.hashMode;
+      setPillGroup(document.getElementById("hashModePills"), "data-hash-mode", hashMode);
+      document.getElementById("hmacKeyWrap").hidden = hashMode !== "hmac";
+      runHash();
+    });
 
-    function toBase64Url(obj) {
-      const json = JSON.stringify(obj);
-      const bytes = new TextEncoder().encode(json);
+    document.getElementById("hashAlgoPills").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-algo]");
+      if (!btn) return;
+      hashAlgo = btn.dataset.algo;
+      setPillGroup(document.getElementById("hashAlgoPills"), "data-algo", hashAlgo);
+      runHash();
+    });
+
+    document.getElementById("hashInput").addEventListener("input", () => {
+      if (activeFileObj) return;
+      runHash();
+    });
+    document.getElementById("hmacSecret").addEventListener("input", runHash);
+    document.getElementById("hashExpected").addEventListener("input", updateHashCompare);
+    document.getElementById("btnRecomputeHash").addEventListener("click", runHash);
+    document.getElementById("btnCopyHashHex").addEventListener("click", () => {
+      if (latestDigestHex) shell.copyText(latestDigestHex, "Hex digest copied");
+    });
+    document.getElementById("btnCopyHashB64").addEventListener("click", () => {
+      const v = document.getElementById("hashOutB64").value;
+      if (v) shell.copyText(v, "Base64 digest copied");
+    });
+    document.getElementById("btnDownloadChecksum").addEventListener("click", () => {
+      if (!latestDigestHex) return;
+      const target = activeFileObj ? activeFileObj.name : "input.txt";
+      const ext = hashAlgo.toLowerCase().replace("-", "");
+      shell.downloadFile(`${target}.${ext}`, `${latestDigestHex}  ${target}\n`);
+    });
+
+    bindDropzone(
+      document.getElementById("hashDropzone"),
+      async (files) => {
+        const file = files[0];
+        const buf = await file.arrayBuffer();
+        activeFileObj = { name: file.name, size: file.size, bytes: new Uint8Array(buf) };
+        document.getElementById("hashFileLabel").textContent = `${file.name} (${formatBytes(file.size)})`;
+        document.getElementById("hashFileMeta").hidden = false;
+        shell.showToast(`Loaded ${file.name} for local checksum`, "info");
+        runHash();
+      },
+      { maxBytes: 50 * 1024 * 1024 }
+    );
+    document.getElementById("btnClearHashFile").addEventListener("click", () => {
+      activeFileObj = null;
+      document.getElementById("hashFileMeta").hidden = true;
+      runHash();
+    });
+
+    /* ==================== TAB 4: JWT Inspector & Local Verifier ==================== */
+    const DEMO_JWT_SECRET = "forgedesk-local-demo-key";
+    let lastJwtHeader = "";
+    let lastJwtPayload = "";
+
+    function renderJwtInspection() {
+      const raw = document.getElementById("jwtInput").value;
+      const res = decodeJwt(raw);
+      const hi = document.getElementById("jwtHighlighted");
+      const hOut = document.getElementById("jwtHeaderOut");
+      const pOut = document.getElementById("jwtPayloadOut");
+      const status = document.getElementById("jwtStatusBanner");
+      const expBadge = document.getElementById("jwtExpiryBadge");
+      const claimsGrid = document.getElementById("jwtClaimsGrid");
+      const lintList = document.getElementById("jwtLintList");
+      const tlWrap = document.getElementById("jwtTimelineWrap");
+      document.getElementById("jwtVerifyResult").hidden = true;
+
+      claimsGrid.innerHTML = "";
+      lintList.innerHTML = "";
+
+      if (!res.ok) {
+        hi.textContent = "—";
+        hOut.textContent = "—";
+        pOut.textContent = "—";
+        lastJwtHeader = "";
+        lastJwtPayload = "";
+        expBadge.textContent = "Invalid";
+        expBadge.className = "fd-badge fd-badge-danger";
+        tlWrap.hidden = true;
+        status.className = "fd-status err";
+        status.textContent = `${res.warning} ${res.error}`;
+        return;
+      }
+
+      hi.innerHTML =
+        `<span class="cj-jwt-h">${escapeHtml(res.parts.header)}</span>` +
+        `<span class="cj-jwt-dot">.</span>` +
+        `<span class="cj-jwt-p">${escapeHtml(res.parts.payload)}</span>` +
+        `<span class="cj-jwt-dot">.</span>` +
+        `<span class="cj-jwt-s">${escapeHtml(res.parts.signature || "(empty)")}</span>`;
+
+      lastJwtHeader = JSON.stringify(res.header, null, 2);
+      lastJwtPayload = JSON.stringify(res.payload, null, 2);
+      hOut.textContent = lastJwtHeader;
+      pOut.textContent = lastJwtPayload;
+
+      const statusMeta = {
+        expired: ["Expired", "fd-badge-danger", "warn"],
+        "not-yet-valid": ["Not Yet Valid", "fd-badge-warning", "warn"],
+        "valid-window": ["Active Window", "fd-badge-success", "ok"],
+        "no-expiry": ["No Expiry Claim", "fd-badge-warning", "warn"],
+      };
+      const [badgeText, badgeCls, statusCls] = statusMeta[res.status] || ["Decoded", "", ""];
+      expBadge.textContent = badgeText;
+      expBadge.className = `fd-badge ${badgeCls}`;
+      status.className = `fd-status ${res.lints.some((l) => l.severity === "critical") ? "err" : statusCls}`;
+      status.textContent = `${res.warning} Token length: ${res.tokenLength} chars · Alg: ${res.header?.alg ?? "missing"}.`;
+
+      // Timeline visual
+      const { iat, nbf, exp } = res.claims;
+      const nowSec = Date.now() / 1000;
+      if (iat && exp && exp.epochSeconds > iat.epochSeconds) {
+        const start = Math.min(iat.epochSeconds, nowSec);
+        const end = Math.max(exp.epochSeconds, nowSec);
+        const totalSpan = Math.max(1, end - start);
+        const spanLeft = ((iat.epochSeconds - start) / totalSpan) * 100;
+        const spanWidth = ((exp.epochSeconds - iat.epochSeconds) / totalSpan) * 100;
+        const nowPct = Math.min(100, Math.max(0, ((nowSec - start) / totalSpan) * 100));
+        document.getElementById("jwtTlSpan").style.left = `${spanLeft}%`;
+        document.getElementById("jwtTlSpan").style.width = `${Math.max(2, spanWidth)}%`;
+        document.getElementById("jwtTlMarker").style.left = `${nowPct}%`;
+        document.getElementById("jwtTlStart").textContent = `iat ${iat.relative}`;
+        document.getElementById("jwtTlEnd").textContent = `exp ${exp.relative}`;
+        tlWrap.hidden = false;
+      } else {
+        tlWrap.hidden = true;
+      }
+
+      [
+        ["Issued At (iat)", iat],
+        ["Not Before (nbf)", nbf],
+        ["Expires At (exp)", exp],
+      ].forEach(([label, info]) => {
+        if (!info) return;
+        const card = document.createElement("div");
+        card.className = "cj-claim-card";
+        card.innerHTML = `<div class="cj-claim-key">${escapeHtml(label)}</div>
+          <div class="cj-claim-val">${escapeHtml(info.iso.replace("T", " ").replace(".000Z", " UTC"))}</div>
+          <div class="fd-small fd-muted tabular">${escapeHtml(info.relative)} (epoch ${info.epochSeconds})</div>`;
+        claimsGrid.appendChild(card);
+      });
+
+      if (!res.lints.length) {
+        const ok = document.createElement("div");
+        ok.className = "cj-lint-item";
+        ok.textContent = "No structural issues detected. Always verify signature and audience server-side.";
+        lintList.appendChild(ok);
+      } else {
+        res.lints.forEach((f) => {
+          const item = document.createElement("div");
+          item.className = `cj-lint-item ${f.severity}`;
+          const tag = document.createElement("span");
+          tag.className = `fd-badge ${f.severity === "critical" ? "fd-badge-danger" : f.severity === "warning" ? "fd-badge-warning" : "fd-badge-accent"}`;
+          tag.textContent = f.severity.toUpperCase();
+          const msg = document.createElement("span");
+          msg.textContent = f.message;
+          item.append(tag, msg);
+          lintList.appendChild(item);
+        });
+      }
+    }
+
+    async function loadDemoValidJwt() {
+      const now = Math.floor(Date.now() / 1000);
+      const token = await signJwtHmac(
+        { alg: "HS256", typ: "JWT" },
+        { sub: "usr_9f4k2", iss: "https://auth.forgedesk.local", name: "ForgeDesk Engineer", role: "admin", iat: now - 300, nbf: now - 300, exp: now + 3600 },
+        DEMO_JWT_SECRET,
+        { alg: "HS256" }
+      );
+      document.getElementById("jwtInput").value = token;
+      renderJwtInspection();
+    }
+
+    function b64uJson(obj) {
+      const bytes = new TextEncoder().encode(JSON.stringify(obj));
       let bin = "";
       bytes.forEach((b) => { bin += String.fromCharCode(b); });
       return btoa(bin).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
     }
 
-    function loadSampleJwt() {
+    document.getElementById("btnJwtDemoValid").addEventListener("click", loadDemoValidJwt);
+    document.getElementById("btnJwtDemoNone").addEventListener("click", () => {
       const now = Math.floor(Date.now() / 1000);
-      const header = { alg: "HS256", typ: "JWT" };
-      const payload = { sub: "user_12345", name: "ForgeDesk Demo", iat: now - 300, nbf: now - 300, exp: now + 3600 };
-      jwtInput.value = `${toBase64Url(header)}.${toBase64Url(payload)}.unsigned_demo_signature`;
-      runJwt();
-    }
-
-    function runJwt() {
-      jwtClaims.textContent = "";
-      const res = decodeJwt(jwtInput.value);
-      if (!res.ok) {
-        jwtHeader.value = "";
-        jwtPayload.value = "";
-        showStatus(jwtStatus, false, `${res.warning} ${res.error}`);
-        return;
-      }
-      jwtHeader.value = JSON.stringify(res.header, null, 2);
-      jwtPayload.value = JSON.stringify(res.payload, null, 2);
-
-      const statusLabels = {
-        expired: "EXPIRED (based on exp claim)",
-        "not-yet-valid": "NOT YET VALID (based on nbf claim)",
-        "valid-window": "Within exp/nbf time window",
-        "no-expiry": "No exp claim present",
-      };
-      showStatus(
-        jwtStatus,
-        res.status !== "expired",
-        `${res.warning} Status: ${statusLabels[res.status] || res.status}.`
-      );
-
-      [
-        ["Issued At (iat)", res.claims.iat],
-        ["Not Before (nbf)", res.claims.nbf],
-        ["Expires At (exp)", res.claims.exp],
-      ].forEach(([label, info]) => {
-        if (!info) return;
-        const row = document.createElement("div");
-        row.className = "claim-row";
-        const k = document.createElement("strong");
-        k.textContent = label;
-        const v = document.createElement("span");
-        v.className = "mono";
-        v.textContent = `${info.iso} (${info.relative})`;
-        row.append(k, v);
-        jwtClaims.appendChild(row);
-      });
-    }
-
-    document.getElementById("btnDecodeJwt").addEventListener("click", runJwt);
-    document.getElementById("btnSampleJwt").addEventListener("click", loadSampleJwt);
+      document.getElementById("jwtInput").value = `${b64uJson({ alg: "none", typ: "JWT" })}.${b64uJson({ sub: "usr_demo", role: "superuser", iat: now, password: "example-flagged-key" })}.`;
+      renderJwtInspection();
+    });
+    document.getElementById("btnJwtDemoExpired").addEventListener("click", () => {
+      const now = Math.floor(Date.now() / 1000);
+      document.getElementById("jwtInput").value = `${b64uJson({ alg: "HS256", typ: "JWT" })}.${b64uJson({ sub: "usr_expired", iss: "demo", iat: now - 7200, exp: now - 1800 })}.expired_demo_signature`;
+      renderJwtInspection();
+    });
     document.getElementById("btnClearJwt").addEventListener("click", () => {
-      jwtInput.value = "";
-      jwtHeader.value = "";
-      jwtPayload.value = "";
-      jwtClaims.textContent = "";
-      jwtStatus.classList.add("hidden");
+      document.getElementById("jwtInput").value = "";
+      renderJwtInspection();
+    });
+    document.getElementById("jwtInput").addEventListener("input", renderJwtInspection);
+    document.getElementById("btnCopyJwtHeader").addEventListener("click", () => {
+      if (lastJwtHeader) shell.copyText(lastJwtHeader, "JWT header copied");
+    });
+    document.getElementById("btnCopyJwtPayload").addEventListener("click", () => {
+      if (lastJwtPayload) shell.copyText(lastJwtPayload, "JWT payload copied");
+    });
+    document.getElementById("btnFillDemoSecret").addEventListener("click", () => {
+      document.getElementById("jwtSecret").value = DEMO_JWT_SECRET;
+      shell.showToast("Demo secret populated", "info");
+    });
+    document.getElementById("btnVerifyJwt").addEventListener("click", async () => {
+      const box = document.getElementById("jwtVerifyResult");
+      const res = await verifyJwtHmac(document.getElementById("jwtInput").value, document.getElementById("jwtSecret").value);
+      box.hidden = false;
+      if (res.ok && res.verified) {
+        box.className = "fd-status ok";
+        box.textContent = `SIGNATURE VALID (${res.alg}) — ${res.note}`;
+      } else {
+        box.className = "fd-status err";
+        box.textContent = `INVALID / UNVERIFIED — ${res.error}`;
+      }
     });
 
-    // Initial state
-    runUuid();
-    runPw();
-    hashInput.value = "forgedesk";
+    /* ==================== TAB 5: Encode / Decode ==================== */
+    let encFmt = "base64";
+    let encDir = "encode";
+    const encInputEl = document.getElementById("encInput");
+    const encUndo = createUndoStack({ text: encInputEl.value });
+
+    function updateUndoBtns() {
+      document.getElementById("btnEncUndo").disabled = !encUndo.canUndo();
+      document.getElementById("btnEncRedo").disabled = !encUndo.canRedo();
+    }
+
+    function runEncodeDecode(pushHistory = false) {
+      const raw = encInputEl.value;
+      if (pushHistory) encUndo.push({ text: raw });
+      updateUndoBtns();
+      const prettyJson = document.getElementById("encPrettyJson").checked;
+      const errBox = document.getElementById("encError");
+      const jsonBadge = document.getElementById("encJsonBadge");
+      const res = encDir === "encode"
+        ? encodeText(raw, encFmt)
+        : decodeToText(raw, encFmt, { prettyJson });
+
+      document.getElementById("encInMeta").textContent = formatBytes(new TextEncoder().encode(raw).byteLength);
+      if (!res.ok) {
+        document.getElementById("encOutput").value = "";
+        document.getElementById("encOutMeta").textContent = "0 B";
+        jsonBadge.hidden = true;
+        errBox.hidden = false;
+        errBox.textContent = res.error;
+        return;
+      }
+      errBox.hidden = true;
+      document.getElementById("encOutput").value = res.output;
+      document.getElementById("encOutMeta").textContent = formatBytes(new TextEncoder().encode(res.output).byteLength);
+      jsonBadge.hidden = !res.isJson;
+    }
+
+    document.getElementById("encFmtPills").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-enc-fmt]");
+      if (!btn) return;
+      encFmt = btn.dataset.encFmt;
+      setPillGroup(document.getElementById("encFmtPills"), "data-enc-fmt", encFmt);
+      runEncodeDecode(false);
+    });
+    document.getElementById("encDirPills").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-enc-dir]");
+      if (!btn) return;
+      encDir = btn.dataset.encDir;
+      setPillGroup(document.getElementById("encDirPills"), "data-enc-dir", encDir);
+      runEncodeDecode(false);
+    });
+    encInputEl.addEventListener("input", () => runEncodeDecode(true));
+    document.getElementById("encPrettyJson").addEventListener("change", () => runEncodeDecode(false));
+    document.getElementById("btnEncUndo").addEventListener("click", () => {
+      const prev = encUndo.undo();
+      if (prev) { encInputEl.value = prev.text; runEncodeDecode(false); }
+    });
+    document.getElementById("btnEncRedo").addEventListener("click", () => {
+      const next = encUndo.redo();
+      if (next) { encInputEl.value = next.text; runEncodeDecode(false); }
+    });
+    document.getElementById("btnEncSwap").addEventListener("click", () => {
+      const out = document.getElementById("encOutput").value;
+      if (!out) return;
+      encInputEl.value = out;
+      encDir = encDir === "encode" ? "decode" : "encode";
+      setPillGroup(document.getElementById("encDirPills"), "data-enc-dir", encDir);
+      runEncodeDecode(true);
+    });
+    document.getElementById("btnCopyEnc").addEventListener("click", () => {
+      const out = document.getElementById("encOutput").value;
+      if (out) shell.copyText(out, "Encoded/decoded output copied");
+    });
+    document.getElementById("btnDownloadEnc").addEventListener("click", () => {
+      const out = document.getElementById("encOutput").value;
+      if (out) shell.downloadFile(`forgedesk-${encFmt}-${encDir}.txt`, out);
+    });
+    document.getElementById("btnClearEnc").addEventListener("click", () => {
+      encInputEl.value = "";
+      runEncodeDecode(true);
+    });
+
+    // Initial render
+    runIds();
+    runPasswords();
     runHash();
-    loadSampleJwt();
+    loadDemoValidJwt();
+    runEncodeDecode(false);
   </script>
 </body>
 </html>

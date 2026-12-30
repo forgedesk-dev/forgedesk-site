@@ -4,41 +4,31 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Privacy Policy — ForgeDesk</title>
-  <meta name="description" content="ForgeDesk privacy policy: browser-side processing, localStorage drafts, and zero invasive tracking." />
+  <meta name="description" content="ForgeDesk privacy policy: 100% client-side tool execution, localStorage persistence, Cloudflare delivery, and zero hidden uploads." />
   <link rel="canonical" href="https://forgedesk-7pd.pages.dev/privacy/" />
+  <meta property="og:title" content="Privacy Policy — ForgeDesk" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://forgedesk-7pd.pages.dev/privacy/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/styles.css" />
 </head>
 <body>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="/"><span class="brand-mark">FD</span>ForgeDesk</a>
-      <nav class="nav" aria-label="Primary">
-        <a href="/">All Tools</a>
-        <a href="/tools/invoice-calculator/">Invoice Calc</a>
-        <a href="/about/">About</a>
-        <a href="/contact/">Contact</a>
-      </nav>
-    </div>
-  </header>
-  <main class="container prose">
+  <div id="fd-header-slot"></div>
+  <main class="fd-container fd-prose">
     <h1>Privacy Policy</h1>
     <p><strong>Effective Date:</strong> December 30, 2026</p>
-    <h2>Data You Enter in Tools</h2>
-    <p>All calculations, formatting, and document exports performed on ForgeDesk run locally inside your web browser. We do not transmit or store your invoice items, client details, or pasted files on our servers.</p>
-    <h2>Browser Local Storage</h2>
-    <p>Certain tools (such as the Freelance Invoice Calculator) save your draft to your browser’s <code>localStorage</code> so you do not lose progress on refresh. You can clear this anytime using the tool’s Reset button or your browser settings.</p>
-    <h2>Hosting &amp; Future Services</h2>
-    <p>Static pages are delivered via Cloudflare Pages, which may process standard HTTP request metadata (such as IP address and browser user agent) for security and performance. If we introduce optional privacy-respecting analytics or contextual ads in the future, this policy will be updated beforehand.</p>
-    <h2>Contact</h2>
-    <p>Questions? Email <a href="mailto:forgedeskops.hq@gmail.com">forgedeskops.hq@gmail.com</a>.</p>
+    <h2>1. Zero Server Uploads for Tool Data</h2>
+    <p>All calculations, formatting, conversions, image cropping, cryptographic operations, and PDF/CSV exports performed on ForgeDesk run locally inside your browser. We do not receive, log, or store your invoices, client profiles, JSON/CSV payloads, passwords, JWTs, or images.</p>
+    <h2>2. Browser Local Storage</h2>
+    <p>Tools save preferences and drafts (such as theme choice, pinned favorites, saved invoice profiles, and timetable presets) exclusively in your browser’s <code>localStorage</code>. You may clear this data anytime via each tool’s Reset action or your browser settings.</p>
+    <h2>3. Infrastructure &amp; Fonts</h2>
+    <p>Static files are served globally by Cloudflare Pages, which may process standard network metadata (IP address, user agent) for security and DDoS mitigation. Typography may be fetched from Google Fonts. When paid downloadable kits launch, checkout is handled strictly by our regulated Merchant of Record, and ForgeDesk never sees raw card or bank numbers.</p>
+    <h2>4. Your Rights &amp; Contact</h2>
+    <p>Because ForgeDesk does not create user accounts or collect personal databases on our servers, there is no tracking profile to sell. For any privacy inquiry, email <a href="mailto:forgedeskops.hq@gmail.com">forgedeskops.hq@gmail.com</a>.</p>
   </main>
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <span>&copy; 2026 ForgeDesk.</span>
-      <div class="footer-links">
-        <a href="/">Home</a><a href="/about/">About</a><a href="/terms/">Terms</a><a href="/contact/">Contact</a>
-      </div>
-    </div>
-  </footer>
+  <div id="fd-footer-slot"></div>
+  <script type="module">import { initShell } from "/assets/shell.js"; initShell();</script>
 </body>
 </html>

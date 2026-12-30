@@ -8,5 +8,6 @@ coverage/
 .DS_Store
 Thumbs.db
 *.vsix
+.qa_screenshots/
 products/*/output/
 !products/*/.gitkeep

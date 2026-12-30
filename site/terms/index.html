@@ -3,39 +3,32 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Terms of Use — ForgeDesk</title>
-  <meta name="description" content="Terms of use for ForgeDesk free browser tools and downloadable templates." />
+  <title>Terms of Service — ForgeDesk</title>
+  <meta name="description" content="Terms of service governing ForgeDesk free browser utilities and downloadable commercial kits." />
   <link rel="canonical" href="https://forgedesk-7pd.pages.dev/terms/" />
+  <meta property="og:title" content="Terms of Service — ForgeDesk" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://forgedesk-7pd.pages.dev/terms/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/styles.css" />
 </head>
 <body>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="/"><span class="brand-mark">FD</span>ForgeDesk</a>
-      <nav class="nav" aria-label="Primary">
-        <a href="/">All Tools</a>
-        <a href="/tools/invoice-calculator/">Invoice Calc</a>
-        <a href="/about/">About</a>
-        <a href="/contact/">Contact</a>
-      </nav>
-    </div>
-  </header>
-  <main class="container prose">
-    <h1>Terms of Use</h1>
+  <div id="fd-header-slot"></div>
+  <main class="fd-container fd-prose">
+    <h1>Terms of Service</h1>
     <p><strong>Effective Date:</strong> December 30, 2026</p>
-    <p>ForgeDesk tools are provided “as is” without warranty of any kind. While we test calculations carefully, please verify tax rates, legal invoicing requirements, and final figures with a qualified professional before filing or billing.</p>
-    <h2>Acceptable Use</h2>
-    <p>You may use ForgeDesk tools freely for personal or commercial work. Do not attempt to disrupt, overload, or misuse hosting infrastructure.</p>
-    <h2>Contact</h2>
-    <p>Reach us at <a href="mailto:forgedeskops.hq@gmail.com">forgedeskops.hq@gmail.com</a>.</p>
+    <h2>1. Free Browser Utilities</h2>
+    <p>You may use ForgeDesk’s browser utilities freely for personal or commercial projects without attribution. Do not attempt to disrupt hosting infrastructure or abuse automated traffic.</p>
+    <h2>2. Downloadable Pro Kits</h2>
+    <p>Purchased kits grant a non-exclusive license for your personal or internal business workflow. Reselling, redistributing, or republishing unmodified template files as a competing product is prohibited. See our <a href="/refunds/">Refund Policy</a> for full purchase protection details.</p>
+    <h2>3. Accuracy &amp; Liability</h2>
+    <p>ForgeDesk tests every formula, parser, and export carefully, but utilities are provided “as is” without warranty of any kind. Always verify tax rates, legal invoicing requirements, cryptographic choices, and compliance figures with a qualified professional.</p>
+    <h2>4. Contact</h2>
+    <p>Questions about licensing or terms? Email <a href="mailto:forgedeskops.hq@gmail.com">forgedeskops.hq@gmail.com</a>.</p>
   </main>
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <span>&copy; 2026 ForgeDesk.</span>
-      <div class="footer-links">
-        <a href="/">Home</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/contact/">Contact</a>
-      </div>
-    </div>
-  </footer>
+  <div id="fd-footer-slot"></div>
+  <script type="module">import { initShell } from "/assets/shell.js"; initShell();</script>
 </body>
 </html>

@@ -3,13 +3,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Free CSS Clamp, px-to-rem &amp; DPI Print Size Calculator — ForgeDesk</title>
-  <meta name="description" content="Generate fluid CSS clamp() typography formulas with live viewport slider preview, convert px/rem/em/pt units, and calculate exact pixels to inches/cm/mm at 72, 150, 300, or 600 DPI with A4/A3/Letter/4x6 presets." />
+  <title>CSS Fluid Clamp Scale &amp; Print DPI Studio — ForgeDesk</title>
+  <meta name="description" content="Visualize fluid CSS clamp() curves with a draggable viewport scrubber, generate full h1–h6 typography and spacing scales (Minor Third to Golden Ratio), convert px/rem/em/pt/vw/vh, and calculate print DPI, 3 mm bleed, megapixels, and paper aspect diagrams." />
   <link rel="canonical" href="https://forgedesk-7pd.pages.dev/tools/css-clamp-dpi/" />
-  <meta property="og:title" content="Free CSS Clamp, px-to-rem & DPI Print Size Calculator — ForgeDesk" />
-  <meta property="og:description" content="Fluid CSS clamp() builder with live slider preview, px↔rem↔em converter, and print DPI calculator for A4, A3, Letter, and 4x6 photos." />
+  <meta property="og:title" content="CSS Fluid Clamp Scale & Print DPI Studio — ForgeDesk" />
+  <meta property="og:description" content="Interactive SVG fluid clamp() curve chart, full type/spacing scale generator, unit conversion matrix, and print DPI + bleed calculator." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://forgedesk-7pd.pages.dev/tools/css-clamp-dpi/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/styles.css" />
   <script type="application/ld+json">
   {
@@ -17,7 +20,7 @@
     "@graph": [
       {
         "@type": "SoftwareApplication",
-        "name": "ForgeDesk CSS Clamp, px-to-rem & DPI Print Size Calculator",
+        "name": "ForgeDesk CSS Fluid Clamp Scale & Print DPI Studio",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Web Browser",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -28,18 +31,26 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "How is the CSS clamp() slope and intercept calculated?",
+            "name": "How is the CSS clamp() slope and intercept computed?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "The linear slope equals (maxSize - minSize) / (maxViewport - minViewport), expressed in vw (slope × 100). The y-intercept equals minSize - slope × minViewport, converted to rem by dividing by the root font size."
+              "text": "The linear slope equals (maxSize - minSize) / (maxViewport - minViewport), expressed as slope × 100 in vw units. The intercept equals minSize - slope × minViewport, converted to rem by dividing by the root font size."
             }
           },
           {
             "@type": "Question",
-            "name": "What pixel dimensions are needed for A4 at 300 DPI?",
+            "name": "How does 3 mm print bleed affect pixel dimensions at 300 DPI?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "A4 measures 210 × 297 mm (8.268 × 11.693 in). At 300 DPI, that equals 2480 × 3508 pixels."
+              "text": "A 3 mm bleed adds 3 mm to every side (6 mm total width and height). At 300 DPI, 3 mm equals 35 pixels per edge, increasing A4 (2480×3508 px) to 2551×3579 px with bleed."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which modular type scale ratios are included?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Minor Third (1.2), Major Third (1.25), Perfect Fourth (1.333), Augmented Fourth (1.414), and Golden Ratio (1.618), each exporting fluid CSS :root variables, Tailwind v4 @theme tokens, and JSON."
             }
           }
         ]
@@ -48,444 +59,1218 @@
   }
   </script>
   <style>
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9rem; }
-    .output-banner {
-      background: var(--bg);
+    [hidden] { display: none !important; }
+    .cd-chart-wrap {
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px 16px;
+      border-radius: var(--r-sm);
+      background: var(--surface-code);
+      padding: 12px;
+      user-select: none;
+    }
+    .cd-chart-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      touch-action: none;
+      cursor: ew-resize;
+    }
+    .cd-code-banner {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
       flex-wrap: wrap;
-      margin: 12px 0;
+      padding: 12px 14px;
+      border: 1px solid var(--accent-border);
+      border-radius: var(--r-sm);
+      background: var(--accent-soft);
     }
-    .output-banner code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.96rem; color: var(--accent); word-break: break-all; }
-    .live-stage {
-      background: var(--surface-2);
+    .cd-code-banner code {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      word-break: break-all;
+    }
+    .cd-preview-stage {
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: var(--r-md);
+      background: var(--surface-subtle);
       padding: 18px;
-      margin-top: 12px;
+      overflow: hidden;
+    }
+    .cd-preview-vp {
+      margin: 0 auto;
+      padding: 20px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      min-width: min(100%, 300px);
+      max-width: 100%;
+      transition: width 0.14s var(--ease-out);
+      box-shadow: var(--shadow-xs);
+    }
+    @media (max-width: 640px) {
+      .cd-preview-vp { width: 100% !important; min-width: 0; padding: 14px; }
+    }
+    .cd-preview-headline {
+      margin: 0 0 8px;
+      font-weight: 700;
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      color: var(--text);
       overflow-wrap: break-word;
     }
-    .unit-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 12px;
-      margin-top: 14px;
+    .cd-preview-body {
+      margin: 0;
+      color: var(--text-secondary);
+      line-height: 1.55;
+      max-width: 62ch;
     }
-    .unit-card {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px 14px;
-      cursor: pointer;
-      text-align: left;
-      color: var(--text);
-      font-family: inherit;
-    }
-    .unit-card:hover { border-color: var(--accent); }
-    .unit-card .u-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; display: block; }
-    .unit-card .u-val { font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums; display: block; margin-top: 2px; }
-    input[type="range"] { padding: 0; border: none; background: transparent; accent-color: var(--accent-strong); }
-    .section-gap { margin-top: 24px; }
-    .result-grid {
+    .cd-unit-cards {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      grid-template-columns: repeat(6, minmax(0, 1fr));
       gap: 10px;
-      margin-top: 14px;
     }
-    .result-tile {
-      background: var(--surface-2);
+    @media (max-width: 960px) { .cd-unit-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 520px) { .cd-unit-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .cd-unit-card {
+      padding: 12px 14px;
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
+      border-radius: var(--r-sm);
+      background: var(--surface-subtle);
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      font: inherit;
+      transition: border-color 0.14s ease, transform 0.12s var(--ease-out);
     }
-    .result-tile .k { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; display: block; }
-    .result-tile .v { font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .cd-unit-card:hover {
+      border-color: var(--accent-border);
+      transform: translateY(-1px);
+    }
+    .cd-unit-card .k { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+    .cd-unit-card .v { display: block; font-size: 18px; font-weight: 700; font-family: var(--font-mono); font-variant-numeric: tabular-nums; margin-top: 3px; }
+    .cd-scale-row {
+      display: grid;
+      grid-template-columns: 72px 100px minmax(0, 1fr) 250px;
+      gap: 12px;
+      align-items: center;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .cd-scale-row:last-child { border-bottom: 0; }
+    @media (max-width: 900px) {
+      .cd-scale-row { grid-template-columns: 64px minmax(0, 1fr); gap: 8px; }
+      .cd-scale-expr { grid-column: 1 / -1; }
+    }
+    .cd-space-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .cd-space-bar {
+      height: 12px;
+      border-radius: 4px;
+      background: var(--accent);
+      min-width: 4px;
+      transition: width 0.15s var(--ease-out);
+    }
+    .cd-paper-box {
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      background: var(--surface-code);
+      padding: 12px;
+      display: grid;
+      place-items: center;
+    }
+    .cd-paper-svg {
+      display: block;
+      width: 100%;
+      max-width: 340px;
+      height: auto;
+    }
+    .cd-preset-strip { display: flex; flex-wrap: wrap; gap: 6px; }
+    .cd-chip-active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+    .cd-click-cell {
+      cursor: pointer;
+    }
+    .cd-click-cell:hover { color: var(--accent); }
   </style>
 </head>
 <body>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="/"><span class="brand-mark">FD</span>ForgeDesk</a>
-      <nav class="nav" aria-label="Primary">
-        <a href="/">All Tools</a>
-        <a href="/tools/invoice-calculator/">Invoice Calc</a>
-        <a href="/about/">About</a>
-        <a href="/contact/">Contact</a>
-      </nav>
+  <div id="fd-header-slot"></div>
+
+  <main class="fd-container fd-wb-main">
+    <section class="fd-tool-hero fd-enter">
+      <div class="fd-tool-hero-top">
+        <div>
+          <div class="fd-tool-title-row">
+            <span class="fd-tool-icon-tile" id="heroIcon"></span>
+            <h1>CSS Fluid Clamp Scale &amp; Print DPI Studio</h1>
+          </div>
+          <p class="fd-tool-sub">Plot fluid <code>clamp()</code> curves across <code>320px → 1920px</code> viewports, generate complete <code>h1–h6</code> &amp; spacing scales, convert <code>px/rem/em/pt/vw/vh</code>, and calculate print DPI with 3 mm bleed and paper aspect diagrams.</p>
+        </div>
+        <div class="fd-row">
+          <button type="button" class="fd-btn fd-btn-sm" id="undoBtn" disabled title="Undo (Ctrl+Z)"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="redoBtn" disabled title="Redo (Ctrl+Shift+Z)"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="resetBtn">Reset</button>
+        </div>
+      </div>
+      <div class="fd-tool-meta-bar">
+        <span class="fd-badge fd-badge-success"><span class="fd-pulse-dot"></span> 100% Local · Exact Math</span>
+        <span class="fd-badge">CSS / Tailwind v4 / JSON</span>
+        <span class="fd-small fd-muted"><kbd class="fd-kbd">Ctrl+Z</kbd> Undo</span>
+        <span class="fd-small fd-muted"><kbd class="fd-kbd">Ctrl+Shift+Z</kbd> Redo</span>
+        <span class="fd-small fd-muted"><kbd class="fd-kbd">⌘K</kbd> Tools</span>
+      </div>
+    </section>
+
+    <div class="fd-row-between fd-mb-12 fd-enter fd-enter-d1">
+      <div class="fd-tabs" id="mainTabs" role="tablist" aria-label="Studio workspace mode">
+        <button type="button" class="fd-tab is-active" data-tab="clamp" role="tab" aria-selected="true">Fluid Clamp Curve</button>
+        <button type="button" class="fd-tab" data-tab="scale" role="tab" aria-selected="false">Type &amp; Spacing Scale</button>
+        <button type="button" class="fd-tab" data-tab="units" role="tab" aria-selected="false">Unit Matrix</button>
+        <button type="button" class="fd-tab" data-tab="dpi" role="tab" aria-selected="false">Print DPI &amp; Bleed</button>
+      </div>
     </div>
-  </header>
 
-  <main class="container tool-shell">
-    <span class="badge">100% Browser-Side · Responsive Type &amp; Print Math</span>
-    <h1>CSS Clamp, px-to-rem &amp; DPI Print Size Calculator</h1>
-    <p class="lead">Build fluid CSS <code>clamp()</code> typography formulas with a live viewport preview, convert <code>px ↔ rem ↔ em ↔ pt</code>, and compute exact print dimensions across 72/150/300/600 DPI with A4, A3, Letter, and 4×6 presets.</p>
+    <!-- TAB 1: Interactive Fluid Clamp Curve -->
+    <section id="panel-clamp" class="fd-panel-swap" aria-label="Fluid CSS clamp generator and curve chart">
+      <div class="fd-split-wide">
+        <div class="fd-panel">
+          <div class="fd-panel-header">
+            <span class="fd-panel-title">Clamp Parameters</span>
+            <button type="button" class="fd-btn fd-btn-sm" id="swapClampBtn">Swap Min ↔ Max</button>
+          </div>
+          <div class="fd-panel-pad fd-stack">
+            <div class="cd-preset-strip" id="clampPresets" role="group" aria-label="Typography presets"></div>
 
-    <section class="card" aria-label="CSS clamp fluid typography generator">
-      <h2 style="margin-top:0;">1. Fluid CSS <code>clamp()</code> Generator</h2>
-      <div class="actions" style="margin:0 0 14px;">
-        <button type="button" class="btn btn-sm" data-clamp="body">Body</button>
-        <button type="button" class="btn btn-sm" data-clamp="h3">H3</button>
-        <button type="button" class="btn btn-sm" data-clamp="h2">H2</button>
-        <button type="button" class="btn btn-sm" data-clamp="h1">H1</button>
-        <button type="button" class="btn btn-sm" data-clamp="hero">Hero</button>
+            <div class="fd-form-grid">
+              <div>
+                <label class="fd-label" for="minSize">Min Size (px)</label>
+                <input id="minSize" class="fd-input tabular" type="number" step="0.5" value="20" />
+              </div>
+              <div>
+                <label class="fd-label" for="maxSize">Max Size (px)</label>
+                <input id="maxSize" class="fd-input tabular" type="number" step="0.5" value="48" />
+              </div>
+              <div>
+                <label class="fd-label" for="minVp">Min Viewport (px)</label>
+                <input id="minVp" class="fd-input tabular" type="number" step="10" value="360" />
+              </div>
+              <div>
+                <label class="fd-label" for="maxVp">Max Viewport (px)</label>
+                <input id="maxVp" class="fd-input tabular" type="number" step="10" value="1440" />
+              </div>
+              <div>
+                <label class="fd-label" for="clampRoot">Root Font (px)</label>
+                <input id="clampRoot" class="fd-input tabular" type="number" min="1" step="1" value="16" />
+              </div>
+              <div>
+                <label class="fd-label" for="clampUnit">Output Unit</label>
+                <select id="clampUnit" class="fd-select">
+                  <option value="rem" selected>rem + vw</option>
+                  <option value="px">px + vw</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="cd-code-banner">
+              <code id="clampOut">font-size: clamp(1.25rem, 0.6667rem + 2.5926vw, 3rem);</code>
+              <button type="button" class="fd-btn fd-btn-sm fd-btn-primary" id="copyClampBtn">Copy CSS</button>
+            </div>
+
+            <div class="fd-stats">
+              <div class="fd-stat"><div class="fd-stat-label">Rendered Size</div><div class="fd-stat-value" id="statCurPx">32.00px</div></div>
+              <div class="fd-stat"><div class="fd-stat-label">Fluid Slope</div><div class="fd-stat-value" id="statSlope">2.59vw</div></div>
+              <div class="fd-stat"><div class="fd-stat-label">Y-Intercept</div><div class="fd-stat-value" id="statIntercept">0.67rem</div></div>
+              <div class="fd-stat"><div class="fd-stat-label">Active Zone</div><div class="fd-stat-value" id="statZone" style="text-transform:capitalize">Fluid</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="fd-panel">
+          <div class="fd-panel-header">
+            <span class="fd-panel-title">Viewport Scaling Curve (320px → 1920px)</span>
+            <span class="fd-badge mono tabular" id="curveVpBadge">820px · 32.0px</span>
+          </div>
+          <div class="fd-panel-pad fd-stack">
+            <div class="cd-chart-wrap">
+              <svg id="clampChartSvg" class="cd-chart-svg" viewBox="0 0 640 272" role="slider" tabindex="0" aria-label="Interactive fluid scaling curve chart. Drag or use arrow keys to scrub viewport width." aria-valuemin="320" aria-valuemax="1920" aria-valuenow="820"></svg>
+            </div>
+            <div>
+              <label class="fd-label" for="vpSlider">
+                <span>Simulated Viewport Width</span>
+                <span class="mono tabular"><strong id="vpLabel">820px</strong> → <strong id="renderPx">32.00px</strong> (<span id="renderRem">2rem</span>)</span>
+              </label>
+              <input id="vpSlider" class="fd-range" type="range" min="320" max="1920" step="1" value="820" />
+            </div>
+          </div>
+        </div>
       </div>
 
-      <div class="form-row">
-        <div>
-          <label for="minSize">Min Size (px)</label>
-          <input id="minSize" type="number" step="0.5" value="20" />
+      <section class="fd-panel fd-mt-16" aria-label="Live responsive typography preview">
+        <div class="fd-panel-header">
+          <span class="fd-panel-title">Live Responsive Typography Preview</span>
+          <input id="sampleTextIn" class="fd-input fd-input-sm" style="max-width:260px" type="text" value="Fluid Typography Scales Smoothly" aria-label="Edit preview headline text" />
         </div>
-        <div>
-          <label for="maxSize">Max Size (px)</label>
-          <input id="maxSize" type="number" step="0.5" value="44" />
+        <div class="fd-panel-pad">
+          <div class="cd-preview-stage">
+            <div class="cd-preview-vp" id="previewVpFrame">
+              <div class="fd-small fd-muted mono tabular fd-mb-8" id="previewFrameMeta">Viewport: 820px · Computed: 32.00px (2rem)</div>
+              <div class="cd-preview-headline" id="liveSample">Fluid Typography Scales Smoothly</div>
+              <p class="cd-preview-body" id="liveBodySample">Body copy adjusts proportionally beneath your fluid headline so you can confirm hierarchy and line wrapping across phones, tablets, and wide desktop screens.</p>
+            </div>
+          </div>
         </div>
-        <div>
-          <label for="minVp">Min Viewport (px)</label>
-          <input id="minVp" type="number" step="10" value="360" />
+      </section>
+    </section>
+
+    <!-- TAB 2: Full Multi-Token Type & Spacing Scale Generator -->
+    <section id="panel-scale" class="fd-panel-swap" hidden aria-label="Full fluid typography and spacing scale generator">
+      <div class="fd-panel">
+        <div class="fd-panel-header">
+          <span class="fd-panel-title">Multi-Token Fluid Type &amp; Spacing Scale</span>
+          <span class="fd-badge mono tabular" id="scaleVpBadge">Preview @ 960px</span>
         </div>
-        <div>
-          <label for="maxVp">Max Viewport (px)</label>
-          <input id="maxVp" type="number" step="10" value="1280" />
-        </div>
-        <div>
-          <label for="clampRoot">Root Font Size (px)</label>
-          <input id="clampRoot" type="number" min="1" step="1" value="16" />
-        </div>
-        <div>
-          <label for="clampUnit">Output Unit</label>
-          <select id="clampUnit">
-            <option value="rem" selected>rem + vw (recommended)</option>
-            <option value="px">px + vw</option>
-          </select>
+        <div class="fd-panel-pad fd-stack">
+          <div>
+            <span class="fd-label">Desktop Modular Ratio Preset</span>
+            <div class="cd-preset-strip" id="ratioPresets" role="group" aria-label="Scale ratio presets"></div>
+          </div>
+          <div class="fd-form-grid">
+            <div>
+              <label class="fd-label" for="scBaseMin">Base Min (px)</label>
+              <input id="scBaseMin" class="fd-input tabular" type="number" min="10" max="32" step="0.5" value="15" />
+            </div>
+            <div>
+              <label class="fd-label" for="scBaseMax">Base Max (px)</label>
+              <input id="scBaseMax" class="fd-input tabular" type="number" min="10" max="36" step="0.5" value="17" />
+            </div>
+            <div>
+              <label class="fd-label" for="scMinRatio">Mobile Ratio</label>
+              <input id="scMinRatio" class="fd-input tabular" type="number" min="1.05" max="1.8" step="0.001" value="1.15" />
+            </div>
+            <div>
+              <label class="fd-label" for="scMaxRatio">Desktop Ratio</label>
+              <input id="scMaxRatio" class="fd-input tabular" type="number" min="1.05" max="1.8" step="0.001" value="1.25" />
+            </div>
+            <div>
+              <label class="fd-label" for="scMinVp">Min Viewport</label>
+              <input id="scMinVp" class="fd-input tabular" type="number" step="10" value="360" />
+            </div>
+            <div>
+              <label class="fd-label" for="scMaxVp">Max Viewport</label>
+              <input id="scMaxVp" class="fd-input tabular" type="number" step="10" value="1440" />
+            </div>
+          </div>
+
+          <div>
+            <label class="fd-label" for="scPreviewVp">
+              <span>Inspect Scale at Viewport</span>
+              <strong class="mono tabular" id="scPreviewVpOut">960px</strong>
+            </label>
+            <input id="scPreviewVp" class="fd-range" type="range" min="320" max="1920" step="10" value="960" />
+          </div>
+
+          <div class="fd-panel" style="box-shadow:none;overflow:hidden" id="typeWaterfall"></div>
+
+          <div>
+            <h3 style="font-size:14px;margin:8px 0">Fluid Spacing Tokens (<code>--space-3xs</code> → <code>--space-3xl</code>)</h3>
+            <div class="fd-table-wrap">
+              <table class="fd-table">
+                <thead>
+                  <tr><th>Token</th><th>Range (px)</th><th>Visual @ <span id="spVpCol">960px</span></th><th>CSS <code>clamp()</code></th></tr>
+                </thead>
+                <tbody id="spaceScaleBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div>
+            <div class="fd-row-between fd-mb-8">
+              <div class="fd-tabs" id="scaleExportTabs" role="tablist" aria-label="Scale export format">
+                <button type="button" class="fd-tab is-active" data-tab="css" role="tab" aria-selected="true">CSS (:root)</button>
+                <button type="button" class="fd-tab" data-tab="tailwind" role="tab" aria-selected="false">Tailwind v4</button>
+                <button type="button" class="fd-tab" data-tab="json" role="tab" aria-selected="false">JSON Tokens</button>
+              </div>
+              <div class="fd-row" style="gap:6px">
+                <button type="button" class="fd-btn fd-btn-sm" id="copyScaleExportBtn">Copy</button>
+                <button type="button" class="fd-btn fd-btn-sm fd-btn-primary" id="dlScaleExportBtn">Download</button>
+              </div>
+            </div>
+            <pre class="fd-pre" id="scaleExportOut" style="max-height:300px"></pre>
+          </div>
         </div>
       </div>
+    </section>
 
-      <div class="output-banner">
-        <code id="clampOut">font-size: clamp(1.25rem, 0.663rem + 2.6087vw, 2.75rem);</code>
-        <button type="button" class="btn btn-sm btn-primary" id="copyClampBtn">Copy CSS</button>
+    <!-- TAB 3: Unit Conversion Matrix -->
+    <section id="panel-units" class="fd-panel-swap" hidden aria-label="CSS unit conversion matrix">
+      <div class="fd-panel">
+        <div class="fd-panel-header">
+          <span class="fd-panel-title">CSS Unit Conversion Matrix (<code>px ↔ rem ↔ em ↔ pt ↔ vw ↔ vh</code>)</span>
+          <span class="fd-small fd-muted">Click any card or table value to copy</span>
+        </div>
+        <div class="fd-panel-pad fd-stack">
+          <div class="fd-form-grid">
+            <div>
+              <label class="fd-label" for="unitVal">Value</label>
+              <input id="unitVal" class="fd-input tabular" type="number" step="0.25" value="24" />
+            </div>
+            <div>
+              <label class="fd-label" for="fromUnit">From Unit</label>
+              <select id="fromUnit" class="fd-select">
+                <option value="px" selected>px (CSS Pixels)</option>
+                <option value="rem">rem (Root em)</option>
+                <option value="em">em (Parent em)</option>
+                <option value="pt">pt (Print Points)</option>
+                <option value="vw">vw (Viewport Width %)</option>
+                <option value="vh">vh (Viewport Height %)</option>
+              </select>
+            </div>
+            <div>
+              <label class="fd-label" for="rootPx">Root Font (px)</label>
+              <input id="rootPx" class="fd-input tabular" type="number" min="1" step="1" value="16" />
+            </div>
+            <div>
+              <label class="fd-label" for="parentPx">Parent Font (px)</label>
+              <input id="parentPx" class="fd-input tabular" type="number" min="1" step="1" value="16" />
+            </div>
+            <div>
+              <label class="fd-label" for="refVw">Viewport W (px)</label>
+              <input id="refVw" class="fd-input tabular" type="number" min="1" step="10" value="1440" />
+            </div>
+            <div>
+              <label class="fd-label" for="refVh">Viewport H (px)</label>
+              <input id="refVh" class="fd-input tabular" type="number" min="1" step="10" value="900" />
+            </div>
+          </div>
+
+          <div class="cd-unit-cards" id="unitCards"></div>
+
+          <div>
+            <h3 style="font-size:14px;margin:6px 0 8px">Quick Reference Matrix</h3>
+            <div class="fd-table-wrap">
+              <table class="fd-table">
+                <thead>
+                  <tr>
+                    <th>px</th><th>rem</th><th>em</th><th>pt</th><th>vw</th><th>vh</th>
+                  </tr>
+                </thead>
+                <tbody id="unitRefBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
       </div>
+    </section>
 
+    <!-- TAB 4: Print DPI, Bleed & Aspect Studio -->
+    <section id="panel-dpi" class="fd-panel-swap" hidden aria-label="Print DPI bleed and paper ratio studio">
+      <div class="fd-split-wide">
+        <div class="fd-panel">
+          <div class="fd-panel-header">
+            <span class="fd-panel-title">Print DPI &amp; Bleed Calculator</span>
+            <div class="fd-row" style="gap:6px">
+              <button type="button" class="fd-btn fd-btn-sm" id="copyDpiSpecBtn">Copy Spec</button>
+              <button type="button" class="fd-btn fd-btn-sm fd-btn-primary" id="dlDpiJsonBtn">Export JSON</button>
+            </div>
+          </div>
+          <div class="fd-panel-pad fd-stack">
+            <div>
+              <span class="fd-label">Standard Paper &amp; Print Presets</span>
+              <div class="cd-preset-strip" id="printPresets"></div>
+            </div>
+
+            <div class="fd-form-grid">
+              <div>
+                <label class="fd-label" for="dpiMode">Direction</label>
+                <select id="dpiMode" class="fd-select">
+                  <option value="print-to-px" selected>Print Size → Pixels</option>
+                  <option value="px-to-print">Pixels → Print Size</option>
+                </select>
+              </div>
+              <div>
+                <label class="fd-label" for="dpiCustom">DPI (Resolution)</label>
+                <input id="dpiCustom" class="fd-input tabular" type="number" min="1" step="1" value="300" />
+              </div>
+              <div>
+                <label class="fd-label" for="bleedMm">Safe Bleed (mm / edge)</label>
+                <input id="bleedMm" class="fd-input tabular" type="number" min="0" max="50" step="0.5" value="3" />
+              </div>
+            </div>
+
+            <div class="cd-preset-strip" id="dpiPresetBtns" role="group" aria-label="DPI quick presets"></div>
+
+            <div id="printInputsRow" class="fd-form-grid">
+              <div>
+                <label class="fd-label" for="prW">Trim Width</label>
+                <input id="prW" class="fd-input tabular" type="number" min="0.1" step="0.1" value="210" />
+              </div>
+              <div>
+                <label class="fd-label" for="prH">Trim Height</label>
+                <input id="prH" class="fd-input tabular" type="number" min="0.1" step="0.1" value="297" />
+              </div>
+              <div>
+                <label class="fd-label" for="prUnit">Unit</label>
+                <select id="prUnit" class="fd-select">
+                  <option value="mm" selected>Millimeters (mm)</option>
+                  <option value="cm">Centimeters (cm)</option>
+                  <option value="in">Inches (in)</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="pxInputsRow" class="fd-form-grid" hidden>
+              <div>
+                <label class="fd-label" for="pxW">Image Width (px)</label>
+                <input id="pxW" class="fd-input tabular" type="number" min="1" step="1" value="2480" />
+              </div>
+              <div>
+                <label class="fd-label" for="pxH">Image Height (px)</label>
+                <input id="pxH" class="fd-input tabular" type="number" min="1" step="1" value="3508" />
+              </div>
+            </div>
+
+            <div class="fd-stats">
+              <div class="fd-stat"><div class="fd-stat-label">Trim Size (px)</div><div class="fd-stat-value" id="resPx">2480 × 3508</div></div>
+              <div class="fd-stat" style="border-color:var(--danger-border)"><div class="fd-stat-label" style="color:var(--danger)">With Bleed (px)</div><div class="fd-stat-value" id="resBleedPx">2551 × 3579</div></div>
+              <div class="fd-stat"><div class="fd-stat-label">Physical (mm)</div><div class="fd-stat-value" id="resMm">210 × 297</div></div>
+              <div class="fd-stat"><div class="fd-stat-label">Physical (in)</div><div class="fd-stat-value" id="resIn">8.268 × 11.693</div></div>
+              <div class="fd-stat"><div class="fd-stat-label">Physical (cm)</div><div class="fd-stat-value" id="resCm">21 × 29.7</div></div>
+              <div class="fd-stat"><div class="fd-stat-label">Megapixels</div><div class="fd-stat-value" id="resMp">8.7 MP</div></div>
+              <div class="fd-stat"><div class="fd-stat-label">Uncompressed RGB</div><div class="fd-stat-value" id="resRgbMb">24.89 MB</div></div>
+              <div class="fd-stat"><div class="fd-stat-label">Uncompressed CMYK</div><div class="fd-stat-value" id="resCmykMb">33.19 MB</div></div>
+              <div class="fd-stat"><div class="fd-stat-label">Aspect Ratio</div><div class="fd-stat-value" id="resAspect">1 : √2</div></div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="fd-panel">
+          <div class="fd-panel-header">
+            <span class="fd-panel-title">Scaled Paper Ratio &amp; Bleed Diagram</span>
+            <span class="fd-badge" id="paperOrientBadge">Portrait</span>
+          </div>
+          <div class="fd-panel-pad fd-stack">
+            <div class="cd-paper-box">
+              <svg id="paperPreviewSvg" class="cd-paper-svg" viewBox="0 0 320 260" role="img" aria-label="Scaled paper trim, bleed, and safe-margin diagram"></svg>
+            </div>
+            <div class="fd-row" style="font-size:12px;gap:12px">
+              <span class="fd-row" style="gap:5px"><span style="width:10px;height:10px;border:1.5px dashed var(--danger);background:var(--danger-soft);border-radius:2px"></span><span>Bleed (<span id="legendBleed">3 mm / 35 px</span>)</span></span>
+              <span class="fd-row" style="gap:5px"><span style="width:10px;height:10px;border:1.5px solid var(--accent);background:var(--surface);border-radius:2px"></span> Trim</span>
+              <span class="fd-row" style="gap:5px"><span style="width:10px;height:10px;border:1.5px dashed var(--success);border-radius:2px"></span> Safe (+5 mm)</span>
+            </div>
+            <p class="fd-small fd-muted" style="margin:0">Extend background artwork all the way to the dashed red bleed edge so commercial guillotines leave zero white slivers after trimming.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="fd-mt-24" id="fd-related-slot"></section>
+
+    <section class="fd-mt-24" aria-label="Frequently asked questions">
+      <h2 style="font-size:17px;letter-spacing:-0.02em;margin:0 0 12px">Frequently Asked Questions</h2>
+      <div class="fd-faq">
+        <details>
+          <summary><span>Why use <code>rem + vw</code> instead of pure <code>vw</code> in CSS <code>clamp()</code>?</span><span class="fd-faq-chev"></span></summary>
+          <div>Pure <code>vw</code> ignores user browser font-size preferences and fails accessibility zooming checks. Combining a <code>rem</code> intercept with a bounded <code>vw</code> slope keeps typography responsive while honoring user zoom.</div>
+        </details>
+        <details>
+          <summary><span>Does <code>clamp()</code> support inverse scaling where mobile text is larger?</span><span class="fd-faq-chev"></span></summary>
+          <div>Yes. Click <strong>Swap Min ↔ Max</strong> to generate a negative-slope <code>clamp()</code> expression where the preferred formula subtracts <code>vw</code>. The SVG curve plots inverse clamping accurately.</div>
+        </details>
+        <details>
+          <summary><span>What DPI and bleed should I send to a commercial printer?</span><span class="fd-faq-chev"></span></summary>
+          <div>Most print shops request 300 DPI with 3 mm bleed on every edge (600 DPI for crisp line art or stamps, 150 DPI for large posters viewed from across a room).</div>
+        </details>
+      </div>
+    </section>
+
+    <section class="fd-pro-banner fd-mt-24">
       <div>
-        <label for="vpSlider">Simulated Viewport Width: <strong id="vpLabel">820px</strong> → Rendered Size: <strong id="renderPx">32.00px</strong> (<span id="renderRem">2rem</span>)</label>
-        <input id="vpSlider" type="range" min="280" max="1920" step="10" value="820" />
+        <h3>Need complete CSS/Tailwind token starters &amp; print prepress kits?</h3>
+        <p>Everything in this studio stays 100% free and offline. Explore one-time Pro Kits for ready-made design-system starters and developer utilities.</p>
       </div>
-
-      <div class="live-stage">
-        <div id="liveSample" style="font-weight:800;line-height:1.15;letter-spacing:-0.02em;">Fluid Typography Scales Effortlessly</div>
-      </div>
-      <p class="small muted mt-12" id="clampStatus" role="status" aria-live="polite">Slope and intercept update instantaneously as you type.</p>
-    </section>
-
-    <section class="card section-gap" aria-label="px to rem em pt converter">
-      <h2 style="margin-top:0;">2. <code>px ↔ rem ↔ em ↔ pt</code> Converter</h2>
-      <div class="form-row">
-        <div>
-          <label for="unitVal">Value</label>
-          <input id="unitVal" type="number" step="0.25" value="24" />
-        </div>
-        <div>
-          <label for="fromUnit">From Unit</label>
-          <select id="fromUnit">
-            <option value="px" selected>px (Pixels)</option>
-            <option value="rem">rem (Root em)</option>
-            <option value="em">em (Parent em)</option>
-            <option value="pt">pt (Print points)</option>
-          </select>
-        </div>
-        <div>
-          <label for="rootPx">Root Font Size (px)</label>
-          <input id="rootPx" type="number" min="1" step="1" value="16" />
-        </div>
-        <div>
-          <label for="parentPx">Parent Font Size (px)</label>
-          <input id="parentPx" type="number" min="1" step="1" value="16" />
-        </div>
-      </div>
-
-      <div class="unit-grid">
-        <button type="button" class="unit-card" data-copy-unit="px"><span class="u-label">Pixels</span><span class="u-val" id="outPx">24px</span></button>
-        <button type="button" class="unit-card" data-copy-unit="rem"><span class="u-label">Root em</span><span class="u-val" id="outRem">1.5rem</span></button>
-        <button type="button" class="unit-card" data-copy-unit="em"><span class="u-label">Parent em</span><span class="u-val" id="outEm">1.5em</span></button>
-        <button type="button" class="unit-card" data-copy-unit="pt"><span class="u-label">Print points</span><span class="u-val" id="outPt">18pt</span></button>
-      </div>
-      <p class="small muted mt-12" id="unitStatus" role="status" aria-live="polite">Click any readout card to copy its CSS value.</p>
-    </section>
-
-    <section class="card section-gap" aria-label="DPI print size calculator">
-      <h2 style="margin-top:0;">3. Pixels ↔ Print Size &amp; DPI Calculator</h2>
-      <div class="actions" style="margin:0 0 14px;" id="printPresets"></div>
-
-      <div class="form-row">
-        <div>
-          <label for="dpiMode">Calculation Direction</label>
-          <select id="dpiMode">
-            <option value="print-to-px" selected>Print Size → Pixels</option>
-            <option value="px-to-print">Pixels → Print Size</option>
-          </select>
-        </div>
-        <div>
-          <label for="dpiSelect">DPI Preset</label>
-          <select id="dpiSelect">
-            <option value="72">72 DPI (Screen / Web)</option>
-            <option value="150">150 DPI (Draft / Poster)</option>
-            <option value="300" selected>300 DPI (High-Res Print)</option>
-            <option value="600">600 DPI (Fine Art / Line Art)</option>
-          </select>
-        </div>
-        <div>
-          <label for="dpiCustom">Custom DPI</label>
-          <input id="dpiCustom" type="number" min="1" step="1" value="300" />
-        </div>
-      </div>
-
-      <div id="printInputsRow" class="form-row">
-        <div>
-          <label for="prW">Print Width</label>
-          <input id="prW" type="number" min="0.1" step="0.1" value="210" />
-        </div>
-        <div>
-          <label for="prH">Print Height</label>
-          <input id="prH" type="number" min="0.1" step="0.1" value="297" />
-        </div>
-        <div>
-          <label for="prUnit">Print Unit</label>
-          <select id="prUnit">
-            <option value="mm" selected>Millimeters (mm)</option>
-            <option value="cm">Centimeters (cm)</option>
-            <option value="in">Inches (in)</option>
-          </select>
-        </div>
-      </div>
-
-      <div id="pxInputsRow" class="form-row" style="display:none;">
-        <div>
-          <label for="pxW">Image Width (px)</label>
-          <input id="pxW" type="number" min="1" step="1" value="2480" />
-        </div>
-        <div>
-          <label for="pxH">Image Height (px)</label>
-          <input id="pxH" type="number" min="1" step="1" value="3508" />
-        </div>
-      </div>
-
-      <div class="result-grid">
-        <div class="result-tile"><span class="k">Pixels</span><span class="v" id="resPx">2480 × 3508 px</span></div>
-        <div class="result-tile"><span class="k">Inches</span><span class="v" id="resIn">8.268 × 11.693 in</span></div>
-        <div class="result-tile"><span class="k">Centimeters</span><span class="v" id="resCm">21 × 29.7 cm</span></div>
-        <div class="result-tile"><span class="k">Millimeters</span><span class="v" id="resMm">210 × 297 mm</span></div>
-        <div class="result-tile"><span class="k">Megapixels</span><span class="v" id="resMp">8.7 MP</span></div>
-      </div>
-    </section>
-
-    <section class="faq">
-      <h2>Frequently Asked Questions</h2>
-      <details>
-        <summary>Why should I prefer <code>rem + vw</code> inside <code>clamp()</code>?</summary>
-        <p>Using <code>rem</code> respects users who zoom or change their browser base font size for accessibility, while adding a <code>vw</code> term smoothly scales text across viewport widths.</p>
-      </details>
-      <details>
-        <summary>What DPI should I choose for print exports?</summary>
-        <p>Use 300 DPI for flyers, magazines, books, and photo prints, 150 DPI for large posters viewed from a distance, 600 DPI for crisp line art or stamps, and 72 DPI for web/screen mockups.</p>
-      </details>
+      <a class="fd-btn fd-btn-primary" href="/pricing/">Explore Pro Kits</a>
     </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <span>&copy; 2026 ForgeDesk. Fast, private browser utilities.</span>
-      <div class="footer-links">
-        <a href="/about/">About</a>
-        <a href="/privacy/">Privacy</a>
-        <a href="/terms/">Terms</a>
-        <a href="/contact/">Contact</a>
-      </div>
-    </div>
-  </footer>
+  <div id="fd-footer-slot"></div>
 
   <script type="module">
+    import { initShell, createUndoStack, initSlidingTabs, escapeHtml } from "/assets/shell.js";
+    import { icon } from "/assets/icons.js";
     import {
-      CLAMP_PRESETS,
+      DPI_PRESETS,
+      SCALE_RATIOS,
       PRINT_PRESETS,
+      CLAMP_PRESETS,
       calculateClamp,
       evaluateClampAt,
+      clampCurvePoints,
+      generateTypeScale,
+      generateSpacingScale,
+      exportScaleCss,
+      exportScaleTailwindV4,
+      exportScaleJson,
       convertUnits,
       pixelsToPrint,
       printToPixels,
+      buildPaperPreviewGeometry,
     } from "./tool.js";
 
-    // --- 1. Clamp ---
-    const cEls = {
-      minSize: document.getElementById("minSize"),
-      maxSize: document.getElementById("maxSize"),
-      minVp: document.getElementById("minVp"),
-      maxVp: document.getElementById("maxVp"),
-      root: document.getElementById("clampRoot"),
-      unit: document.getElementById("clampUnit"),
-      out: document.getElementById("clampOut"),
-      slider: document.getElementById("vpSlider"),
-      vpLabel: document.getElementById("vpLabel"),
-      renderPx: document.getElementById("renderPx"),
-      renderRem: document.getElementById("renderRem"),
-      sample: document.getElementById("liveSample"),
-      status: document.getElementById("clampStatus"),
+    const shell = initShell({ toolSlug: "css-clamp-dpi" });
+    const STORAGE_KEY = "fd_clamp_dpi_v2";
+
+    const DEFAULT_STATE = {
+      tab: "clamp",
+      minSize: 20,
+      maxSize: 48,
+      minVp: 360,
+      maxVp: 1440,
+      clampRoot: 16,
+      clampUnit: "rem",
+      vpSlider: 820,
+      scBaseMin: 15,
+      scBaseMax: 17,
+      scMinRatio: 1.15,
+      scMaxRatio: 1.25,
+      scMinVp: 360,
+      scMaxVp: 1440,
+      scPreviewVp: 960,
+      unitVal: 24,
+      fromUnit: "px",
+      rootPx: 16,
+      parentPx: 16,
+      refVw: 1440,
+      refVh: 900,
+      dpiMode: "print-to-px",
+      dpi: 300,
+      bleedMm: 3,
+      prW: 210,
+      prH: 297,
+      prUnit: "mm",
+      pxW: 2480,
+      pxH: 3508,
     };
 
-    function updateClamp() {
-      const res = calculateClamp({
-        minSize: cEls.minSize.value,
-        maxSize: cEls.maxSize.value,
-        minViewport: cEls.minVp.value,
-        maxViewport: cEls.maxVp.value,
-        rootFontSize: cEls.root.value,
-        unit: cEls.unit.value,
-      });
-      if (!res) {
-        cEls.out.textContent = "Min and Max viewport widths must differ.";
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { ...DEFAULT_STATE };
+        return { ...DEFAULT_STATE, ...JSON.parse(raw) };
+      } catch {
+        return { ...DEFAULT_STATE };
+      }
+    }
+
+    function saveState(s) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch { /* noop */ }
+    }
+
+    let state = loadState();
+    let scaleExportTab = "css";
+    const undoStack = createUndoStack(state, 50);
+    let histTimer = null;
+
+    document.getElementById("heroIcon").innerHTML = icon("type", "fd-icon-lg");
+    document.getElementById("undoBtn").innerHTML = `${icon("undo", "fd-icon-sm")} Undo`;
+    document.getElementById("redoBtn").innerHTML = `${icon("redo", "fd-icon-sm")} Redo`;
+    document.getElementById("copyClampBtn").innerHTML = `${icon("copy", "fd-icon-sm")} Copy CSS`;
+    document.getElementById("copyScaleExportBtn").innerHTML = `${icon("copy", "fd-icon-sm")} Copy`;
+    document.getElementById("dlScaleExportBtn").innerHTML = `${icon("download", "fd-icon-sm")} Download`;
+    document.getElementById("copyDpiSpecBtn").innerHTML = `${icon("copy", "fd-icon-sm")} Copy Spec`;
+    document.getElementById("dlDpiJsonBtn").innerHTML = `${icon("download", "fd-icon-sm")} JSON`;
+    document.querySelectorAll(".fd-faq-chev").forEach((el) => { el.innerHTML = icon("chevronDown", "fd-icon-sm fd-icon-chevron"); });
+
+    const $ = (id) => document.getElementById(id);
+
+    function syncUndoUi() {
+      $("undoBtn").disabled = !undoStack.canUndo();
+      $("redoBtn").disabled = !undoStack.canRedo();
+    }
+
+    function pushHistory(immediate = false) {
+      saveState(state);
+      clearTimeout(histTimer);
+      if (immediate) {
+        undoStack.push(state);
+        syncUndoUi();
         return;
       }
-      cEls.out.textContent = res.cssSnippet;
-      const vp = Number(cEls.slider.value);
-      const evalRes = evaluateClampAt(res, vp);
-      cEls.vpLabel.textContent = `${vp}px`;
-      cEls.renderPx.textContent = `${evalRes.px.toFixed(2)}px`;
-      cEls.renderRem.textContent = `${evalRes.rem}rem`;
-      cEls.sample.style.fontSize = `${Math.min(96, Math.max(10, evalRes.px))}px`;
+      histTimer = setTimeout(() => {
+        undoStack.push(state);
+        syncUndoUi();
+      }, 260);
     }
 
-    document.querySelectorAll("[data-clamp]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const p = CLAMP_PRESETS.find((x) => x.id === btn.dataset.clamp);
-        if (!p) return;
-        cEls.minSize.value = p.minSize;
-        cEls.maxSize.value = p.maxSize;
-        cEls.minVp.value = p.minViewport;
-        cEls.maxVp.value = p.maxViewport;
-        updateClamp();
+    function applyInputsFromState() {
+      ["minSize", "maxSize", "minVp", "maxVp", "clampRoot", "clampUnit", "vpSlider",
+        "scBaseMin", "scBaseMax", "scMinRatio", "scMaxRatio", "scMinVp", "scMaxVp", "scPreviewVp",
+        "unitVal", "fromUnit", "rootPx", "parentPx", "refVw", "refVh",
+        "dpiMode", "bleedMm", "prW", "prH", "prUnit", "pxW", "pxH"].forEach((k) => {
+        const el = $(k);
+        if (el) el.value = state[k];
       });
+      $("dpiCustom").value = state.dpi;
+    }
+
+    function applySnapshot(snap) {
+      if (!snap) return;
+      state = { ...snap };
+      applyInputsFromState();
+      mainTabs.activateById(state.tab);
+      saveState(state);
+      renderAll();
+      syncUndoUi();
+    }
+
+    /* ---------------- Tab 1: Fluid Clamp & Interactive SVG Curve ---------------- */
+    const CHART = { w: 640, h: 272, padL: 52, padR: 26, padT: 28, padB: 42, minX: 320, maxX: 1920 };
+
+    function renderClamp() {
+      const res = calculateClamp({
+        minSize: state.minSize,
+        maxSize: state.maxSize,
+        minViewport: state.minVp,
+        maxViewport: state.maxVp,
+        rootFontSize: state.clampRoot,
+        unit: state.clampUnit,
+      });
+
+      if (!res) {
+        $("clampOut").textContent = "Min and Max viewport widths must differ.";
+        return;
+      }
+
+      $("clampOut").textContent = res.cssSnippet;
+      const vp = Math.max(320, Math.min(1920, Number(state.vpSlider) || 820));
+      const ev = evaluateClampAt(res, vp);
+
+      $("statCurPx").textContent = `${ev.px.toFixed(2)}px`;
+      $("statSlope").textContent = `${res.slopeVw.toFixed(2)}vw`;
+      $("statIntercept").textContent = `${res.interceptRem.toFixed(2)}rem`;
+      $("statZone").textContent = ev.zone;
+      $("vpLabel").textContent = `${Math.round(vp)}px`;
+      $("renderPx").textContent = `${ev.px.toFixed(2)}px`;
+      $("renderRem").textContent = `${ev.rem}rem`;
+      $("curveVpBadge").textContent = `${Math.round(vp)}px · ${ev.px.toFixed(1)}px`;
+
+      // Live typography preview
+      const liveEl = $("liveSample");
+      liveEl.style.fontSize = `${Math.min(96, Math.max(10, ev.px))}px`;
+      liveEl.textContent = $("sampleTextIn").value || "Fluid Typography Scales Smoothly";
+      $("liveBodySample").style.fontSize = `${Math.max(13, Math.min(19, Math.round(ev.px * 0.42)))}px`;
+      $("previewFrameMeta").textContent = `Simulated Viewport: ${Math.round(vp)}px · Computed: ${ev.px.toFixed(2)}px (${ev.rem}rem) · Zone: ${ev.zone}`;
+      const frame = $("previewVpFrame");
+      frame.style.width = `${Math.min(100, Math.max(32, ((vp - 200) / 1400) * 100)).toFixed(1)}%`;
+
+      // SVG Chart
+      const svg = $("clampChartSvg");
+      svg.setAttribute("aria-valuenow", String(Math.round(vp)));
+      const plotW = CHART.w - CHART.padL - CHART.padR;
+      const plotH = CHART.h - CHART.padT - CHART.padB;
+      const xOf = (v) => CHART.padL + ((v - CHART.minX) / (CHART.maxX - CHART.minX)) * plotW;
+
+      const yMinData = Math.max(0, Math.floor(res.lowPx * 0.72));
+      const yMaxData = Math.max(yMinData + 10, Math.ceil(res.highPx * 1.18));
+      const yOf = (p) => CHART.padT + plotH - ((p - yMinData) / (yMaxData - yMinData)) * plotH;
+
+      const vLo = Math.max(CHART.minX, Math.min(CHART.maxX, Math.min(res.minViewport, res.maxViewport)));
+      const vHi = Math.max(CHART.minX, Math.min(CHART.maxX, Math.max(res.minViewport, res.maxViewport)));
+
+      const pts = clampCurvePoints(res, { startVp: CHART.minX, endVp: CHART.maxX, samples: 48 });
+      const poly = pts.map((p) => `${xOf(p.viewportPx).toFixed(1)},${yOf(p.px).toFixed(1)}`).join(" ");
+      const area = `${xOf(CHART.minX).toFixed(1)},${(CHART.padT + plotH).toFixed(1)} ${poly} ${xOf(CHART.maxX).toFixed(1)},${(CHART.padT + plotH).toFixed(1)}`;
+
+      const xTicks = [320, 640, 960, 1280, 1600, 1920];
+      const yTicks = 4;
+      let gridHtml = "";
+      for (let i = 0; i <= yTicks; i += 1) {
+        const yVal = yMinData + ((yMaxData - yMinData) * i) / yTicks;
+        const y = yOf(yVal);
+        gridHtml += `<line x1="${CHART.padL}" y1="${y.toFixed(1)}" x2="${CHART.w - CHART.padR}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-width="1" />`;
+        gridHtml += `<text x="${CHART.padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="11.5" fill="var(--text-muted)">${Math.round(yVal)}px</text>`;
+      }
+      xTicks.forEach((t) => {
+        const x = xOf(t);
+        gridHtml += `<line x1="${x.toFixed(1)}" y1="${CHART.padT}" x2="${x.toFixed(1)}" y2="${CHART.padT + plotH}" stroke="var(--border)" stroke-dasharray="3 3" stroke-width="1" />`;
+        gridHtml += `<text x="${x.toFixed(1)}" y="${CHART.h - 14}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="13" fill="var(--text-muted)">${t}</text>`;
+      });
+
+      const mx = xOf(vp);
+      const my = yOf(ev.px);
+      const tipW = 136;
+      const tipX = Math.max(CHART.padL, Math.min(CHART.w - CHART.padR - tipW, mx - tipW / 2));
+      const tipY = my > CHART.padT + 40 ? my - 36 : my + 13;
+
+      svg.innerHTML = `
+        <rect x="${CHART.padL}" y="${CHART.padT}" width="${(xOf(vLo) - CHART.padL).toFixed(1)}" height="${plotH}" fill="var(--surface-subtle)" />
+        <rect x="${xOf(vLo).toFixed(1)}" y="${CHART.padT}" width="${Math.max(0, xOf(vHi) - xOf(vLo)).toFixed(1)}" height="${plotH}" fill="var(--accent-soft)" />
+        <rect x="${xOf(vHi).toFixed(1)}" y="${CHART.padT}" width="${Math.max(0, CHART.w - CHART.padR - xOf(vHi)).toFixed(1)}" height="${plotH}" fill="var(--surface-subtle)" />
+        ${gridHtml}
+        <polygon points="${area}" fill="var(--accent)" fill-opacity="0.1" />
+        <polyline points="${poly}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+        <circle cx="${xOf(vLo).toFixed(1)}" cy="${yOf(evaluateClampAt(res, vLo).px).toFixed(1)}" r="4" fill="var(--surface)" stroke="var(--accent)" stroke-width="2" />
+        <circle cx="${xOf(vHi).toFixed(1)}" cy="${yOf(evaluateClampAt(res, vHi).px).toFixed(1)}" r="4" fill="var(--surface)" stroke="var(--accent)" stroke-width="2" />
+        <line x1="${mx.toFixed(1)}" y1="${CHART.padT}" x2="${mx.toFixed(1)}" y2="${CHART.padT + plotH}" stroke="var(--text)" stroke-width="1.25" stroke-dasharray="4 3" />
+        <circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="7" fill="var(--accent)" stroke="var(--surface)" stroke-width="2.5" />
+        <rect x="${tipX.toFixed(1)}" y="${tipY.toFixed(1)}" width="${tipW}" height="26" rx="7" fill="var(--text)" />
+        <text x="${(tipX + tipW / 2).toFixed(1)}" y="${(tipY + 16.8).toFixed(1)}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11.5" font-weight="600" fill="var(--text-inverse)">${Math.round(vp)}px → ${ev.px.toFixed(1)}px</text>
+        <text x="${(CHART.padL + (xOf(vLo) - CHART.padL) / 2).toFixed(1)}" y="${CHART.padT - 9}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--text-muted)">${res.isInverse ? "MAX" : "MIN"}</text>
+        <text x="${(xOf(vLo) + (xOf(vHi) - xOf(vLo)) / 2).toFixed(1)}" y="${CHART.padT - 9}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--accent)">FLUID</text>
+        <text x="${(xOf(vHi) + (CHART.w - CHART.padR - xOf(vHi)) / 2).toFixed(1)}" y="${CHART.padT - 9}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--text-muted)">${res.isInverse ? "MIN" : "MAX"}</text>
+      `;
+    }
+
+    function scrubSvgAtClientX(clientX) {
+      const svg = $("clampChartSvg");
+      const rect = svg.getBoundingClientRect();
+      const svgX = ((clientX - rect.left) / Math.max(1, rect.width)) * CHART.w;
+      const ratio = Math.max(0, Math.min(1, (svgX - CHART.padL) / (CHART.w - CHART.padL - CHART.padR)));
+      const nextVp = Math.round(CHART.minX + ratio * (CHART.maxX - CHART.minX));
+      state.vpSlider = nextVp;
+      $("vpSlider").value = nextVp;
+      renderClamp();
+    }
+
+    let draggingCurve = false;
+    $("clampChartSvg").addEventListener("pointerdown", (e) => {
+      draggingCurve = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      scrubSvgAtClientX(e.clientX);
     });
-
-    [cEls.minSize, cEls.maxSize, cEls.minVp, cEls.maxVp, cEls.root, cEls.unit, cEls.slider]
-      .forEach((el) => el.addEventListener("input", updateClamp));
-
-    document.getElementById("copyClampBtn").addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(cEls.out.textContent);
-        cEls.status.textContent = "Copied CSS clamp() rule to clipboard.";
-      } catch {
-        cEls.status.textContent = "Clipboard unavailable — copy the snippet manually.";
+    $("clampChartSvg").addEventListener("pointermove", (e) => {
+      if (draggingCurve) scrubSvgAtClientX(e.clientX);
+    });
+    const endCurveDrag = () => {
+      if (draggingCurve) {
+        draggingCurve = false;
+        pushHistory();
+      }
+    };
+    $("clampChartSvg").addEventListener("pointerup", endCurveDrag);
+    $("clampChartSvg").addEventListener("pointercancel", endCurveDrag);
+    $("clampChartSvg").addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        e.preventDefault();
+        const delta = e.shiftKey ? 50 : 10;
+        state.vpSlider = Math.max(320, Math.min(1920, Number(state.vpSlider) + (e.key === "ArrowRight" ? delta : -delta)));
+        $("vpSlider").value = state.vpSlider;
+        renderClamp();
+        pushHistory();
       }
     });
 
-    // --- 2. Unit Converter ---
-    const uEls = {
-      val: document.getElementById("unitVal"),
-      from: document.getElementById("fromUnit"),
-      root: document.getElementById("rootPx"),
-      parent: document.getElementById("parentPx"),
-      px: document.getElementById("outPx"),
-      rem: document.getElementById("outRem"),
-      em: document.getElementById("outEm"),
-      pt: document.getElementById("outPt"),
-      status: document.getElementById("unitStatus"),
-    };
+    /* ---------------- Tab 2: Multi-Token Type & Spacing Scale ---------------- */
+    let currentTypeScale = [];
+    let currentSpaceScale = [];
 
-    function updateUnits() {
-      const res = convertUnits({
-        value: uEls.val.value,
-        fromUnit: uEls.from.value,
-        rootFontSize: uEls.root.value,
-        parentFontSize: uEls.parent.value,
+    function renderScale() {
+      const vp = Number(state.scPreviewVp) || 960;
+      $("scPreviewVpOut").textContent = `${vp}px`;
+      $("scaleVpBadge").textContent = `Preview @ ${vp}px`;
+      $("spVpCol").textContent = `${vp}px`;
+
+      currentTypeScale = generateTypeScale({
+        baseMin: state.scBaseMin,
+        baseMax: state.scBaseMax,
+        minRatio: state.scMinRatio,
+        maxRatio: state.scMaxRatio,
+        minViewport: state.scMinVp,
+        maxViewport: state.scMaxVp,
+        rootFontSize: state.clampRoot,
+        unit: state.clampUnit,
       });
-      if (!res) return;
-      uEls.px.textContent = `${res.px}px`;
-      uEls.rem.textContent = `${res.rem}rem`;
-      uEls.em.textContent = `${res.em}em`;
-      uEls.pt.textContent = `${res.pt}pt`;
+
+      currentSpaceScale = generateSpacingScale({
+        baseMin: state.scBaseMin,
+        baseMax: state.scBaseMax,
+        minViewport: state.scMinVp,
+        maxViewport: state.scMaxVp,
+        rootFontSize: state.clampRoot,
+        unit: state.clampUnit,
+      });
+
+      // Highlight matching ratio chip
+      document.querySelectorAll("[data-ratio-id]").forEach((btn) => {
+        const spec = SCALE_RATIOS.find((r) => r.id === btn.dataset.ratioId);
+        btn.classList.toggle("cd-chip-active", Boolean(spec && Math.abs(Number(state.scMaxRatio) - spec.ratio) < 0.002));
+      });
+
+      const ordered = [...currentTypeScale].reverse();
+      $("typeWaterfall").innerHTML = ordered
+        .map((t) => {
+          const cur = evaluateClampAt(t.clamp, vp);
+          const renderPx = Math.min(72, Math.max(10, cur?.px || t.minPx));
+          return `<div class="cd-scale-row">
+            <div><span class="fd-badge mono">${escapeHtml(t.token)}</span></div>
+            <div class="mono tabular fd-small fd-muted">${cur?.px.toFixed(1)}px<br/>${t.minPx}→${t.maxPx}</div>
+            <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:${t.token.startsWith("h") ? 700 : 400};font-size:${renderPx}px;line-height:1.18;letter-spacing:${renderPx >= 28 ? "-0.025em" : "0"}">Sphinx of black quartz</div>
+            <div class="cd-scale-expr fd-row" style="gap:6px;flex-wrap:nowrap">
+              <code class="mono" style="font-size:11px;color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1" title="${escapeHtml(t.clamp?.expression || "")}">${escapeHtml(t.clamp?.expression || "")}</code>
+              <button type="button" class="fd-btn fd-btn-sm" data-copy-expr="${escapeHtml(t.cssVar)}: ${escapeHtml(t.clamp?.expression || "")};" style="padding:0 8px;height:26px">${icon("copy", "fd-icon-sm")}</button>
+            </div>
+          </div>`;
+        })
+        .join("");
+
+      $("typeWaterfall").querySelectorAll("[data-copy-expr]").forEach((btn) => {
+        btn.addEventListener("click", () => shell.copyText(btn.dataset.copyExpr, "Copied CSS token"));
+      });
+
+      $("spaceScaleBody").innerHTML = currentSpaceScale
+        .map((s) => {
+          const cur = evaluateClampAt(s.clamp, vp);
+          const barW = Math.min(180, Math.max(4, cur?.px || s.minPx));
+          return `<tr>
+            <td class="mono"><strong>${escapeHtml(s.cssVar)}</strong></td>
+            <td class="num mono">${s.minPx} → ${s.maxPx}px</td>
+            <td><div class="cd-space-bar-wrap"><div class="cd-space-bar" style="width:${barW}px"></div><span class="mono tabular fd-small">${cur?.px.toFixed(1)}px</span></div></td>
+            <td class="mono fd-small cd-click-cell" data-copy-sp="${escapeHtml(s.cssVar)}: ${escapeHtml(s.clamp?.expression || "")};" title="Click to copy">${escapeHtml(s.clamp?.expression || "")}</td>
+          </tr>`;
+        })
+        .join("");
+
+      $("spaceScaleBody").querySelectorAll("[data-copy-sp]").forEach((td) => {
+        td.addEventListener("click", () => shell.copyText(td.dataset.copySp, "Copied spacing token"));
+      });
+
+      renderScaleExport();
     }
 
-    [uEls.val, uEls.from, uEls.root, uEls.parent].forEach((el) => el.addEventListener("input", updateUnits));
-    document.querySelectorAll("[data-copy-unit]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const key = btn.dataset.copyUnit;
-        const text = uEls[key].textContent;
-        try {
-          await navigator.clipboard.writeText(text);
-          uEls.status.textContent = `Copied ${text}.`;
-        } catch {
-          uEls.status.textContent = `Clipboard unavailable — copy ${text} manually.`;
-        }
+    function getScaleExportPayload() {
+      if (scaleExportTab === "tailwind") {
+        return { text: exportScaleTailwindV4(currentTypeScale, currentSpaceScale), file: "forgedesk-fluid-theme.css", mime: "text/css;charset=utf-8" };
+      }
+      if (scaleExportTab === "json") {
+        return {
+          text: exportScaleJson(currentTypeScale, currentSpaceScale, {
+            baseMin: Number(state.scBaseMin),
+            baseMax: Number(state.scBaseMax),
+            minRatio: Number(state.scMinRatio),
+            maxRatio: Number(state.scMaxRatio),
+            minViewport: Number(state.scMinVp),
+            maxViewport: Number(state.scMaxVp),
+          }),
+          file: "forgedesk-fluid-tokens.json",
+          mime: "application/json;charset=utf-8",
+        };
+      }
+      return { text: exportScaleCss(currentTypeScale, currentSpaceScale), file: "forgedesk-fluid-scale.css", mime: "text/css;charset=utf-8" };
+    }
+
+    function renderScaleExport() {
+      $("scaleExportOut").textContent = getScaleExportPayload().text;
+    }
+
+    /* ---------------- Tab 3: Unit Matrix ---------------- */
+    function renderUnits() {
+      const res = convertUnits({
+        value: state.unitVal,
+        fromUnit: state.fromUnit,
+        rootFontSize: state.rootPx,
+        parentFontSize: state.parentPx,
+        viewportW: state.refVw,
+        viewportH: state.refVh,
       });
+      if (!res) return;
+
+      const entries = [
+        ["px", "Pixels", `${res.px}px`],
+        ["rem", "Root em", `${res.rem}rem`],
+        ["em", "Parent em", `${res.em}em`],
+        ["pt", "Print pt", `${res.pt}pt`],
+        ["vw", "Viewport W", `${res.vw}vw`],
+        ["vh", "Viewport H", `${res.vh}vh`],
+      ];
+      $("unitCards").innerHTML = entries
+        .map(
+          ([unit, label, val]) => `<button type="button" class="cd-unit-card" data-copy-u="${escapeHtml(val)}">
+            <span class="k">${escapeHtml(label)} (${unit})</span>
+            <span class="v">${escapeHtml(val)}</span>
+          </button>`
+        )
+        .join("");
+
+      $("unitCards").querySelectorAll("[data-copy-u]").forEach((btn) => {
+        btn.addEventListener("click", () => shell.copyText(btn.dataset.copyU, `Copied ${btn.dataset.copyU}`));
+      });
+
+      const steps = [8, 12, 14, 16, 18, 20, 24, 32, 40, 48, 64, 96];
+      $("unitRefBody").innerHTML = steps
+        .map((px) => {
+          const r = convertUnits({
+            value: px,
+            fromUnit: "px",
+            rootFontSize: state.rootPx,
+            parentFontSize: state.parentPx,
+            viewportW: state.refVw,
+            viewportH: state.refVh,
+          });
+          return `<tr>
+            <td class="mono cd-click-cell" data-c="${r.px}px"><strong>${r.px}px</strong></td>
+            <td class="mono cd-click-cell" data-c="${r.rem}rem">${r.rem}rem</td>
+            <td class="mono cd-click-cell" data-c="${r.em}em">${r.em}em</td>
+            <td class="mono cd-click-cell" data-c="${r.pt}pt">${r.pt}pt</td>
+            <td class="mono cd-click-cell" data-c="${r.vw}vw">${r.vw}vw</td>
+            <td class="mono cd-click-cell" data-c="${r.vh}vh">${r.vh}vh</td>
+          </tr>`;
+        })
+        .join("");
+
+      $("unitRefBody").querySelectorAll("[data-c]").forEach((td) => {
+        td.addEventListener("click", () => shell.copyText(td.dataset.c, `Copied ${td.dataset.c}`));
+      });
+    }
+
+    /* ---------------- Tab 4: Print DPI, Bleed & Paper Ratio SVG ---------------- */
+    let lastDpiMetrics = null;
+
+    function renderDpi() {
+      const isPrintToPx = state.dpiMode === "print-to-px";
+      $("printInputsRow").hidden = !isPrintToPx;
+      $("pxInputsRow").hidden = isPrintToPx;
+
+      document.querySelectorAll("[data-dpi-preset]").forEach((btn) => {
+        btn.classList.toggle("cd-chip-active", Number(btn.dataset.dpiPreset) === Number(state.dpi));
+      });
+
+      const res = isPrintToPx
+        ? printToPixels({ width: state.prW, height: state.prH, unit: state.prUnit, dpi: state.dpi, bleedMm: state.bleedMm })
+        : pixelsToPrint({ widthPx: state.pxW, heightPx: state.pxH, dpi: state.dpi, bleedMm: state.bleedMm });
+      if (!res) return;
+      lastDpiMetrics = res;
+
+      $("resPx").textContent = `${res.widthPx} × ${res.heightPx}`;
+      $("resBleedPx").textContent = `${res.widthWithBleedPx} × ${res.heightWithBleedPx}`;
+      $("resMm").textContent = `${res.widthMm} × ${res.heightMm}`;
+      $("resIn").textContent = `${res.widthIn} × ${res.heightIn}`;
+      $("resCm").textContent = `${res.widthCm} × ${res.heightCm}`;
+      $("resMp").textContent = `${res.megapixels} MP`;
+      $("resRgbMb").textContent = `${res.uncompressedRgbMb} MB`;
+      $("resCmykMb").textContent = `${res.uncompressedCmykMb} MB`;
+      $("resAspect").textContent = res.aspectRatio;
+      $("paperOrientBadge").textContent = res.orientation;
+      $("legendBleed").textContent = `${res.bleedMm} mm / ${res.bleedPx} px`;
+
+      // Scaled SVG Paper Diagram
+      const g = buildPaperPreviewGeometry({
+        widthMm: res.widthMm,
+        heightMm: res.heightMm,
+        bleedMm: res.bleedMm,
+        safeMarginMm: 5,
+        canvasW: 340,
+        canvasH: 270,
+        padding: 46,
+      });
+
+      const showInnerDims = g.trim.w >= 112 && g.trim.h >= 46;
+      const innerLabel = showInnerDims
+        ? `<text x="${(g.trim.x + g.trim.w / 2).toFixed(1)}" y="${(g.trim.y + g.trim.h / 2 - 2).toFixed(1)}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700" fill="var(--text)">${res.widthMm} × ${res.heightMm} mm</text>
+           <text x="${(g.trim.x + g.trim.w / 2).toFixed(1)}" y="${(g.trim.y + g.trim.h / 2 + 12).toFixed(1)}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9.5" fill="var(--text-muted)">${res.widthIn} × ${res.heightIn} in</text>`
+        : `<text x="${(g.trim.x + g.trim.w / 2).toFixed(1)}" y="${(g.trim.y + g.trim.h / 2 + 3).toFixed(1)}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9.5" font-weight="700" fill="var(--text)">${res.widthMm}×${res.heightMm}</text>`;
+
+      $("paperPreviewSvg").setAttribute("viewBox", "0 0 340 270");
+      $("paperPreviewSvg").innerHTML = `
+        <rect x="${g.bleed.x}" y="${g.bleed.y}" width="${g.bleed.w}" height="${g.bleed.h}" rx="3" fill="var(--danger-soft)" stroke="var(--danger)" stroke-width="1.5" stroke-dasharray="5 3" />
+        <rect x="${g.trim.x}" y="${g.trim.y}" width="${g.trim.w}" height="${g.trim.h}" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.75" />
+        <rect x="${g.safe.x}" y="${g.safe.y}" width="${g.safe.w}" height="${g.safe.h}" fill="none" stroke="var(--success)" stroke-width="1.25" stroke-dasharray="4 3" />
+        ${innerLabel}
+        <text x="170" y="${Math.max(16, g.bleed.y - 11).toFixed(1)}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10" font-weight="600" fill="var(--danger)">Bleed Canvas: ${res.widthWithBleedMm} × ${res.heightWithBleedMm} mm</text>
+        <text x="170" y="${Math.min(248, g.bleed.y + g.bleed.h + 18).toFixed(1)}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10" fill="var(--text)">${res.widthPx} × ${res.heightPx} px @ ${res.dpi} DPI</text>
+        <text x="170" y="${Math.min(263, g.bleed.y + g.bleed.h + 33).toFixed(1)}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9.5" fill="var(--text-muted)">Aspect ${escapeHtml(res.aspectRatio)} · ${res.megapixels} MP</text>
+      `;
+    }
+
+    function renderAll() {
+      renderClamp();
+      renderScale();
+      renderUnits();
+      renderDpi();
+    }
+
+    /* ---------------- Build Dynamic Presets ---------------- */
+    CLAMP_PRESETS.forEach((p) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "fd-btn fd-btn-sm";
+      btn.textContent = p.label;
+      btn.addEventListener("click", () => {
+        state.minSize = p.minSize;
+        state.maxSize = p.maxSize;
+        state.minVp = p.minViewport;
+        state.maxVp = p.maxViewport;
+        applyInputsFromState();
+        renderClamp();
+        pushHistory(true);
+      });
+      $("clampPresets").appendChild(btn);
     });
 
-    // --- 3. DPI Calculator ---
-    const dEls = {
-      mode: document.getElementById("dpiMode"),
-      dpiSelect: document.getElementById("dpiSelect"),
-      dpiCustom: document.getElementById("dpiCustom"),
-      printRow: document.getElementById("printInputsRow"),
-      pxRow: document.getElementById("pxInputsRow"),
-      prW: document.getElementById("prW"),
-      prH: document.getElementById("prH"),
-      prUnit: document.getElementById("prUnit"),
-      pxW: document.getElementById("pxW"),
-      pxH: document.getElementById("pxH"),
-      resPx: document.getElementById("resPx"),
-      resIn: document.getElementById("resIn"),
-      resCm: document.getElementById("resCm"),
-      resMm: document.getElementById("resMm"),
-      resMp: document.getElementById("resMp"),
-      presets: document.getElementById("printPresets"),
-    };
+    SCALE_RATIOS.forEach((r) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "fd-btn fd-btn-sm";
+      btn.dataset.ratioId = r.id;
+      btn.textContent = `${r.label} (${r.ratio})`;
+      btn.addEventListener("click", () => {
+        state.scMaxRatio = r.ratio;
+        state.scMinRatio = Number(Math.min(r.ratio, 1 + (r.ratio - 1) * 0.55).toFixed(3));
+        applyInputsFromState();
+        renderScale();
+        pushHistory(true);
+      });
+      $("ratioPresets").appendChild(btn);
+    });
 
     PRINT_PRESETS.forEach((p) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "btn btn-sm";
-      btn.textContent = p.label.split(" (")[0];
+      btn.className = "fd-btn fd-btn-sm";
+      btn.textContent = p.shortLabel;
       btn.title = p.label;
       btn.addEventListener("click", () => {
-        dEls.mode.value = "print-to-px";
-        dEls.prW.value = p.width;
-        dEls.prH.value = p.height;
-        dEls.prUnit.value = p.unit;
-        updateDpi();
+        state.dpiMode = "print-to-px";
+        state.prW = p.width;
+        state.prH = p.height;
+        state.prUnit = p.unit;
+        applyInputsFromState();
+        renderDpi();
+        pushHistory(true);
       });
-      dEls.presets.appendChild(btn);
+      $("printPresets").appendChild(btn);
     });
 
-    function updateDpi() {
-      const isPrintToPx = dEls.mode.value === "print-to-px";
-      dEls.printRow.style.display = isPrintToPx ? "" : "none";
-      dEls.pxRow.style.display = isPrintToPx ? "none" : "";
-
-      const dpi = Number(dEls.dpiCustom.value) || 300;
-      const res = isPrintToPx
-        ? printToPixels({ width: dEls.prW.value, height: dEls.prH.value, unit: dEls.prUnit.value, dpi })
-        : pixelsToPrint({ widthPx: dEls.pxW.value, heightPx: dEls.pxH.value, dpi });
-
-      if (!res) return;
-      dEls.resPx.textContent = `${res.widthPx} × ${res.heightPx} px`;
-      dEls.resIn.textContent = `${res.widthIn} × ${res.heightIn} in`;
-      dEls.resCm.textContent = `${res.widthCm} × ${res.heightCm} cm`;
-      dEls.resMm.textContent = `${res.widthMm} × ${res.heightMm} mm`;
-      dEls.resMp.textContent = `${res.megapixels} MP`;
-    }
-
-    dEls.dpiSelect.addEventListener("change", () => {
-      dEls.dpiCustom.value = dEls.dpiSelect.value;
-      updateDpi();
+    DPI_PRESETS.forEach((d) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "fd-btn fd-btn-sm";
+      btn.dataset.dpiPreset = String(d);
+      btn.textContent = `${d} DPI`;
+      btn.addEventListener("click", () => {
+        state.dpi = d;
+        $("dpiCustom").value = d;
+        renderDpi();
+        pushHistory(true);
+      });
+      $("dpiPresetBtns").appendChild(btn);
     });
-    [dEls.mode, dEls.dpiCustom, dEls.prW, dEls.prH, dEls.prUnit, dEls.pxW, dEls.pxH]
-      .forEach((el) => el.addEventListener("input", updateDpi));
 
-    updateClamp();
-    updateUnits();
-    updateDpi();
+    /* ---------------- Tabs & Event Wiring ---------------- */
+    const panelIds = ["clamp", "scale", "units", "dpi"];
+    const mainTabs = initSlidingTabs($("mainTabs"), (tabId) => {
+      state.tab = tabId;
+      panelIds.forEach((id) => {
+        $(`panel-${id}`).hidden = id !== tabId;
+      });
+      saveState(state);
+      if (tabId === "scale") scaleTabs.refresh();
+    });
+
+    const scaleTabs = initSlidingTabs($("scaleExportTabs"), (tabId) => {
+      scaleExportTab = tabId;
+      renderScaleExport();
+    });
+
+    const bindField = (id, key, afterFn) => {
+      const el = $(id);
+      if (!el) return;
+      el.addEventListener("input", () => {
+        state[key] = el.type === "number" || el.type === "range" ? Number(el.value) : el.value;
+        afterFn();
+        pushHistory();
+      });
+    };
+
+    ["minSize", "maxSize", "minVp", "maxVp", "clampRoot", "clampUnit", "vpSlider"].forEach((id) =>
+      bindField(id, id, () => { renderClamp(); if (id === "clampRoot" || id === "clampUnit") renderScale(); })
+    );
+    $("sampleTextIn").addEventListener("input", renderClamp);
+    $("swapClampBtn").addEventListener("click", () => {
+      const t = state.minSize;
+      state.minSize = state.maxSize;
+      state.maxSize = t;
+      applyInputsFromState();
+      renderClamp();
+      pushHistory(true);
+      shell.showToast("Swapped min & max sizes (inverse clamp)", "info");
+    });
+
+    ["scBaseMin", "scBaseMax", "scMinRatio", "scMaxRatio", "scMinVp", "scMaxVp", "scPreviewVp"].forEach((id) =>
+      bindField(id, id, renderScale)
+    );
+    ["unitVal", "fromUnit", "rootPx", "parentPx", "refVw", "refVh"].forEach((id) =>
+      bindField(id, id, renderUnits)
+    );
+    ["dpiMode", "bleedMm", "prW", "prH", "prUnit", "pxW", "pxH"].forEach((id) =>
+      bindField(id, id, renderDpi)
+    );
+    $("dpiCustom").addEventListener("input", () => {
+      state.dpi = Number($("dpiCustom").value) || 300;
+      renderDpi();
+      pushHistory();
+    });
+
+    $("copyClampBtn").addEventListener("click", () => shell.copyText($("clampOut").textContent, "Copied CSS clamp() rule"));
+    $("copyScaleExportBtn").addEventListener("click", () => shell.copyText(getScaleExportPayload().text, `Copied ${scaleExportTab.toUpperCase()} scale`));
+    $("dlScaleExportBtn").addEventListener("click", () => {
+      const p = getScaleExportPayload();
+      shell.downloadFile(p.file, p.text, p.mime);
+    });
+    $("copyDpiSpecBtn").addEventListener("click", () => {
+      if (!lastDpiMetrics) return;
+      const m = lastDpiMetrics;
+      const spec = `Trim: ${m.widthMm}×${m.heightMm} mm (${m.widthIn}×${m.heightIn} in) | ${m.widthPx}×${m.heightPx} px @ ${m.dpi} DPI | Bleed: ${m.bleedMm} mm (${m.bleedPx} px/edge) → ${m.widthWithBleedPx}×${m.heightWithBleedPx} px | ${m.megapixels} MP | Uncompressed RGB: ${m.uncompressedRgbMb} MB`;
+      shell.copyText(spec, "Copied print spec sheet");
+    });
+    $("dlDpiJsonBtn").addEventListener("click", () => {
+      if (!lastDpiMetrics) return;
+      shell.downloadFile("print-dpi-spec.json", JSON.stringify(lastDpiMetrics, null, 2) + "\n", "application/json;charset=utf-8");
+    });
+
+    $("undoBtn").addEventListener("click", () => applySnapshot(undoStack.undo()));
+    $("redoBtn").addEventListener("click", () => applySnapshot(undoStack.redo()));
+    $("resetBtn").addEventListener("click", () => {
+      const prev = { ...state };
+      state = { ...DEFAULT_STATE };
+      applyInputsFromState();
+      mainTabs.activateById("clamp");
+      renderAll();
+      pushHistory(true);
+      shell.showToast("Reset studio settings", "info", {
+        actionLabel: "Undo",
+        onAction: () => applySnapshot(prev),
+      });
+    });
+
+    document.addEventListener("keydown", (e) => {
+      const inField = ["INPUT", "TEXTAREA", "SELECT"].includes(e.target?.tagName);
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !inField) {
+        e.preventDefault();
+        if (e.shiftKey) applySnapshot(undoStack.redo());
+        else applySnapshot(undoStack.undo());
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "y" && !inField) {
+        e.preventDefault();
+        applySnapshot(undoStack.redo());
+      }
+    });
+
+    applyInputsFromState();
+    panelIds.forEach((id) => { $(`panel-${id}`).hidden = id !== state.tab; });
+    mainTabs.activateById(state.tab);
+    renderAll();
+    syncUndoUi();
+    document.fonts?.ready.then(() => {
+      mainTabs?.refresh();
+      scaleTabs?.refresh();
+    });
   </script>
 </body>
 </html>

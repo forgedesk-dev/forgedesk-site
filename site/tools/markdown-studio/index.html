@@ -3,85 +3,219 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Free Markdown to HTML &amp; Print-PDF Resume Studio — ForgeDesk</title>
-  <meta name="description" content="Convert Markdown into clean, XSS-safe HTML or print-ready PDF resumes and business memos right in your browser. Live preview, Modern Resume and Clean Memo templates, zero uploads." />
+  <title>Markdown Resume &amp; Doc Studio — XSS-Safe GFM, TOC &amp; PDF Print | ForgeDesk</title>
+  <meta name="description" content="Write resumes, SOPs, and memos in an XSS-safe GFM Markdown split-pane studio with formatting toolbar, auto TOC, 3 print templates (Swiss Modern Resume, Executive Compact, Editorial Memo), saved doc library, and PDF print." />
   <link rel="canonical" href="https://forgedesk-7pd.pages.dev/tools/markdown-studio/" />
-  <meta property="og:title" content="Free Markdown to Clean HTML & PDF Resume Studio — ForgeDesk" />
-  <meta property="og:description" content="Write Markdown once and export crisp, XSS-safe HTML or print-ready PDFs with Modern Resume and Clean Memo templates. 100% browser-side." />
+  <meta property="og:title" content="Markdown Resume & Doc Studio — XSS-Safe GFM & 3 Print Templates | ForgeDesk" />
+  <meta property="og:description" content="Live split-pane Markdown editor with formatting toolbar, syntax-tinted code, auto Table of Contents, 3 print templates, saved library & offline HTML/PDF export." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://forgedesk-7pd.pages.dev/tools/markdown-studio/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/styles.css" />
   <style>
-    .studio-toolbar {
+    .md-controls-bar {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
       align-items: end;
-      margin-bottom: 16px;
+      gap: 10px 14px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-subtle);
+      border-radius: calc(var(--r-md) - 1px) calc(var(--r-md) - 1px) 0 0;
     }
-    .studio-toolbar .field { flex: 1 1 200px; }
-    .studio-toolbar .field.small-field { flex: 0 1 190px; }
-    .studio-grid {
-      display: grid;
-      grid-template-columns: 1fr 1.08fr;
-      gap: 18px;
-      align-items: stretch;
+    .md-ctrl-field { display: flex; flex-direction: column; gap: 4px; }
+    .md-ctrl-field label, .md-ctrl-field .md-ctrl-lbl { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+    .md-swatch-row { display: flex; align-items: center; gap: 5px; }
+    .md-swatch {
+      width: 22px; height: 22px; border-radius: 999px;
+      border: 2px solid var(--surface);
+      box-shadow: 0 0 0 1px var(--border-strong);
+      cursor: pointer; padding: 0;
     }
-    @media (max-width: 920px) {
-      .studio-grid { grid-template-columns: 1fr; }
-    }
-    .pane-head {
+    .md-swatch.is-active { box-shadow: 0 0 0 2px var(--text); }
+
+    /* Saved Library Drawer Strip */
+    .md-lib-bar {
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      gap: 10px;
-      margin-bottom: 10px;
-      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      scrollbar-width: thin;
+      background: var(--surface);
     }
-    .pane-head h2 { margin: 0; font-size: 1.02rem; }
-    #mdInput {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.87rem;
-      line-height: 1.5;
-      min-height: 540px;
-      resize: vertical;
-    }
-    .preview-shell {
-      background: #e2e8f0;
+    .md-doc-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 7px;
       border: 1px solid var(--border);
-      border-radius: 10px;
-      overflow: hidden;
-      min-height: 540px;
-      display: flex;
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
     }
+    .md-doc-chip:hover { border-color: var(--border-strong); color: var(--text); }
+    .md-doc-chip.is-active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Split-Pane Studio */
+    .md-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+      gap: 0;
+      min-height: 600px;
+    }
+    @media (max-width: 980px) {
+      .md-split { grid-template-columns: minmax(0, 1fr); }
+    }
+    .md-editor-pane {
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      min-width: 0;
+    }
+    @media (max-width: 980px) {
+      .md-editor-pane { border-right: 0; border-bottom: 1px solid var(--border); }
+    }
+    .md-toolbar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 3px;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .md-tb-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      height: 28px;
+      padding: 0 7px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    }
+    .md-tb-btn:hover:not(:disabled) { background: var(--surface-subtle); border-color: var(--border); color: var(--text); }
+    .md-tb-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .md-tb-sep { width: 1px; height: 18px; background: var(--border); margin: 0 4px; }
+
+    .md-drop-wrap {
+      position: relative;
+      flex: 1 0 auto;
+      display: flex;
+      flex-direction: column;
+      min-height: 500px;
+    }
+    .md-drop-wrap.is-dragover::after {
+      content: "Drop .md or .txt file to load";
+      position: absolute;
+      inset: 8px;
+      border-radius: var(--r-sm);
+      border: 2px dashed var(--accent);
+      background: rgba(29, 78, 216, 0.1);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      font-weight: 600;
+      font-size: 14px;
+      pointer-events: none;
+    }
+    #mdInput {
+      flex: 1 0 auto;
+      width: 100%;
+      min-height: 500px;
+      border: 0;
+      border-radius: 0;
+      padding: 16px 18px;
+      background: var(--surface-code);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.62;
+      resize: vertical;
+      outline: none;
+    }
+    #mdInput:focus { box-shadow: inset 0 0 0 2px var(--accent-soft); }
+
+    .md-editor-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 8px 12px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .md-preview-pane {
+      display: flex;
+      flex-direction: column;
+      background: var(--surface-subtle);
+      min-width: 0;
+    }
+    .md-preview-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .md-frame-stage {
+      flex: 1 0 auto;
+      padding: 16px;
+      display: flex;
+      min-height: 520px;
+    }
+    @media (max-width: 640px) { .md-frame-stage { padding: 8px; } }
     #previewFrame {
       width: 100%;
       min-height: 540px;
-      border: 0;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
       background: #ffffff;
-      flex: 1;
+      box-shadow: var(--shadow-sm);
+      flex: 1 0 auto;
     }
-    .preset-row { display: flex; gap: 8px; flex-wrap: wrap; }
-    .meta-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-top: 10px;
-      flex-wrap: wrap;
-    }
-    .cheat-grid {
+    .md-cheat-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 12px;
-      margin-top: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
     }
-    .cheat-grid code {
-      display: inline-block;
-      background: var(--surface-2);
-      padding: 2px 6px;
+    .md-cheat-grid code {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
       border-radius: 5px;
-      font-size: 0.82rem;
+      font-size: 11.5px;
     }
   </style>
   <script type="application/ld+json">
@@ -90,7 +224,7 @@
     "@graph": [
       {
         "@type": "SoftwareApplication",
-        "name": "ForgeDesk Markdown to HTML & Print-PDF Studio",
+        "name": "ForgeDesk Markdown Resume & Doc Studio",
         "applicationCategory": "BusinessApplication",
         "operatingSystem": "Web Browser",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -101,26 +235,26 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "Is the Markdown to HTML converter safe against XSS?",
+            "name": "How does Markdown Studio prevent XSS attacks?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. Raw HTML tags are escaped before rendering, links are strictly validated to allow only http, https, and mailto URLs (rejecting javascript: and data: schemes), and the live preview runs inside a sandboxed iframe with scripts disabled."
+              "text": "Raw HTML tags are escaped before rendering, URL validation strips control characters and multi-pass HTML entities while permitting only http:, https:, and mailto:, images are converted to safe alt text, and the preview renders inside a sandboxed iframe with scripts disabled."
             }
           },
           {
             "@type": "Question",
-            "name": "How do I save my resume or memo as a PDF?",
+            "name": "Can I switch between multiple saved resumes and memos?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Click Print / Save PDF and select Save as PDF in your browser print dialog. The document prints using the active Modern Resume or Clean Memo print stylesheet with no editor UI."
+              "text": "Yes. The built-in Saved Documents Library persists all your drafts in localStorage so you can create, switch, duplicate, rename, and delete documents with zero cloud account."
             }
           },
           {
             "@type": "Question",
-            "name": "Does Markdown Studio upload my resume or notes?",
+            "name": "Will exported HTML files work offline with print styling?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. Conversion, preview, localStorage autosave, HTML download, and PDF printing happen 100% locally in your browser."
+              "text": "Yes. Every downloaded .html file embeds complete template typography, syntax highlighting colors, Table of Contents styling, and @page size/margin rules with zero external CDN dependencies."
             }
           }
         ]
@@ -130,252 +264,692 @@
   </script>
 </head>
 <body>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="/"><span class="brand-mark">FD</span>ForgeDesk</a>
-      <nav class="nav" aria-label="Primary">
-        <a href="/">All Tools</a>
-        <a href="/tools/invoice-calculator/">Invoice Calc</a>
-        <a href="/about/">About</a>
-        <a href="/contact/">Contact</a>
-      </nav>
-    </div>
-  </header>
+  <div id="fd-header-slot"></div>
 
-  <main class="container tool-shell">
-    <span class="badge">100% Browser-Side · XSS-Safe HTML · Print-Ready PDF</span>
-    <h1>Markdown to Clean HTML &amp; PDF Studio</h1>
-    <p class="lead">Draft a resume, memo, proposal, or SOP in Markdown and preview it instantly in two crisp print templates. Export standalone, XSS-safe HTML or save straight to PDF—zero login, zero uploads.</p>
-
-    <section class="card no-print" aria-label="Document controls" style="margin-bottom:18px;">
-      <div class="studio-toolbar">
-        <div class="field">
-          <label for="docTitle">Document Title (HTML &lt;title&gt; &amp; filename)</label>
-          <input id="docTitle" type="text" placeholder="Avery Patel — Resume" />
+  <main class="fd-container fd-wb-main">
+    <section class="fd-tool-hero fd-enter">
+      <div class="fd-tool-hero-top">
+        <div>
+          <div class="fd-tool-title-row">
+            <span class="fd-tool-icon-tile" id="heroIcon"></span>
+            <h1>Markdown Resume &amp; Doc Studio</h1>
+          </div>
+          <p class="fd-tool-sub">XSS-safe GFM split-pane editor with formatting toolbar, auto-generated Table of Contents, syntax-tinted code blocks, saved documents library, and 3 crisp print templates.</p>
+          <div class="fd-tool-meta-bar">
+            <span class="fd-badge fd-badge-success"><span class="fd-pulse-dot"></span> XSS-Safe · Script-Free Sandbox</span>
+            <span class="fd-badge fd-badge-accent tabular" id="heroStatsBadge">0 words · 0 min read</span>
+            <span class="fd-small fd-muted"><kbd class="fd-kbd">Ctrl</kbd>+<kbd class="fd-kbd">B</kbd> Bold · <kbd class="fd-kbd">Ctrl</kbd>+<kbd class="fd-kbd">I</kbd> Italic · <kbd class="fd-kbd">Ctrl</kbd>+<kbd class="fd-kbd">K</kbd> Link (in editor)</span>
+          </div>
         </div>
-        <div class="field small-field">
-          <label for="templateSelect">Print Template</label>
-          <select id="templateSelect">
-            <option value="resume">Modern Resume</option>
-            <option value="memo">Clean Memo / Doc</option>
-          </select>
+        <div class="fd-row no-print">
+          <button type="button" class="fd-btn fd-btn-sm" id="importMdBtn"></button>
+          <input type="file" id="importMdInput" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden />
+          <button type="button" class="fd-btn fd-btn-sm" id="undoBtn" disabled></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="redoBtn" disabled></button>
         </div>
-        <div class="actions" style="margin-top:0;">
-          <button type="button" class="btn btn-primary" id="printBtn">Print / Save PDF</button>
-          <button type="button" class="btn" id="downloadHtmlBtn">Download HTML</button>
-          <button type="button" class="btn" id="copyHtmlBtn">Copy Body HTML</button>
-        </div>
-      </div>
-
-      <div class="pane-head" style="margin-bottom:0;">
-        <div class="preset-row" aria-label="Sample presets">
-          <button type="button" class="btn btn-sm" id="presetResumeBtn">Load Sample Resume</button>
-          <button type="button" class="btn btn-sm" id="presetMemoBtn">Load Sample Memo</button>
-          <button type="button" class="btn btn-sm" id="clearBtn">Clear</button>
-        </div>
-        <span class="small muted" id="templateDesc">Clean single-column ATS-friendly resume with crisp divider rules and balanced print margins.</span>
       </div>
     </section>
 
-    <div class="studio-grid">
-      <section class="card no-print" aria-label="Markdown editor">
-        <div class="pane-head">
-          <h2>Markdown Source</h2>
-          <span class="small muted" id="wordCount">0 words</span>
-        </div>
-        <label class="sr-only" for="mdInput">Markdown document source</label>
-        <textarea id="mdInput" spellcheck="true" placeholder="# Your Name&#10;Role · email@example.com"></textarea>
-        <div class="meta-bar">
-          <span class="small muted" id="saveStatus" aria-live="polite">Draft autosaves locally in your browser.</span>
-          <span class="small muted">Raw HTML escaped · Only http/https/mailto links allowed</span>
-        </div>
-      </section>
+    <section class="fd-panel" aria-label="Markdown document workbench">
+      <!-- Saved Documents Library Bar -->
+      <div class="md-lib-bar no-print" aria-label="Saved documents library">
+        <span class="fd-small fd-muted" style="font-weight:600;flex-shrink:0">Library:</span>
+        <div id="docLibraryChips" class="fd-row" style="flex-wrap:nowrap"></div>
+        <div class="md-tb-sep"></div>
+        <button type="button" class="fd-btn fd-btn-sm" id="newDocBtn"></button>
+        <button type="button" class="fd-btn fd-btn-sm" id="dupDocBtn" title="Duplicate active document"></button>
+        <button type="button" class="fd-btn fd-btn-sm fd-btn-danger" id="delDocBtn" title="Delete active document"></button>
+      </div>
 
-      <section class="card" aria-label="Live document preview">
-        <div class="pane-head no-print">
-          <h2>Live Print Preview</h2>
-          <span class="card-tag live" id="previewTag">Modern Resume</span>
+      <!-- Template & Appearance Controls -->
+      <div class="md-controls-bar no-print">
+        <div class="md-ctrl-field" style="flex:1 1 200px">
+          <label for="docTitle">Document Title (Rename / Filename)</label>
+          <input id="docTitle" class="fd-input fd-input-sm" type="text" placeholder="Document title" />
         </div>
-        <div class="preview-shell">
-          <iframe
-            id="previewFrame"
-            sandbox="allow-same-origin allow-modals"
-            title="Live rendered Markdown document preview"
-          ></iframe>
+        <div class="md-ctrl-field">
+          <span class="md-ctrl-lbl">Template</span>
+          <div class="fd-tabs" id="templateTabs" role="tablist" aria-label="Print template">
+            <button type="button" class="fd-tab is-active" role="tab" aria-selected="true" data-tab="resume" style="padding:5px 10px;font-size:12px">Swiss Resume</button>
+            <button type="button" class="fd-tab" role="tab" aria-selected="false" data-tab="executive" style="padding:5px 10px;font-size:12px">Executive</button>
+            <button type="button" class="fd-tab" role="tab" aria-selected="false" data-tab="memo" style="padding:5px 10px;font-size:12px">Editorial Memo</button>
+          </div>
         </div>
-      </section>
-    </div>
+        <div class="md-ctrl-field">
+          <label for="marginSelect">Margins</label>
+          <select id="marginSelect" class="fd-select fd-select-sm" style="width:128px"></select>
+        </div>
+        <div class="md-ctrl-field">
+          <label for="pageSizeSelect">Page</label>
+          <select id="pageSizeSelect" class="fd-select fd-select-sm" style="width:94px"></select>
+        </div>
+        <div class="md-ctrl-field" style="width:108px">
+          <label for="fontScaleSlider">Scale <span class="mono tabular" id="fontScaleVal">100%</span></label>
+          <input id="fontScaleSlider" class="fd-range" type="range" min="0.85" max="1.2" step="0.05" value="1" />
+        </div>
+        <div class="md-ctrl-field">
+          <span class="md-ctrl-lbl">Accent</span>
+          <div class="md-swatch-row">
+            <div id="accentSwatches" class="md-swatch-row"></div>
+            <input type="color" id="accentHex" class="fd-color" value="#1d4ed8" style="width:26px;height:24px" aria-label="Custom document accent color" />
+          </div>
+        </div>
+        <label class="fd-check" style="margin-bottom:4px">
+          <input type="checkbox" id="tocToggle" />
+          <span style="font-size:12.5px;font-weight:500">Auto TOC</span>
+        </label>
+      </div>
 
-    <section class="card mt-12 no-print" aria-label="Markdown syntax reference">
-      <h3>Quick Markdown Cheat Sheet</h3>
-      <div class="cheat-grid small muted">
-        <div><code># Heading 1</code> / <code>## Section</code> / <code>### Role</code></div>
+      <!-- Split-Pane Workbench -->
+      <div class="md-split">
+        <!-- Left Editor -->
+        <div class="md-editor-pane no-print">
+          <div class="md-toolbar" role="toolbar" aria-label="Markdown formatting toolbar">
+            <button type="button" class="md-tb-btn" data-md="h1" title="Heading 1">H1</button>
+            <button type="button" class="md-tb-btn" data-md="h2" title="Heading 2">H2</button>
+            <div class="md-tb-sep"></div>
+            <button type="button" class="md-tb-btn" data-md="bold" title="Bold (Ctrl+B)"><strong>B</strong></button>
+            <button type="button" class="md-tb-btn" data-md="italic" title="Italic (Ctrl+I)"><em>I</em></button>
+            <button type="button" class="md-tb-btn" data-md="code" title="Inline code">&lt;/&gt;</button>
+            <div class="md-tb-sep"></div>
+            <button type="button" class="md-tb-btn" data-md="quote" title="Blockquote / Callout">&ldquo;&rdquo;</button>
+            <button type="button" class="md-tb-btn" data-md="list" title="Bullet list">• List</button>
+            <button type="button" class="md-tb-btn" data-md="task" title="Task checkbox">[x]</button>
+            <button type="button" class="md-tb-btn" data-md="table" title="Insert table">Table</button>
+            <button type="button" class="md-tb-btn" data-md="link" title="Insert link (Ctrl+K)">Link</button>
+            <button type="button" class="md-tb-btn" data-md="hr" title="Horizontal rule">HR</button>
+            <div class="md-tb-sep"></div>
+            <select id="presetSelect" class="fd-select fd-select-sm" style="width:auto;max-width:130px;height:26px;font-size:11.5px" aria-label="Load sample preset">
+              <option value="">Load preset…</option>
+              <option value="resume">Swiss Resume</option>
+              <option value="executive">Executive CV</option>
+              <option value="memo">Launch Memo</option>
+            </select>
+          </div>
+
+          <div class="md-drop-wrap" id="mdDropzone">
+            <label for="mdInput" class="fd-sr-only">Markdown source editor</label>
+            <textarea id="mdInput" spellcheck="true" placeholder="# Your Name&#10;Role · email@example.com&#10;&#10;Drop any .md file here to open it…"></textarea>
+          </div>
+
+          <div class="md-editor-foot">
+            <span class="tabular" id="liveStats">0 words · 0 chars · 0 lines · 0 min read</span>
+            <span id="saveStatus" aria-live="polite">Saved locally</span>
+          </div>
+        </div>
+
+        <!-- Right Sandboxed Preview -->
+        <div class="md-preview-pane">
+          <div class="md-preview-head no-print">
+            <div class="fd-row">
+              <strong style="font-size:12.5px">Live Print Preview</strong>
+              <span class="fd-badge" id="templateBadge">Swiss Modern Resume</span>
+            </div>
+            <div class="fd-row">
+              <button type="button" class="fd-btn fd-btn-sm fd-btn-accent" id="printBtn"></button>
+              <button type="button" class="fd-btn fd-btn-sm fd-btn-primary" id="downloadHtmlBtn"></button>
+              <button type="button" class="fd-btn fd-btn-sm" id="downloadMdBtn"></button>
+              <button type="button" class="fd-btn fd-btn-sm" id="copyHtmlBtn"></button>
+            </div>
+          </div>
+          <div class="md-frame-stage">
+            <iframe
+              id="previewFrame"
+              sandbox="allow-same-origin allow-modals"
+              title="Sandboxed live Markdown document preview"
+            ></iframe>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="fd-panel fd-panel-pad fd-mt-16 no-print" aria-label="Markdown syntax reference">
+      <h2 style="font-size:13.5px;margin:0 0 8px">GFM Syntax &amp; Callouts Cheat Sheet</h2>
+      <div class="md-cheat-grid">
+        <div><code># H1</code> · <code>## H2</code> · <code>### H3</code></div>
         <div><code>**bold**</code> · <code>*italic*</code> · <code>~~strike~~</code></div>
-        <div><code>`inline code`</code> · <code>```js ... ```</code></div>
-        <div><code>- Bullet</code> · <code>1. Step</code> · <code>- [x] Done</code></div>
-        <div><code>&gt; Callout quote</code> · <code>---</code> divider</div>
-        <div><code>| Col A | Col B |</code> GFM tables</div>
+        <div><code>- [x] Done</code> · <code>  - Nested</code></div>
+        <div><code>&gt; [!NOTE]</code> / <code>[!TIP]</code> / <code>[!WARNING]</code></div>
+        <div><code>```json ... ```</code> syntax-tinted</div>
+        <div><code>| A | B |</code> with <code>:---:</code> align</div>
       </div>
     </section>
 
-    <section class="card cta-strip no-print">
-      <h3>Built for Clean Freelance &amp; Career Docs</h3>
-      <p>Sending a proposal or project wrap-up alongside an invoice? Pair your exported PDF with the free <a href="/tools/invoice-calculator/">Invoice &amp; Tax Calculator</a>, or explore more private browser utilities on <a href="/">the ForgeDesk hub</a>.</p>
+    <section class="fd-pro-banner fd-mt-24 no-print">
+      <div>
+        <h3>Freelance Client Ops Kit</h3>
+        <p>Pair polished Markdown resumes, SOPs, and proposals with ForgeDesk's offline template library, Invoice Studio presets, and retainer checklists—one-time download, zero subscriptions.</p>
+      </div>
+      <a class="fd-btn fd-btn-primary" href="/pricing/">View Pricing &amp; Pro Kits</a>
     </section>
 
-    <section class="faq no-print">
-      <h2>Frequently Asked Questions</h2>
-      <details>
-        <summary>Why are raw HTML tags and javascript: links blocked?</summary>
-        <p>Security first. Markdown Studio escapes raw HTML tags before rendering and only allows <code>http:</code>, <code>https:</code>, and <code>mailto:</code> links so exported HTML files remain safe to open, share, and archive.</p>
-      </details>
-      <details>
-        <summary>Will the downloaded HTML file work offline?</summary>
-        <p>Yes. Every exported <code>.html</code> file embeds its own clean CSS and print rules with zero external fonts, scripts, or CDN dependencies.</p>
-      </details>
-      <details>
-        <summary>Which template should I pick for ATS resumes?</summary>
-        <p>Choose <strong>Modern Resume</strong>. It uses a single-column semantic HTML structure with clear heading hierarchy, clean dividers, and print-safe margins.</p>
-      </details>
+    <section class="fd-mt-24 no-print" aria-label="Frequently asked questions">
+      <h2 style="font-size:18px;letter-spacing:-0.02em;margin:0 0 12px">Frequently Asked Questions</h2>
+      <div class="fd-faq">
+        <details>
+          <summary>
+            <span>How does XSS protection work for untrusted Markdown?</span>
+            <svg class="fd-icon fd-icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div>Raw HTML is escaped before formatting runs. Links are normalized across multi-pass HTML entity decoding and strictly limited to <code>http:</code>, <code>https:</code>, and <code>mailto:</code> (blocking <code>javascript:</code>, <code>data:</code>, <code>vbscript:</code>, and protocol-relative URLs). Preview iframes keep scripts completely disabled via <code>sandbox="allow-same-origin allow-modals"</code>.</div>
+        </details>
+        <details>
+          <summary>
+            <span>Does pressing Ctrl+K conflict with the ForgeDesk Command Palette?</span>
+            <svg class="fd-icon fd-icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div>When your cursor is inside the Markdown editor, <code>Ctrl/Cmd+K</code> inserts a Markdown link cleanly without opening search. Outside the editor, <code>Ctrl/Cmd+K</code> still jumps anywhere in ForgeDesk.</div>
+        </details>
+        <details>
+          <summary>
+            <span>Which template is best for 1-page senior resumes?</span>
+            <svg class="fd-icon fd-icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div><strong>Executive Compact</strong> tightens line rhythm and heading spacing so senior leadership histories fit cleanly onto one A4 or Letter page, while <strong>Swiss Modern Resume</strong> offers airy ATS-friendly readability.</div>
+        </details>
+      </div>
     </section>
+
+    <section class="fd-mt-24 no-print" id="fd-related-slot"></section>
   </main>
 
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <span>&copy; 2026 ForgeDesk. Fast, private browser utilities.</span>
-      <div class="footer-links">
-        <a href="/about/">About</a>
-        <a href="/privacy/">Privacy</a>
-        <a href="/terms/">Terms</a>
-        <a href="/contact/">Contact</a>
-      </div>
-    </div>
-  </footer>
+  <div id="fd-footer-slot"></div>
 
   <script type="module">
+    import { initShell, createUndoStack, initSlidingTabs, bindDropzone, escapeHtml } from "/assets/shell.js";
+    import { icon } from "/assets/icons.js";
     import {
-      PRESETS,
       TEMPLATES,
+      MARGIN_PRESETS,
+      PAGE_SIZES,
+      PRESETS,
+      getDocumentStats,
       markdownToHtml,
       buildStandaloneHtml,
     } from "./tool.js";
-    import { downloadTextFile } from "/assets/app.js";
 
-    const STORAGE_KEY = "forgedesk_markdown_studio_v1";
+    const shell = initShell({ toolSlug: "markdown-studio" });
+    const LIB_KEY = "forgedesk_md_library_v2";
+    const ACCENTS = ["#1d4ed8", "#0f172a", "#047857", "#b45309", "#be123c"];
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return { ...PRESETS.resume };
-        const parsed = JSON.parse(raw);
-        return {
-          title: typeof parsed.title === "string" ? parsed.title : PRESETS.resume.title,
-          template: TEMPLATES[parsed.template] ? parsed.template : "resume",
-          markdown: typeof parsed.markdown === "string" ? parsed.markdown : PRESETS.resume.markdown,
-        };
-      } catch {
-        return { ...PRESETS.resume };
-      }
-    }
-
-    let state = loadState();
-    const els = {
-      docTitle: document.getElementById("docTitle"),
-      templateSelect: document.getElementById("templateSelect"),
-      templateDesc: document.getElementById("templateDesc"),
-      previewTag: document.getElementById("previewTag"),
-      mdInput: document.getElementById("mdInput"),
-      previewFrame: document.getElementById("previewFrame"),
-      wordCount: document.getElementById("wordCount"),
-      saveStatus: document.getElementById("saveStatus"),
+    const readJson = (k, fb) => { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch { return fb; } };
+    const writeJson = (k, v) => {
+      try { localStorage.setItem(k, JSON.stringify(v)); return true; }
+      catch { shell.showToast("Local storage full — download your .md backup", "warn"); return false; }
     };
 
-    function persist() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        els.saveStatus.textContent = "Draft saved locally (" + new Date().toLocaleTimeString() + ").";
-      } catch {
-        els.saveStatus.textContent = "Local storage unavailable in this browser context.";
-      }
+    const makeId = () => `doc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+
+    function createInitialLibrary() {
+      return {
+        activeId: "seed-resume",
+        docs: [
+          {
+            id: "seed-resume",
+            title: PRESETS.resume.title,
+            template: "resume",
+            accentHex: "#1d4ed8",
+            fontScale: 1,
+            marginPreset: "normal",
+            pageSize: "A4",
+            includeToc: false,
+            markdown: PRESETS.resume.markdown,
+            updatedAt: Date.now(),
+          },
+          {
+            id: "seed-memo",
+            title: PRESETS.memo.title,
+            template: "memo",
+            accentHex: "#047857",
+            fontScale: 1,
+            marginPreset: "normal",
+            pageSize: "A4",
+            includeToc: true,
+            markdown: PRESETS.memo.markdown,
+            updatedAt: Date.now() - 60000,
+          },
+        ],
+      };
     }
 
-    function syncInputs() {
-      els.docTitle.value = state.title;
-      els.templateSelect.value = state.template;
-      els.mdInput.value = state.markdown;
+    let library = readJson(LIB_KEY, null);
+    if (!library || !Array.isArray(library.docs) || !library.docs.length) {
+      library = createInitialLibrary();
+    }
+    const getActive = () => library.docs.find((d) => d.id === library.activeId) || library.docs[0];
+    if (!library.docs.some((d) => d.id === library.activeId)) library.activeId = library.docs[0].id;
+
+    let undoStack = createUndoStack(getActive().markdown, 60);
+    let undoTimer = null;
+    let renderTimer = null;
+
+    // Icons
+    document.getElementById("heroIcon").innerHTML = icon("fileText", "fd-icon-lg");
+    document.getElementById("importMdBtn").innerHTML = `${icon("upload", "fd-icon-sm")} Import .md`;
+    document.getElementById("undoBtn").innerHTML = `${icon("undo", "fd-icon-sm")} Undo`;
+    document.getElementById("redoBtn").innerHTML = `${icon("redo", "fd-icon-sm")} Redo`;
+    document.getElementById("newDocBtn").innerHTML = `${icon("plus", "fd-icon-sm")} New`;
+    document.getElementById("dupDocBtn").innerHTML = `${icon("copy", "fd-icon-sm")} Duplicate`;
+    document.getElementById("delDocBtn").innerHTML = `${icon("trash", "fd-icon-sm")} Delete`;
+    document.getElementById("printBtn").innerHTML = `${icon("printer", "fd-icon-sm")} Print / PDF`;
+    document.getElementById("downloadHtmlBtn").innerHTML = `${icon("download", "fd-icon-sm")} .html`;
+    document.getElementById("downloadMdBtn").innerHTML = `${icon("fileText", "fd-icon-sm")} .md`;
+    document.getElementById("copyHtmlBtn").innerHTML = `${icon("copy", "fd-icon-sm")} Copy HTML`;
+
+    const els = {
+      docLibraryChips: document.getElementById("docLibraryChips"),
+      docTitle: document.getElementById("docTitle"),
+      marginSelect: document.getElementById("marginSelect"),
+      pageSizeSelect: document.getElementById("pageSizeSelect"),
+      fontScaleSlider: document.getElementById("fontScaleSlider"),
+      fontScaleVal: document.getElementById("fontScaleVal"),
+      accentSwatches: document.getElementById("accentSwatches"),
+      accentHex: document.getElementById("accentHex"),
+      tocToggle: document.getElementById("tocToggle"),
+      presetSelect: document.getElementById("presetSelect"),
+      mdInput: document.getElementById("mdInput"),
+      previewFrame: document.getElementById("previewFrame"),
+      templateBadge: document.getElementById("templateBadge"),
+      heroStatsBadge: document.getElementById("heroStatsBadge"),
+      liveStats: document.getElementById("liveStats"),
+      saveStatus: document.getElementById("saveStatus"),
+      undoBtn: document.getElementById("undoBtn"),
+      redoBtn: document.getElementById("redoBtn"),
+      delDocBtn: document.getElementById("delDocBtn"),
+    };
+
+    Object.values(MARGIN_PRESETS).forEach((m) => {
+      const o = document.createElement("option"); o.value = m.id; o.textContent = m.label; els.marginSelect.appendChild(o);
+    });
+    Object.values(PAGE_SIZES).forEach((p) => {
+      const o = document.createElement("option"); o.value = p.id; o.textContent = p.id; els.pageSizeSelect.appendChild(o);
+    });
+    ACCENTS.forEach((hex) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "md-swatch";
+      b.style.background = hex;
+      b.dataset.swatch = hex;
+      b.setAttribute("aria-label", `Use accent ${hex}`);
+      b.addEventListener("click", () => {
+        getActive().accentHex = hex;
+        els.accentHex.value = hex;
+        updateSwatches();
+        saveAndRender();
+      });
+      els.accentSwatches.appendChild(b);
+    });
+
+    const templateTabs = initSlidingTabs(document.getElementById("templateTabs"), (tabId) => {
+      const doc = getActive();
+      doc.template = TEMPLATES[tabId] ? tabId : "resume";
+      saveAndRender();
+    });
+
+    function updateSwatches() {
+      const hex = (getActive().accentHex || "#1d4ed8").toLowerCase();
+      els.accentSwatches.querySelectorAll(".md-swatch").forEach((b) => {
+        b.classList.toggle("is-active", b.dataset.swatch.toLowerCase() === hex);
+      });
     }
 
-    function render() {
-      const tpl = TEMPLATES[state.template] || TEMPLATES.resume;
-      els.templateDesc.textContent = tpl.description;
-      els.previewTag.textContent = tpl.name;
+    function syncUndo() {
+      els.undoBtn.disabled = !undoStack.canUndo();
+      els.redoBtn.disabled = !undoStack.canRedo();
+    }
 
-      const words = state.markdown.trim() ? state.markdown.trim().split(/\s+/).length : 0;
-      els.wordCount.textContent = `${words} ${words === 1 ? "word" : "words"}`;
+    function renderLibrary() {
+      els.docLibraryChips.innerHTML = "";
+      library.docs.forEach((doc) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = `md-doc-chip ${doc.id === library.activeId ? "is-active" : ""}`;
+        const shortTitle = (doc.title || "Untitled").slice(0, 26) + ((doc.title || "").length > 26 ? "…" : "");
+        chip.innerHTML = `${icon("fileText", "fd-icon-sm")} <span>${escapeHtml(shortTitle)}</span>`;
+        chip.addEventListener("click", () => {
+          library.activeId = doc.id;
+          undoStack = createUndoStack(doc.markdown, 60);
+          syncDocToUi();
+          renderPreview();
+          renderLibrary();
+          syncUndo();
+        });
+        els.docLibraryChips.appendChild(chip);
+      });
+      els.delDocBtn.disabled = library.docs.length <= 1;
+    }
+
+    function syncDocToUi() {
+      const doc = getActive();
+      els.docTitle.value = doc.title || "";
+      els.marginSelect.value = MARGIN_PRESETS[doc.marginPreset] ? doc.marginPreset : "normal";
+      els.pageSizeSelect.value = PAGE_SIZES[doc.pageSize] ? doc.pageSize : "A4";
+      els.fontScaleSlider.value = doc.fontScale || 1;
+      els.fontScaleVal.textContent = `${Math.round((doc.fontScale || 1) * 100)}%`;
+      els.accentHex.value = doc.accentHex || "#1d4ed8";
+      els.tocToggle.checked = Boolean(doc.includeToc);
+      els.mdInput.value = doc.markdown || "";
+      updateSwatches();
+
+      document.querySelectorAll("#templateTabs .fd-tab").forEach((t) => {
+        const on = t.dataset.tab === doc.template;
+        t.classList.toggle("is-active", on);
+        t.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      requestAnimationFrame(() => templateTabs?.refresh?.());
+    }
+
+    function renderPreview() {
+      const doc = getActive();
+      const tpl = TEMPLATES[doc.template] || TEMPLATES.resume;
+      els.templateBadge.textContent = tpl.name;
+
+      const stats = getDocumentStats(doc.markdown);
+      const statLine = `${stats.words} ${stats.words === 1 ? "word" : "words"} · ${stats.chars} chars · ${stats.lines} lines · ${stats.readingTimeMin} min read`;
+      els.liveStats.textContent = statLine;
+      els.heroStatsBadge.textContent = `${stats.words} words · ${stats.readingTimeMin} min read`;
 
       const fullHtml = buildStandaloneHtml({
-        markdown: state.markdown,
-        title: state.title || "Document",
+        markdown: doc.markdown,
+        title: doc.title || "Document",
         template: tpl.id,
+        accentHex: doc.accentHex || "#1d4ed8",
+        fontScale: doc.fontScale || 1,
+        marginPreset: doc.marginPreset || "normal",
+        pageSize: doc.pageSize || "A4",
+        includeToc: Boolean(doc.includeToc),
+        syntaxHighlight: true,
       });
       els.previewFrame.srcdoc = fullHtml;
-      persist();
       return fullHtml;
     }
 
-    els.docTitle.addEventListener("input", () => {
-      state.title = els.docTitle.value;
-      render();
+    function saveAndRender(debounced = false) {
+      getActive().updatedAt = Date.now();
+      if (writeJson(LIB_KEY, library)) {
+        els.saveStatus.textContent = `Saved ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+      }
+      if (debounced) {
+        clearTimeout(renderTimer);
+        renderTimer = setTimeout(renderPreview, 55);
+      } else {
+        renderPreview();
+      }
+    }
+
+    // Markdown formatting helper
+    function applyFormat(kind) {
+      const ta = els.mdInput;
+      const start = ta.selectionStart ?? ta.value.length;
+      const end = ta.selectionEnd ?? start;
+      const val = ta.value;
+      const sel = val.slice(start, end);
+      let insert = "";
+      let selStart = start;
+      let selEnd = start;
+
+      if (kind === "bold") {
+        const inner = sel || "bold text";
+        insert = `**${inner}**`;
+        selStart = start + 2;
+        selEnd = selStart + inner.length;
+      } else if (kind === "italic") {
+        const inner = sel || "italic text";
+        insert = `*${inner}*`;
+        selStart = start + 1;
+        selEnd = selStart + inner.length;
+      } else if (kind === "code") {
+        if (sel.includes("\n")) {
+          insert = `\n\`\`\`js\n${sel}\n\`\`\`\n`;
+          selStart = start + 7;
+          selEnd = selStart + sel.length;
+        } else {
+          const inner = sel || "code";
+          insert = `\`${inner}\``;
+          selStart = start + 1;
+          selEnd = selStart + inner.length;
+        }
+      } else if (kind === "link") {
+        const inner = sel || "Link label";
+        insert = `[${inner}](https://example.com)`;
+        selStart = start + inner.length + 3;
+        selEnd = selStart + 19;
+      } else if (kind === "h1") {
+        insert = `# ${sel || "Heading"}`;
+        selStart = start + 2;
+        selEnd = start + insert.length;
+      } else if (kind === "h2") {
+        insert = `## ${sel || "Section"}`;
+        selStart = start + 3;
+        selEnd = start + insert.length;
+      } else if (kind === "quote") {
+        const inner = sel || "[!NOTE]\nKey takeaway or callout summary.";
+        insert = inner.split("\n").map((l) => `> ${l}`).join("\n");
+        selStart = start + insert.length;
+        selEnd = selStart;
+      } else if (kind === "list") {
+        const inner = sel || "First item\nSecond item";
+        insert = inner.split("\n").map((l) => `- ${l}`).join("\n");
+        selStart = start + insert.length;
+        selEnd = selStart;
+      } else if (kind === "task") {
+        const inner = sel || "Review draft\nExport PDF";
+        insert = inner.split("\n").map((l) => `- [ ] ${l}`).join("\n");
+        selStart = start + insert.length;
+        selEnd = selStart;
+      } else if (kind === "table") {
+        insert = `\n| Column A | Column B | Column C |\n| :--- | :---: | ---: |\n| Value 1 | Status | 100 |\n| Value 2 | Pending | 250 |\n`;
+        selStart = start + insert.length;
+        selEnd = selStart;
+      } else if (kind === "hr") {
+        insert = `\n\n---\n\n`;
+        selStart = start + insert.length;
+        selEnd = selStart;
+      }
+
+      ta.value = val.slice(0, start) + insert + val.slice(end);
+      ta.focus();
+      ta.setSelectionRange(selStart, selEnd);
+      getActive().markdown = ta.value;
+      undoStack.push(ta.value);
+      syncUndo();
+      saveAndRender(false);
+    }
+
+    document.querySelectorAll("[data-md]").forEach((btn) => {
+      btn.addEventListener("click", () => applyFormat(btn.dataset.md));
     });
 
-    els.templateSelect.addEventListener("change", () => {
-      state.template = els.templateSelect.value;
-      render();
-    });
-
-    let renderTimer = null;
-    els.mdInput.addEventListener("input", () => {
-      state.markdown = els.mdInput.value;
-      clearTimeout(renderTimer);
-      renderTimer = setTimeout(render, 60);
-    });
-
-    document.getElementById("presetResumeBtn").addEventListener("click", () => {
-      state = { ...PRESETS.resume };
-      syncInputs();
-      render();
-    });
-
-    document.getElementById("presetMemoBtn").addEventListener("click", () => {
-      state = { ...PRESETS.memo };
-      syncInputs();
-      render();
-    });
-
-    document.getElementById("clearBtn").addEventListener("click", () => {
-      state.markdown = "";
-      syncInputs();
-      render();
-    });
-
-    document.getElementById("downloadHtmlBtn").addEventListener("click", () => {
-      const html = render();
-      const safeName = (state.title || "document").toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-|-$/g, "") || "document";
-      downloadTextFile(`${safeName}.html`, html, "text/html;charset=utf-8");
-    });
-
-    document.getElementById("copyHtmlBtn").addEventListener("click", async () => {
-      const bodyHtml = markdownToHtml(state.markdown);
-      try {
-        await navigator.clipboard.writeText(bodyHtml);
-        els.saveStatus.textContent = "Sanitized body HTML copied to clipboard.";
-      } catch {
-        els.saveStatus.textContent = "Clipboard unavailable — use Download HTML.";
+    // Editor keyboard shortcuts (stop Ctrl+K propagation inside editor so it inserts link!)
+    els.mdInput.addEventListener("keydown", (e) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const key = e.key.toLowerCase();
+      if (key === "b") { e.preventDefault(); applyFormat("bold"); }
+      else if (key === "i") { e.preventDefault(); applyFormat("italic"); }
+      else if (key === "k") { e.preventDefault(); e.stopPropagation(); applyFormat("link"); }
+      else if (key === "z") {
+        e.preventDefault();
+        if (e.shiftKey) doRedo();
+        else doUndo();
       }
     });
 
+    const doUndo = () => {
+      const prev = undoStack.undo();
+      if (prev === null) return;
+      getActive().markdown = prev;
+      els.mdInput.value = prev;
+      syncUndo();
+      saveAndRender(false);
+      shell.showToast("Undid edit", "info");
+    };
+    const doRedo = () => {
+      const next = undoStack.redo();
+      if (next === null) return;
+      getActive().markdown = next;
+      els.mdInput.value = next;
+      syncUndo();
+      saveAndRender(false);
+      shell.showToast("Redid edit", "info");
+    };
+    els.undoBtn.addEventListener("click", doUndo);
+    els.redoBtn.addEventListener("click", doRedo);
+
+    els.mdInput.addEventListener("input", () => {
+      getActive().markdown = els.mdInput.value;
+      clearTimeout(undoTimer);
+      undoTimer = setTimeout(() => {
+        undoStack.push(els.mdInput.value);
+        syncUndo();
+      }, 320);
+      saveAndRender(true);
+    });
+
+    els.docTitle.addEventListener("input", () => {
+      getActive().title = els.docTitle.value;
+      renderLibrary();
+      saveAndRender(true);
+    });
+    els.marginSelect.addEventListener("change", () => { getActive().marginPreset = els.marginSelect.value; saveAndRender(); });
+    els.pageSizeSelect.addEventListener("change", () => { getActive().pageSize = els.pageSizeSelect.value; saveAndRender(); });
+    els.fontScaleSlider.addEventListener("input", () => {
+      const v = Number(els.fontScaleSlider.value) || 1;
+      getActive().fontScale = v;
+      els.fontScaleVal.textContent = `${Math.round(v * 100)}%`;
+      saveAndRender(true);
+    });
+    els.accentHex.addEventListener("input", () => {
+      getActive().accentHex = els.accentHex.value;
+      updateSwatches();
+      saveAndRender(true);
+    });
+    els.tocToggle.addEventListener("change", () => { getActive().includeToc = els.tocToggle.checked; saveAndRender(); });
+
+    els.presetSelect.addEventListener("change", () => {
+      const p = PRESETS[els.presetSelect.value];
+      if (!p) return;
+      const doc = getActive();
+      doc.title = p.title;
+      doc.template = p.template;
+      doc.accentHex = p.accentHex;
+      doc.includeToc = Boolean(p.includeToc);
+      doc.markdown = p.markdown;
+      undoStack.push(doc.markdown);
+      syncDocToUi();
+      renderLibrary();
+      saveAndRender();
+      syncUndo();
+      shell.showToast(`Loaded ${TEMPLATES[p.template].name} preset`, "ok");
+      els.presetSelect.value = "";
+    });
+
+    // Library CRUD
+    document.getElementById("newDocBtn").addEventListener("click", () => {
+      const doc = {
+        id: makeId(),
+        title: `Untitled Document ${library.docs.length + 1}`,
+        template: "memo",
+        accentHex: "#1d4ed8",
+        fontScale: 1,
+        marginPreset: "normal",
+        pageSize: "A4",
+        includeToc: false,
+        markdown: "# Untitled Document\n\nStart writing Markdown here…\n",
+        updatedAt: Date.now(),
+      };
+      library.docs.unshift(doc);
+      library.activeId = doc.id;
+      undoStack = createUndoStack(doc.markdown, 60);
+      syncDocToUi();
+      renderLibrary();
+      saveAndRender();
+      syncUndo();
+      els.docTitle.focus();
+      els.docTitle.select();
+      shell.showToast("Created new document", "ok");
+    });
+
+    document.getElementById("dupDocBtn").addEventListener("click", () => {
+      const cur = getActive();
+      const copy = { ...JSON.parse(JSON.stringify(cur)), id: makeId(), title: `${cur.title} (Copy)`, updatedAt: Date.now() };
+      library.docs.unshift(copy);
+      library.activeId = copy.id;
+      undoStack = createUndoStack(copy.markdown, 60);
+      syncDocToUi();
+      renderLibrary();
+      saveAndRender();
+      syncUndo();
+      shell.showToast("Duplicated document", "info");
+    });
+
+    document.getElementById("delDocBtn").addEventListener("click", () => {
+      if (library.docs.length <= 1) return;
+      const idx = library.docs.findIndex((d) => d.id === library.activeId);
+      const [removed] = library.docs.splice(idx, 1);
+      library.activeId = library.docs[Math.max(0, idx - 1)].id;
+      undoStack = createUndoStack(getActive().markdown, 60);
+      syncDocToUi();
+      renderLibrary();
+      saveAndRender();
+      syncUndo();
+      shell.showToast(`Deleted "${removed.title}"`, "info", {
+        actionLabel: "Undo",
+        onAction: () => {
+          library.docs.splice(idx, 0, removed);
+          library.activeId = removed.id;
+          undoStack = createUndoStack(removed.markdown, 60);
+          syncDocToUi();
+          renderLibrary();
+          saveAndRender();
+          syncUndo();
+        },
+      });
+    });
+
+    // Drag-and-drop & file picker .md import
+    const importMarkdownFile = (file) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = String(reader.result || "");
+        const baseName = file.name.replace(/\.(md|markdown|txt)$/i, "");
+        const doc = getActive();
+        doc.markdown = text;
+        if (!doc.title || doc.title.startsWith("Untitled")) doc.title = baseName;
+        undoStack.push(text);
+        syncDocToUi();
+        renderLibrary();
+        saveAndRender();
+        syncUndo();
+        shell.showToast(`Imported ${file.name}`, "ok");
+      };
+      reader.readAsText(file);
+    };
+    bindDropzone(document.getElementById("mdDropzone"), (files) => importMarkdownFile(files[0]), { maxBytes: 5 * 1024 * 1024 });
+    document.getElementById("importMdBtn").addEventListener("click", () => document.getElementById("importMdInput").click());
+    document.getElementById("importMdInput").addEventListener("change", (e) => {
+      const f = e.target.files?.[0];
+      if (f) importMarkdownFile(f);
+      e.target.value = "";
+    });
+
+    // Exports & Print
+    const safeSlug = () =>
+      (getActive().title || "document").toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-|-$/g, "") || "document";
+
+    document.getElementById("downloadHtmlBtn").addEventListener("click", () => {
+      const html = renderPreview();
+      shell.downloadFile(`${safeSlug()}.html`, html, "text/html;charset=utf-8");
+    });
+    document.getElementById("downloadMdBtn").addEventListener("click", () => {
+      shell.downloadFile(`${safeSlug()}.md`, getActive().markdown, "text/markdown;charset=utf-8");
+    });
+    document.getElementById("copyHtmlBtn").addEventListener("click", () => {
+      const doc = getActive();
+      const body = markdownToHtml(doc.markdown, { includeToc: Boolean(doc.includeToc), syntaxHighlight: true });
+      shell.copyText(body, "Sanitized HTML copied");
+    });
     document.getElementById("printBtn").addEventListener("click", () => {
-      render();
+      renderPreview();
       try {
         const win = els.previewFrame.contentWindow;
         if (win && typeof win.print === "function") {
@@ -384,13 +958,15 @@
           return;
         }
       } catch {
-        // Fallback below if browser restricts iframe printing
+        shell.showToast("Download .html and press Ctrl+P to print PDF.", "warn");
       }
-      els.saveStatus.textContent = "Tip: Download HTML, open it, and press Ctrl/Cmd+P to save as PDF.";
     });
 
-    syncInputs();
-    render();
+    // Initial boot
+    syncDocToUi();
+    renderLibrary();
+    renderPreview();
+    syncUndo();
   </script>
 </body>
 </html>

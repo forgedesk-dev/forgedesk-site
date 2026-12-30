@@ -3,13 +3,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Free WCAG 2.1 Contrast Checker &amp; Palette Generator — ForgeDesk</title>
-  <meta name="description" content="Check WCAG 2.1 color contrast ratios (AA/AAA for normal text, large text, and UI components), auto-suggest passing colors, generate 10-step tint/shade palettes, and export CSS variables or Tailwind v4 @theme blocks." />
+  <title>WCAG 2.1, APCA Contrast &amp; Color System Studio — ForgeDesk</title>
+  <meta name="description" content="Audit WCAG 2.1 contrast ratios and APCA perceptual Lc scores side-by-side, simulate protanopia/deuteranopia/tritanopia/achromatopsia, auto-fix failing colors, generate 11-step (50–950) scales, and export CSS, Tailwind v4, SCSS, W3C JSON, or SVG palette cards." />
   <link rel="canonical" href="https://forgedesk-7pd.pages.dev/tools/wcag-contrast/" />
-  <meta property="og:title" content="Free WCAG 2.1 Contrast Checker & Palette Generator — ForgeDesk" />
-  <meta property="og:description" content="Exact WCAG 2.1 luminance & contrast checker with AA/AAA badges, auto-fix suggestions, 10-step palette scale, and Tailwind v4 @theme export." />
+  <meta property="og:title" content="WCAG 2.1, APCA Contrast & Color System Studio — ForgeDesk" />
+  <meta property="og:description" content="Dual-engine WCAG 2.1 + APCA Lc contrast studio with color-blindness simulation, hue-preserving auto-fix, 11-step color scales, and W3C/SVG exports." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://forgedesk-7pd.pages.dev/tools/wcag-contrast/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/styles.css" />
   <script type="application/ld+json">
   {
@@ -17,7 +20,7 @@
     "@graph": [
       {
         "@type": "SoftwareApplication",
-        "name": "ForgeDesk WCAG 2.1 Contrast Checker & Palette Generator",
+        "name": "ForgeDesk WCAG 2.1, APCA Contrast & Color System Studio",
         "applicationCategory": "DesignApplication",
         "operatingSystem": "Web Browser",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -28,18 +31,26 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "What contrast ratios are required by WCAG 2.1 AA and AAA?",
+            "name": "What is the difference between WCAG 2.1 ratio and APCA Lc?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Normal text requires 4.5:1 for AA and 7:1 for AAA. Large text (at least 24px regular or 18.67px bold) requires 3:1 for AA and 4.5:1 for AAA. UI components and graphical indicators require 3:1 for AA."
+              "text": "WCAG 2.1 returns a symmetric ratio from 1:1 to 21:1 regardless of polarity (4.5:1 AA normal, 7:1 AAA normal, 3:1 large text and UI). APCA (Lc) is a polarity-aware perceptual lightness contrast score: positive Lc indicates dark text on light backgrounds and negative Lc indicates light text on dark backgrounds, mapping directly to font size and weight."
             }
           },
           {
             "@type": "Question",
-            "name": "How is relative luminance calculated?",
+            "name": "How does the color-blindness simulator work?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Each sRGB channel (0–255) is normalized to 0–1, linearized using the WCAG 2.1 threshold of 0.04045, and weighted as L = 0.2126R + 0.7152G + 0.0722B. Contrast ratio equals (L_lighter + 0.05) / (L_darker + 0.05)."
+              "text": "The live UI preview applies accurate linear-RGB transformation matrices via an SVG feColorMatrix filter for Protanopia, Deuteranopia, Tritanopia, and Achromatopsia, while also recalculating exact simulated contrast ratios and APCA Lc scores."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What export formats does the 11-step color scale generator support?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "It generates steps 50 through 950 anchored at your exact base color at step 500, and exports CSS custom properties (:root), Tailwind v4 @theme blocks, SCSS variables with a map, W3C Design Tokens JSON, and a downloadable SVG palette card."
             }
           }
         ]
@@ -48,419 +59,1222 @@
   }
   </script>
   <style>
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85rem; }
-    .color-field {
+    [hidden] { display: none !important; }
+    .wc-color-input-row {
       display: grid;
-      grid-template-columns: 48px 1fr;
+      grid-template-columns: 40px minmax(0, 1fr);
       gap: 8px;
       align-items: center;
     }
-    .color-field input[type="color"] {
-      width: 48px;
-      height: 40px;
-      padding: 2px;
-      border-radius: 9px;
-      cursor: pointer;
-    }
-    .ratio-hero {
-      font-size: clamp(2.1rem, 4.5vw, 3.1rem);
-      font-weight: 800;
-      letter-spacing: -0.03em;
+    .wc-color-meta {
+      margin-top: 4px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
-      line-height: 1.05;
-      margin: 4px 0 8px;
+      min-height: 16px;
     }
-    .grade-chip {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 700;
-    }
-    .pass { background: rgba(52, 211, 153, 0.16); color: var(--ok); border: 1px solid rgba(52, 211, 153, 0.4); }
-    .fail { background: rgba(248, 113, 113, 0.16); color: #ef4444; border: 1px solid rgba(248, 113, 113, 0.4); }
-    .checks-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 8px;
-      margin-top: 12px;
-    }
-    .check-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 8px 12px;
-      border-radius: 10px;
-      background: var(--surface-2);
+    .wc-color-err { color: var(--danger); font-family: var(--font-sans); font-weight: 500; }
+    .wc-preview-shell {
+      border-radius: var(--r-md);
       border: 1px solid var(--border);
-      font-size: 0.9rem;
+      overflow: hidden;
+      background: var(--surface-subtle);
     }
-    .preview-stage {
-      border-radius: 12px;
-      padding: 22px;
-      border: 1px solid var(--border);
-      margin-top: 14px;
-    }
-    .preview-stage .p-large { font-size: 1.5rem; font-weight: 700; margin: 0 0 6px; }
-    .preview-stage .p-normal { font-size: 1rem; margin: 0 0 12px; }
-    .preview-ui { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-    .preview-btn {
-      padding: 8px 14px;
-      border-radius: 8px;
-      border: 2px solid currentColor;
-      font-weight: 700;
-      font-size: 0.9rem;
-      background: transparent;
-      color: inherit;
-    }
-    .swatches {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
-      gap: 8px;
-      margin: 14px 0;
-    }
-    .swatch {
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px 8px;
-      text-align: left;
-      cursor: pointer;
+    .wc-preview-stage {
+      padding: 24px;
       display: flex;
       flex-direction: column;
-      gap: 2px;
-      min-height: 82px;
-      justify-content: space-between;
-      font-family: inherit;
+      gap: 14px;
+      transition: background-color 0.14s ease, color 0.14s ease;
     }
-    .swatch strong { font-size: 0.85rem; }
-    .swatch span { font-size: 0.72rem; opacity: 0.92; font-variant-numeric: tabular-nums; }
-    .error-text { color: #ef4444; font-size: 0.82rem; margin-top: 4px; min-height: 1.1em; }
+    .wc-preview-head {
+      margin: 0;
+      font-size: clamp(22px, 2.6vw, 28px);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.18;
+    }
+    .wc-preview-body {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.6;
+      max-width: 60ch;
+    }
+    .wc-preview-meta {
+      font-size: 12px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      opacity: 0.88;
+    }
+    .wc-preview-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .wc-p-btn-solid,
+    .wc-p-btn-outline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+      border: 1.5px solid currentColor;
+      font-family: var(--font-sans);
+    }
+    .wc-p-input {
+      height: 36px;
+      min-width: 180px;
+      flex: 1 1 180px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1.5px solid currentColor;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      font-size: 13px;
+    }
+    .wc-p-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid currentColor;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+    .wc-score-dual {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 480px) {
+      .wc-score-dual { grid-template-columns: minmax(0, 1fr); }
+    }
+    .wc-score-box {
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      background: var(--surface-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .wc-score-num {
+      font-size: clamp(24px, 3vw, 32px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+    .wc-meter {
+      position: relative;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--border);
+      margin: 10px 0 6px;
+      overflow: hidden;
+    }
+    .wc-meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 0.2s var(--ease-out), background-color 0.2s ease;
+    }
+    .wc-meter-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+    .wc-check-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .wc-check-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 12.5px;
+    }
+    .wc-fix-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+    }
+    .wc-fix-card {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.14s ease, transform 0.12s var(--ease-out), background 0.14s ease;
+    }
+    .wc-fix-card:hover:not(:disabled) {
+      border-color: var(--accent-border);
+      background: var(--surface-subtle);
+      transform: translateY(-1px);
+    }
+    .wc-fix-card:disabled { opacity: 0.72; cursor: default; }
+    .wc-fix-chip {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      flex-shrink: 0;
+    }
+    .wc-swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(11, minmax(0, 1fr));
+      gap: 6px;
+      margin: 14px 0 16px;
+    }
+    @media (max-width: 1120px) {
+      .wc-swatch-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .wc-swatch-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    .wc-swatch {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 114px;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+      font-family: inherit;
+      text-align: left;
+      transition: transform 0.14s var(--ease-out), box-shadow 0.14s ease;
+    }
+    .wc-swatch:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-sm);
+    }
+    .wc-swatch-step {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .wc-anchor-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+    .wc-swatch-hex {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .wc-swatch-ratios {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      line-height: 1.35;
+      font-variant-numeric: tabular-nums;
+      opacity: 0.92;
+    }
+    .wc-preset-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .wc-preset-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .wc-preset-load {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 0;
+      min-width: 0;
+      flex: 1;
+      text-align: left;
+    }
+    .wc-preset-load:hover { color: var(--accent); }
+    .wc-dual-dot {
+      display: inline-flex;
+      border-radius: 5px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      flex-shrink: 0;
+    }
+    .wc-dual-dot span { width: 12px; height: 20px; display: block; }
+    .wc-svg-frame {
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: 12px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+    }
+    .wc-svg-frame img { display: block; width: 100%; height: auto; border-radius: 8px; }
+    .wc-apca-matrix {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+    }
+    @media (max-width: 520px) {
+      .wc-apca-matrix { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .wc-apca-cell {
+      padding: 6px 6px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      text-align: center;
+      font-size: 10.5px;
+    }
+    .wc-apca-cell strong { display: block; font-size: 11px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .wc-apca-cell.is-pass { border-color: var(--success-border); background: var(--success-soft); color: var(--success); }
+    .wc-apca-cell.is-fail { color: var(--text-muted); }
   </style>
 </head>
 <body>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="/"><span class="brand-mark">FD</span>ForgeDesk</a>
-      <nav class="nav" aria-label="Primary">
-        <a href="/">All Tools</a>
-        <a href="/tools/invoice-calculator/">Invoice Calc</a>
-        <a href="/about/">About</a>
-        <a href="/contact/">Contact</a>
-      </nav>
-    </div>
-  </header>
+  <!-- Hidden SVG filter definitions for accurate linear-RGB color-blindness preview -->
+  <svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="wc-cvd-filter" color-interpolation-filters="linearRGB">
+        <feColorMatrix id="wc-cvd-matrix" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" />
+      </filter>
+    </defs>
+  </svg>
 
-  <main class="container tool-shell">
-    <span class="badge">100% Browser-Side · WCAG 2.1 Exact Math · Tailwind v4 Ready</span>
-    <h1>WCAG 2.1 Contrast Checker &amp; Palette Generator</h1>
-    <p class="lead">Verify exact foreground/background contrast ratios for AA and AAA compliance, auto-suggest the closest accessible color, generate a 10-step tint/shade scale, and export CSS variables or Tailwind v4 <code>@theme</code> tokens.</p>
+  <div id="fd-header-slot"></div>
 
-    <div class="tool-grid">
-      <section class="card" aria-label="Color inputs and live preview">
-        <div class="form-row">
-          <div>
-            <label for="fgText">Foreground Color (Text / Icon)</label>
-            <div class="color-field">
-              <input id="fgPicker" type="color" value="#eef2ff" aria-label="Foreground color picker" />
-              <input id="fgText" class="mono" type="text" value="#eef2ff" placeholder="#eef2ff or rgb(238, 242, 255)" />
+  <main class="fd-container fd-wb-main">
+    <section class="fd-tool-hero fd-enter">
+      <div class="fd-tool-hero-top">
+        <div>
+          <div class="fd-tool-title-row">
+            <span class="fd-tool-icon-tile" id="heroIcon"></span>
+            <h1>WCAG 2.1, APCA Contrast &amp; Color System Studio</h1>
+          </div>
+          <p class="fd-tool-sub">Audit contrast with both WCAG 2.1 ratios and APCA perceptual lightness (Lc), simulate color-vision deficiencies live, auto-fix foreground hue-safely, and export 11-step scales to CSS, Tailwind v4, SCSS, W3C JSON, or SVG.</p>
+        </div>
+        <div class="fd-row">
+          <button type="button" class="fd-btn fd-btn-sm" id="undoBtn" disabled title="Undo (Ctrl+Z)"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="redoBtn" disabled title="Redo (Ctrl+Shift+Z)"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="swapTopBtn" title="Swap FG &amp; BG (S)"></button>
+          <button type="button" class="fd-btn fd-btn-sm" id="resetBtn">Reset</button>
+        </div>
+      </div>
+      <div class="fd-tool-meta-bar">
+        <span class="fd-badge fd-badge-success"><span class="fd-pulse-dot"></span> 100% Local · Zero Uploads</span>
+        <span class="fd-badge">WCAG 2.1 + APCA-W3 0.0.98G</span>
+        <span class="fd-small fd-muted"><kbd class="fd-kbd">S</kbd> Swap</span>
+        <span class="fd-small fd-muted"><kbd class="fd-kbd">Ctrl+Z</kbd> Undo</span>
+        <span class="fd-small fd-muted"><kbd class="fd-kbd">Ctrl+Shift+Z</kbd> Redo</span>
+        <span class="fd-small fd-muted"><kbd class="fd-kbd">⌘K</kbd> Tools</span>
+      </div>
+    </section>
+
+    <div class="fd-split-wide fd-enter fd-enter-d1">
+      <!-- Left: Color Inputs, CVD Sim, Multi-Element UI Preview & Smart Auto-Fix -->
+      <section class="fd-panel" aria-label="Color inputs and live UI preview">
+        <div class="fd-panel-header">
+          <span class="fd-panel-title" id="pairPanelTitle">Color Pair &amp; Live UI Preview</span>
+          <div class="fd-row" style="gap:6px">
+            <button type="button" class="fd-btn fd-btn-sm" id="darkenFgBtn" title="Darken foreground by 5%">−5% L</button>
+            <button type="button" class="fd-btn fd-btn-sm" id="lightenFgBtn" title="Lighten foreground by 5%">+5% L</button>
+            <button type="button" class="fd-btn fd-btn-sm" id="swapBtn">Swap FG ↔ BG</button>
+          </div>
+        </div>
+        <div class="fd-panel-pad fd-stack">
+          <div class="fd-form-grid">
+            <div>
+              <label class="fd-label" for="fgText">Foreground (Text / Icon) <span class="fd-muted mono" id="fgLumTag">L 0.000</span></label>
+              <div class="wc-color-input-row">
+                <input id="fgPicker" class="fd-color" type="color" value="#09090b" aria-label="Foreground color picker" />
+                <input id="fgText" class="fd-input mono" type="text" value="#09090b" placeholder="#09090b, rgb(), or hsl()" spellcheck="false" autocomplete="off" />
+              </div>
+              <div class="wc-color-meta" id="fgMeta" aria-live="polite"></div>
             </div>
-            <div class="error-text" id="fgErr" role="alert"></div>
-          </div>
-          <div>
-            <label for="bgText">Background Color</label>
-            <div class="color-field">
-              <input id="bgPicker" type="color" value="#0b1020" aria-label="Background color picker" />
-              <input id="bgText" class="mono" type="text" value="#0b1020" placeholder="#0b1020 or rgb(11, 16, 32)" />
+            <div>
+              <label class="fd-label" for="bgText">Background Surface <span class="fd-muted mono" id="bgLumTag">L 0.960</span></label>
+              <div class="wc-color-input-row">
+                <input id="bgPicker" class="fd-color" type="color" value="#fafafa" aria-label="Background color picker" />
+                <input id="bgText" class="fd-input mono" type="text" value="#fafafa" placeholder="#fafafa, rgb(), or hsl()" spellcheck="false" autocomplete="off" />
+              </div>
+              <div class="wc-color-meta" id="bgMeta" aria-live="polite"></div>
             </div>
-            <div class="error-text" id="bgErr" role="alert"></div>
           </div>
-        </div>
 
-        <div class="actions" style="margin-top:4px;">
-          <button type="button" class="btn btn-sm" id="swapBtn">Swap Colors</button>
-          <button type="button" class="btn btn-sm" data-preset="#000000,#ffffff">Black / White</button>
-          <button type="button" class="btn btn-sm" data-preset="#eef2ff,#0b1020">Dark UI</button>
-          <button type="button" class="btn btn-sm" data-preset="#60a5fa,#121a30">Accent on Card</button>
-          <button type="button" class="btn btn-sm" data-preset="#94a3b8,#ffffff">Failing Slate</button>
-        </div>
+          <div class="fd-row" style="gap:6px" role="group" aria-label="Quick color pair presets" id="quickPairPresets"></div>
 
-        <div class="preview-stage" id="previewStage">
-          <p class="p-large">Large Headline Text (24px Bold)</p>
-          <p class="p-normal">Normal body copy (16px): The quick brown fox jumps over the lazy dog while keeping contrast readable for everyone.</p>
-          <div class="preview-ui">
-            <span class="preview-btn">UI Component Border</span>
-            <span class="small">Relative luminance — FG: <strong id="fgLum">0.00</strong> · BG: <strong id="bgLum">0.00</strong></span>
+          <div>
+            <div class="fd-row-between fd-mb-8">
+              <span class="fd-label" style="margin:0">Color-Blindness Simulation</span>
+              <span class="fd-badge mono tabular" id="cvdStatusBadge">Simulated: Normal</span>
+            </div>
+            <div class="fd-tabs" id="cvdTabs" role="tablist" aria-label="Color vision deficiency mode">
+              <button type="button" class="fd-tab is-active" data-tab="normal" role="tab" aria-selected="true">Normal</button>
+              <button type="button" class="fd-tab" data-tab="protanopia" role="tab" aria-selected="false">Protanopia</button>
+              <button type="button" class="fd-tab" data-tab="deuteranopia" role="tab" aria-selected="false">Deuteranopia</button>
+              <button type="button" class="fd-tab" data-tab="tritanopia" role="tab" aria-selected="false">Tritanopia</button>
+              <button type="button" class="fd-tab" data-tab="achromatopsia" role="tab" aria-selected="false">Achromatopsia</button>
+            </div>
           </div>
-        </div>
 
-        <div class="mt-12" style="padding-top:12px;border-top:1px solid var(--border);">
-          <h2 style="margin-top:4px;">Auto-Suggest Closest Passing Foreground</h2>
-          <div class="actions" style="margin-top:8px;">
-            <button type="button" class="btn btn-sm" id="fixAABtn">Fix for AA (4.5:1)</button>
-            <button type="button" class="btn btn-sm" id="fixAAABtn">Fix for AAA (7:1)</button>
-            <button type="button" class="btn btn-sm" id="fixUIBtn">Fix for UI / Large (3:1)</button>
+          <div class="wc-preview-shell">
+            <div class="wc-preview-stage" id="previewStage">
+              <div class="fd-row-between">
+                <span class="wc-p-badge" id="previewBadge">
+                  <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor"></span>
+                  Live UI Surface
+                </span>
+                <span class="wc-preview-meta" id="previewMeta">16px Body · 28px Display</span>
+              </div>
+              <h2 class="wc-preview-head">Clarity is the foundation of accessible interfaces.</h2>
+              <p class="wc-preview-body">Evaluate foreground and background legibility across realistic UI components before shipping tokens to production. Toggle Protanopia, Deuteranopia, Tritanopia, or Achromatopsia above to inspect perceptual shifts.</p>
+              <div class="wc-preview-controls">
+                <span class="wc-p-btn-solid" id="previewPrimaryBtn">Primary Action</span>
+                <span class="wc-p-btn-outline">Secondary Outline</span>
+                <input class="wc-p-input" type="text" value="Input border &amp; text sample" aria-label="Sample text input for contrast preview" readonly />
+              </div>
+            </div>
           </div>
-          <p class="small muted mt-12" id="suggestMsg" role="status" aria-live="polite">Click any button above if your current pair falls below target.</p>
+
+          <div>
+            <div class="fd-row-between fd-mb-8">
+              <span class="fd-label" style="margin:0">Smart Auto-Fixer <span class="fd-muted" style="font-weight:400">(preserves hue &amp; saturation)</span></span>
+            </div>
+            <div class="wc-fix-grid" id="autoFixGrid"></div>
+          </div>
         </div>
       </section>
 
-      <aside class="card summary-box" aria-label="WCAG 2.1 contrast results">
-        <div class="small muted">Contrast Ratio</div>
-        <div class="ratio-hero" id="ratioOut">16.92:1</div>
-        <span class="grade-chip pass" id="gradeChip">AAA</span>
+      <!-- Right: Dual Contrast Scoreboard + Compliance + Saved Presets -->
+      <aside class="fd-stack" aria-label="Contrast scores and saved presets">
+        <section class="fd-panel">
+          <div class="fd-panel-header">
+            <span class="fd-panel-title" id="scorePanelTitle">Dual Contrast Engines</span>
+            <span class="fd-badge" id="pairHexTag">#09090B / #FAFAFA</span>
+          </div>
+          <div class="fd-panel-pad fd-stack">
+            <div class="wc-score-dual">
+              <div class="wc-score-box">
+                <span class="fd-stat-label">WCAG 2.1 Ratio</span>
+                <div class="wc-score-num" id="wcagRatioOut">19.12:1</div>
+                <span class="fd-badge fd-badge-success" id="wcagGradeBadge" style="width:fit-content">AAA</span>
+              </div>
+              <div class="wc-score-box">
+                <span class="fd-stat-label">APCA Perceptual (Lc)</span>
+                <div class="wc-score-num" id="apcaLcOut">+102.4</div>
+                <span class="fd-badge fd-badge-success" id="apcaTierBadge" style="width:fit-content">Preferred Body</span>
+              </div>
+            </div>
 
-        <div class="checks-grid">
-          <div class="check-row">
-            <span>Normal Text AA <span class="small muted">(≥ 4.5:1)</span></span>
-            <span class="grade-chip pass" id="chkNormalAA">PASS</span>
+            <div>
+              <div class="fd-row-between">
+                <span class="fd-small fd-muted">WCAG Scale (1:1 → 21:1)</span>
+                <span class="fd-small mono tabular" id="apcaPolarityOut">Dark on Light</span>
+              </div>
+              <div class="wc-meter" aria-hidden="true">
+                <div class="wc-meter-fill" id="wcagMeterFill" style="width:90%"></div>
+              </div>
+              <div class="wc-meter-ticks">
+                <span>1:1</span>
+                <span>3:1 UI</span>
+                <span>4.5:1 AA</span>
+                <span>7:1 AAA</span>
+                <span>21:1</span>
+              </div>
+            </div>
+
+            <div class="wc-check-list" id="wcagChecksList"></div>
+
+            <div style="border-top:1px solid var(--border);padding-top:12px">
+              <div class="fd-row-between fd-mb-8">
+                <span class="fd-label" style="margin:0">APCA Reading-Size Guidance</span>
+                <span class="fd-small mono tabular fd-muted" id="apcaMinSizeOut">Min 14px (400)</span>
+              </div>
+              <p class="fd-small fd-muted" id="apcaSummaryOut" style="margin:0 0 8px"></p>
+              <div class="wc-apca-matrix" id="apcaMatrix"></div>
+            </div>
           </div>
-          <div class="check-row">
-            <span>Normal Text AAA <span class="small muted">(≥ 7.0:1)</span></span>
-            <span class="grade-chip pass" id="chkNormalAAA">PASS</span>
+        </section>
+
+        <section class="fd-panel" aria-label="Saved palette presets">
+          <div class="fd-panel-header">
+            <span class="fd-panel-title" id="savedPanelTitle">Saved Palette Presets</span>
+            <span class="fd-badge tabular" id="savedCountBadge">0 saved</span>
           </div>
-          <div class="check-row">
-            <span>Large Text AA <span class="small muted">(≥ 3.0:1)</span></span>
-            <span class="grade-chip pass" id="chkLargeAA">PASS</span>
+          <div class="fd-panel-pad fd-stack">
+            <form id="savePresetForm" class="fd-row" style="flex-wrap:nowrap">
+              <input id="presetNameIn" class="fd-input fd-input-sm" type="text" maxlength="48" placeholder="Preset name (e.g. Brand CTA)" aria-label="Preset name" />
+              <button type="submit" class="fd-btn fd-btn-sm fd-btn-primary" id="savePresetBtn">Save</button>
+            </form>
+            <div class="wc-preset-list" id="savedPresetList"></div>
           </div>
-          <div class="check-row">
-            <span>Large Text AAA <span class="small muted">(≥ 4.5:1)</span></span>
-            <span class="grade-chip pass" id="chkLargeAAA">PASS</span>
-          </div>
-          <div class="check-row">
-            <span>UI Components AA <span class="small muted">(≥ 3.0:1)</span></span>
-            <span class="grade-chip pass" id="chkUiAA">PASS</span>
-          </div>
-        </div>
+        </section>
       </aside>
     </div>
 
-    <section class="card mt-12" style="margin-top:24px;" aria-label="10-step accessible palette generator">
-      <h2 style="margin-top:0;">10-Step Tint &amp; Shade Palette Generator</h2>
-      <div class="form-row">
-        <div>
-          <label for="palText">Base Color (anchored at step 500)</label>
-          <div class="color-field">
-            <input id="palPicker" type="color" value="#2563eb" aria-label="Palette base color picker" />
-            <input id="palText" class="mono" type="text" value="#2563eb" placeholder="#2563eb" />
-          </div>
-        </div>
-        <div>
-          <label for="tokenName">CSS Token Prefix</label>
-          <input id="tokenName" type="text" value="brand" placeholder="brand" />
+    <!-- 11-Step Color Scale Generator & Multi-Format Exports -->
+    <section class="fd-panel fd-mt-24 fd-enter fd-enter-d2" aria-label="11-step color scale generator and exports">
+      <div class="fd-panel-header">
+        <span class="fd-panel-title" id="scalePanelTitle">11-Step Color Scale Generator (50–950)</span>
+        <div class="fd-row" style="gap:6px">
+          <button type="button" class="fd-btn fd-btn-sm" id="syncBrandFgBtn">Use FG as Base</button>
+          <button type="button" class="fd-btn fd-btn-sm" id="dlSvgCardBtn">Download SVG Card</button>
         </div>
       </div>
-
-      <div class="swatches" id="swatchGrid" aria-label="Generated color scale swatches"></div>
-
-      <div class="form-row">
-        <div>
-          <label for="cssVarsOut">CSS Custom Properties (<code>:root</code>)</label>
-          <textarea id="cssVarsOut" class="mono" rows="11" readonly spellcheck="false"></textarea>
-          <div class="actions">
-            <button type="button" class="btn btn-sm btn-primary" id="copyCssBtn">Copy :root CSS</button>
-            <button type="button" class="btn btn-sm" id="dlCssBtn">Download .css</button>
+      <div class="fd-panel-pad">
+        <div class="fd-form-grid" style="max-width:680px">
+          <div>
+            <label class="fd-label" for="palText">Base Color <span class="fd-muted">(anchored at step 500)</span></label>
+            <div class="wc-color-input-row">
+              <input id="palPicker" class="fd-color" type="color" value="#1d4ed8" aria-label="Palette base color picker" />
+              <input id="palText" class="fd-input mono" type="text" value="#1d4ed8" placeholder="#1d4ed8" spellcheck="false" />
+            </div>
+            <div class="wc-color-meta" id="palMeta" aria-live="polite"></div>
+          </div>
+          <div>
+            <label class="fd-label" for="tokenName">Token Prefix</label>
+            <input id="tokenName" class="fd-input mono" type="text" value="brand" maxlength="32" placeholder="brand" spellcheck="false" />
+            <div class="wc-color-meta">Click any swatch to copy hex · Shift-click to set FG</div>
           </div>
         </div>
-        <div>
-          <label for="twOut">Tailwind v4 <code>@theme</code> Block</label>
-          <textarea id="twOut" class="mono" rows="11" readonly spellcheck="false"></textarea>
-          <div class="actions">
-            <button type="button" class="btn btn-sm btn-primary" id="copyTwBtn">Copy @theme</button>
+
+        <div class="wc-swatch-grid" id="swatchGrid" aria-label="11-step color scale swatches"></div>
+
+        <div class="fd-row-between fd-mb-12">
+          <div class="fd-tabs" id="exportTabs" role="tablist" aria-label="Token export format">
+            <button type="button" class="fd-tab is-active" data-tab="css" role="tab" aria-selected="true">CSS (:root)</button>
+            <button type="button" class="fd-tab" data-tab="tailwind" role="tab" aria-selected="false">Tailwind v4</button>
+            <button type="button" class="fd-tab" data-tab="scss" role="tab" aria-selected="false">SCSS</button>
+            <button type="button" class="fd-tab" data-tab="w3c" role="tab" aria-selected="false">W3C JSON</button>
+            <button type="button" class="fd-tab" data-tab="svg" role="tab" aria-selected="false">SVG Palette Card</button>
+          </div>
+          <div class="fd-row" style="gap:6px">
+            <button type="button" class="fd-btn fd-btn-sm" id="copyExportBtn">Copy</button>
+            <button type="button" class="fd-btn fd-btn-sm fd-btn-primary" id="downloadExportBtn">Download</button>
+          </div>
+        </div>
+
+        <div id="exportCodeWrap">
+          <pre class="fd-pre" id="exportCodeOut" style="max-height:320px"></pre>
+        </div>
+        <div id="exportSvgWrap" hidden>
+          <div class="wc-svg-frame">
+            <img id="exportSvgImg" alt="Generated 11-step color scale palette card preview" />
           </div>
         </div>
       </div>
-      <p class="small muted mt-12" id="copyStatus" role="status" aria-live="polite">Click any swatch to copy its hex value.</p>
     </section>
 
-    <section class="faq">
-      <h2>Frequently Asked Questions</h2>
-      <details>
-        <summary>What is the difference between AA and AAA contrast?</summary>
-        <p>AA is the widely adopted baseline (4.5:1 for normal text, 3:1 for large text and UI elements). AAA is enhanced contrast (7:1 for normal text, 4.5:1 for large text) ideal for long-form reading or high-glare screens.</p>
-      </details>
-      <details>
-        <summary>Which color formats are accepted?</summary>
-        <p>3-digit and 6-digit hex codes with or without <code>#</code> (such as <code>#fff</code>, <code>#2563eb</code>, <code>0f172a</code>), plus CSS <code>rgb(r, g, b)</code> and space-separated <code>rgb(r g b)</code> strings.</p>
-      </details>
+    <section class="fd-mt-24" id="fd-related-slot"></section>
+
+    <section class="fd-mt-24" aria-label="Frequently asked questions">
+      <h2 style="font-size:17px;letter-spacing:-0.02em;margin:0 0 12px">Frequently Asked Questions</h2>
+      <div class="fd-faq" id="faqList">
+        <details>
+          <summary><span>How do WCAG 2.1 ratios and APCA Lc complement each other?</span><span class="fd-faq-chev"></span></summary>
+          <div>WCAG 2.1 is the legal compliance baseline for many accessibility standards (4.5:1 AA normal text, 7:1 AAA, 3:1 large text and UI components). APCA Lc accounts for polarity (dark-on-light vs light-on-dark) and human visual contrast sensitivity, giving practical minimum font-size guidance.</div>
+        </details>
+        <details>
+          <summary><span>Which color string formats are supported?</span><span class="fd-faq-chev"></span></summary>
+          <div>Enter 3- or 6-digit hex codes with or without <code>#</code> (such as <code>#fff</code> or <code>1d4ed8</code>), CSS <code>rgb(r, g, b)</code> / <code>rgb(r g b)</code>, or <code>hsl(h, s%, l%)</code> strings. Invalid inputs display an inline validation message without losing your last valid preview.</div>
+        </details>
+        <details>
+          <summary><span>Are my saved palettes sent to any server?</span><span class="fd-faq-chev"></span></summary>
+          <div>No. Saved palette presets live strictly in your browser’s <code>localStorage</code>. All color math, simulation matrices, W3C JSON generation, and SVG card exports run offline on your device.</div>
+        </details>
+      </div>
+    </section>
+
+    <section class="fd-pro-banner fd-mt-24">
+      <div>
+        <h3>Want offline design-token starters &amp; CSS/SVG kits?</h3>
+        <p>The free browser studio stays open forever. Grab the one-time Indie Dev Toolkit for offline token templates, CLI scripts, and commercial boilerplate packs.</p>
+      </div>
+      <a class="fd-btn fd-btn-primary" href="/pricing/">Explore Pro Kits</a>
     </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <span>&copy; 2026 ForgeDesk. Fast, private browser utilities.</span>
-      <div class="footer-links">
-        <a href="/about/">About</a>
-        <a href="/privacy/">Privacy</a>
-        <a href="/terms/">Terms</a>
-        <a href="/contact/">Contact</a>
-      </div>
-    </div>
-  </footer>
+  <div id="fd-footer-slot"></div>
 
   <script type="module">
+    import { initShell, createUndoStack, initSlidingTabs, escapeHtml } from "/assets/shell.js";
+    import { icon } from "/assets/icons.js";
     import {
+      COLOR_BLINDNESS_TYPES,
+      DEFAULT_PRESETS,
       parseColor,
       rgbToHex,
+      rgbToHsl,
+      hslToRgb,
+      formatRgb,
+      formatHsl,
       evaluateContrast,
-      suggestAccessibleColor,
+      simulateColorBlindness,
+      getColorMatrixValues,
+      suggestAllFixes,
       generateScale,
       exportCssVariables,
       exportTailwindV4Theme,
+      exportScssVariables,
+      exportW3cTokens,
+      exportPaletteSvg,
+      normalizeSavedPreset,
     } from "./tool.js";
-    import { downloadTextFile } from "/assets/app.js";
 
-    const els = {
-      fgPicker: document.getElementById("fgPicker"),
-      fgText: document.getElementById("fgText"),
-      fgErr: document.getElementById("fgErr"),
-      bgPicker: document.getElementById("bgPicker"),
-      bgText: document.getElementById("bgText"),
-      bgErr: document.getElementById("bgErr"),
-      previewStage: document.getElementById("previewStage"),
-      fgLum: document.getElementById("fgLum"),
-      bgLum: document.getElementById("bgLum"),
-      ratioOut: document.getElementById("ratioOut"),
-      gradeChip: document.getElementById("gradeChip"),
-      chkNormalAA: document.getElementById("chkNormalAA"),
-      chkNormalAAA: document.getElementById("chkNormalAAA"),
-      chkLargeAA: document.getElementById("chkLargeAA"),
-      chkLargeAAA: document.getElementById("chkLargeAAA"),
-      chkUiAA: document.getElementById("chkUiAA"),
-      suggestMsg: document.getElementById("suggestMsg"),
-      palPicker: document.getElementById("palPicker"),
-      palText: document.getElementById("palText"),
-      tokenName: document.getElementById("tokenName"),
-      swatchGrid: document.getElementById("swatchGrid"),
-      cssVarsOut: document.getElementById("cssVarsOut"),
-      twOut: document.getElementById("twOut"),
-      copyStatus: document.getElementById("copyStatus"),
+    const shell = initShell({ toolSlug: "wcag-contrast" });
+    const STORAGE_STATE = "fd_wcag_state_v2";
+    const STORAGE_PRESETS = "fd_wcag_presets_v1";
+
+    const DEFAULT_STATE = {
+      fg: "#09090b",
+      bg: "#fafafa",
+      brand: "#1d4ed8",
+      tokenName: "brand",
+      cvd: "normal",
     };
 
-    function setBadge(el, pass, label) {
-      el.textContent = label || (pass ? "PASS" : "FAIL");
-      el.className = `grade-chip ${pass ? "pass" : "fail"}`;
+    function safeLoad(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
     }
 
-    function updateContrast() {
-      const fgRgb = parseColor(els.fgText.value);
-      const bgRgb = parseColor(els.bgText.value);
-      els.fgErr.textContent = fgRgb ? "" : "Enter valid #hex or rgb()";
-      els.bgErr.textContent = bgRgb ? "" : "Enter valid #hex or rgb()";
-      if (!fgRgb || !bgRgb) return;
-
-      const fgHex = rgbToHex(fgRgb);
-      const bgHex = rgbToHex(bgRgb);
-      els.fgPicker.value = fgHex;
-      els.bgPicker.value = bgHex;
-
-      const res = evaluateContrast(fgRgb, bgRgb);
-      els.ratioOut.textContent = `${res.ratioRounded.toFixed(2)}:1`;
-      setBadge(els.gradeChip, res.checks.largeAA, res.grade);
-      setBadge(els.chkNormalAA, res.checks.normalAA);
-      setBadge(els.chkNormalAAA, res.checks.normalAAA);
-      setBadge(els.chkLargeAA, res.checks.largeAA);
-      setBadge(els.chkLargeAAA, res.checks.largeAAA);
-      setBadge(els.chkUiAA, res.checks.uiAA);
-
-      els.fgLum.textContent = res.fgLuminance.toFixed(4);
-      els.bgLum.textContent = res.bgLuminance.toFixed(4);
-      els.previewStage.style.color = fgHex;
-      els.previewStage.style.backgroundColor = bgHex;
+    function safeSave(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+        return true;
+      } catch {
+        return false;
+      }
     }
 
-    function applySuggestion(targetRatio, label) {
-      const fgRgb = parseColor(els.fgText.value);
-      const bgRgb = parseColor(els.bgText.value);
-      if (!fgRgb || !bgRgb) return;
-      const suggestion = suggestAccessibleColor(fgRgb, bgRgb, targetRatio);
-      if (!suggestion.changed) {
-        els.suggestMsg.textContent = `Already passes ${label} (${suggestion.ratio.toFixed(2)}:1).`;
+    const stored = safeLoad(STORAGE_STATE, null);
+    let state = {
+      fg: rgbToHex(stored?.fg) || DEFAULT_STATE.fg,
+      bg: rgbToHex(stored?.bg) || DEFAULT_STATE.bg,
+      brand: rgbToHex(stored?.brand) || DEFAULT_STATE.brand,
+      tokenName: typeof stored?.tokenName === "string" && stored.tokenName.trim() ? stored.tokenName : DEFAULT_STATE.tokenName,
+      cvd: COLOR_BLINDNESS_TYPES.some((t) => t.id === stored?.cvd) ? stored.cvd : "normal",
+    };
+
+    let savedPresets = (() => {
+      const arr = safeLoad(STORAGE_PRESETS, []);
+      if (!Array.isArray(arr)) return [];
+      return arr.map(normalizeSavedPreset).filter(Boolean);
+    })();
+
+    const undoStack = createUndoStack(state, 60);
+    let activeExport = "css";
+    let svgPreviewUrl = null;
+    let currentScale = null;
+    let commitTimer = null;
+
+    // Populate icons
+    document.getElementById("heroIcon").innerHTML = icon("palette", "fd-icon-lg");
+    document.getElementById("undoBtn").innerHTML = `${icon("undo", "fd-icon-sm")} Undo`;
+    document.getElementById("redoBtn").innerHTML = `${icon("redo", "fd-icon-sm")} Redo`;
+    document.getElementById("swapTopBtn").innerHTML = `${icon("refresh", "fd-icon-sm")} Swap`;
+    document.getElementById("copyExportBtn").innerHTML = `${icon("copy", "fd-icon-sm")} Copy`;
+    document.getElementById("downloadExportBtn").innerHTML = `${icon("download", "fd-icon-sm")} Download`;
+    document.getElementById("dlSvgCardBtn").innerHTML = `${icon("download", "fd-icon-sm")} SVG Card`;
+    document.getElementById("savePresetBtn").innerHTML = `${icon("plus", "fd-icon-sm")} Save`;
+    document.querySelectorAll(".fd-faq-chev").forEach((el) => { el.innerHTML = icon("chevronDown", "fd-icon-sm fd-icon-chevron"); });
+
+    const els = {
+      undoBtn: document.getElementById("undoBtn"),
+      redoBtn: document.getElementById("redoBtn"),
+      fgPicker: document.getElementById("fgPicker"),
+      fgText: document.getElementById("fgText"),
+      fgMeta: document.getElementById("fgMeta"),
+      fgLumTag: document.getElementById("fgLumTag"),
+      bgPicker: document.getElementById("bgPicker"),
+      bgText: document.getElementById("bgText"),
+      bgMeta: document.getElementById("bgMeta"),
+      bgLumTag: document.getElementById("bgLumTag"),
+      previewStage: document.getElementById("previewStage"),
+      previewPrimaryBtn: document.getElementById("previewPrimaryBtn"),
+      previewMeta: document.getElementById("previewMeta"),
+      cvdMatrix: document.getElementById("wc-cvd-matrix"),
+      cvdStatusBadge: document.getElementById("cvdStatusBadge"),
+      pairHexTag: document.getElementById("pairHexTag"),
+      wcagRatioOut: document.getElementById("wcagRatioOut"),
+      wcagGradeBadge: document.getElementById("wcagGradeBadge"),
+      wcagMeterFill: document.getElementById("wcagMeterFill"),
+      wcagChecksList: document.getElementById("wcagChecksList"),
+      apcaLcOut: document.getElementById("apcaLcOut"),
+      apcaTierBadge: document.getElementById("apcaTierBadge"),
+      apcaPolarityOut: document.getElementById("apcaPolarityOut"),
+      apcaMinSizeOut: document.getElementById("apcaMinSizeOut"),
+      apcaSummaryOut: document.getElementById("apcaSummaryOut"),
+      apcaMatrix: document.getElementById("apcaMatrix"),
+      autoFixGrid: document.getElementById("autoFixGrid"),
+      quickPairPresets: document.getElementById("quickPairPresets"),
+      savedCountBadge: document.getElementById("savedCountBadge"),
+      savedPresetList: document.getElementById("savedPresetList"),
+      presetNameIn: document.getElementById("presetNameIn"),
+      palPicker: document.getElementById("palPicker"),
+      palText: document.getElementById("palText"),
+      palMeta: document.getElementById("palMeta"),
+      tokenName: document.getElementById("tokenName"),
+      swatchGrid: document.getElementById("swatchGrid"),
+      exportCodeWrap: document.getElementById("exportCodeWrap"),
+      exportCodeOut: document.getElementById("exportCodeOut"),
+      exportSvgWrap: document.getElementById("exportSvgWrap"),
+      exportSvgImg: document.getElementById("exportSvgImg"),
+    };
+
+    function syncUndoUi() {
+      els.undoBtn.disabled = !undoStack.canUndo();
+      els.redoBtn.disabled = !undoStack.canRedo();
+    }
+
+    function commitHistory(immediate = false) {
+      safeSave(STORAGE_STATE, state);
+      if (immediate) {
+        clearTimeout(commitTimer);
+        undoStack.push(state);
+        syncUndoUi();
         return;
       }
-      els.fgText.value = suggestion.hex;
-      els.fgPicker.value = suggestion.hex;
-      els.suggestMsg.textContent = `Adjusted foreground ${suggestion.direction} to ${suggestion.hex} (${suggestion.ratio.toFixed(2)}:1 for ${label}).`;
-      updateContrast();
+      clearTimeout(commitTimer);
+      commitTimer = setTimeout(() => {
+        undoStack.push(state);
+        syncUndoUi();
+      }, 280);
     }
 
-    async function copyText(text, label) {
-      try {
-        await navigator.clipboard.writeText(text);
-        els.copyStatus.textContent = `Copied ${label}.`;
-      } catch {
-        els.copyStatus.textContent = `Clipboard unavailable — copy ${label} manually.`;
+    function applyStateFromHistory(snap) {
+      if (!snap) return;
+      state = { ...snap };
+      els.fgText.value = state.fg;
+      els.bgText.value = state.bg;
+      els.palText.value = state.brand;
+      els.tokenName.value = state.tokenName;
+      cvdTabs.activateById(state.cvd);
+      safeSave(STORAGE_STATE, state);
+      renderAll();
+      syncUndoUi();
+    }
+
+    function renderQuickPairs() {
+      els.quickPairPresets.innerHTML = DEFAULT_PRESETS.map(
+        (p) => `<button type="button" class="fd-btn fd-btn-sm" data-quick="${p.id}" title="${escapeHtml(p.fg)} on ${escapeHtml(p.bg)}">
+          <span class="wc-dual-dot"><span style="background:${escapeHtml(p.fg)}"></span><span style="background:${escapeHtml(p.bg)}"></span></span>
+          <span>${escapeHtml(p.name)}</span>
+        </button>`
+      ).join("");
+      els.quickPairPresets.querySelectorAll("[data-quick]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p = DEFAULT_PRESETS.find((x) => x.id === btn.dataset.quick);
+          if (!p) return;
+          state.fg = p.fg;
+          state.bg = p.bg;
+          state.brand = p.brand;
+          els.fgText.value = state.fg;
+          els.bgText.value = state.bg;
+          els.palText.value = state.brand;
+          renderAll();
+          commitHistory(true);
+        });
+      });
+    }
+
+    function renderContrast() {
+      const fgRgb = parseColor(state.fg);
+      const bgRgb = parseColor(state.bg);
+      if (!fgRgb || !bgRgb) return;
+
+      const res = evaluateContrast(fgRgb, bgRgb);
+      els.fgPicker.value = res.fgHex;
+      els.bgPicker.value = res.bgHex;
+      els.fgLumTag.textContent = `L ${res.fgLuminance.toFixed(3)}`;
+      els.bgLumTag.textContent = `L ${res.bgLuminance.toFixed(3)}`;
+      els.fgMeta.textContent = `${formatRgb(fgRgb)} · ${formatHsl(fgRgb)}`;
+      els.fgMeta.className = "wc-color-meta";
+      els.bgMeta.textContent = `${formatRgb(bgRgb)} · ${formatHsl(bgRgb)}`;
+      els.bgMeta.className = "wc-color-meta";
+
+      els.pairHexTag.textContent = `${res.fgHex.toUpperCase()} / ${res.bgHex.toUpperCase()}`;
+
+      // Live UI preview
+      els.previewStage.style.color = res.fgHex;
+      els.previewStage.style.backgroundColor = res.bgHex;
+      els.previewPrimaryBtn.style.backgroundColor = res.fgHex;
+      els.previewPrimaryBtn.style.color = res.bgHex;
+      els.previewPrimaryBtn.style.borderColor = res.fgHex;
+
+      // Apply CVD SVG filter + simulated numeric contrast
+      const cvdSpec = COLOR_BLINDNESS_TYPES.find((t) => t.id === state.cvd) || COLOR_BLINDNESS_TYPES[0];
+      els.cvdMatrix.setAttribute("values", getColorMatrixValues(cvdSpec.id));
+      els.previewStage.style.filter = cvdSpec.id === "normal" ? "none" : "url(#wc-cvd-filter)";
+      const simFg = simulateColorBlindness(fgRgb, cvdSpec.id);
+      const simBg = simulateColorBlindness(bgRgb, cvdSpec.id);
+      const simEval = evaluateContrast(simFg, simBg);
+      const lcSign = simEval.apca.lc > 0 ? "+" : "";
+      els.cvdStatusBadge.textContent =
+        cvdSpec.id === "normal"
+          ? "Simulated: Normal"
+          : `${cvdSpec.label}: ${simEval.ratioRounded.toFixed(2)}:1 · Lc ${lcSign}${simEval.apca.lc.toFixed(1)}`;
+      els.previewMeta.textContent =
+        cvdSpec.id === "normal"
+          ? "15px Body · 28px Display"
+          : `Filter: ${cvdSpec.label} (${simFg.hex} on ${simBg.hex})`;
+
+      // WCAG scoreboard
+      els.wcagRatioOut.textContent = `${res.ratioRounded.toFixed(2)}:1`;
+      const gradeClass =
+        res.grade === "AAA" || res.grade === "AA"
+          ? "fd-badge-success"
+          : res.grade === "AA Large"
+          ? "fd-badge-warning"
+          : "fd-badge-danger";
+      els.wcagGradeBadge.textContent = res.grade;
+      els.wcagGradeBadge.className = `fd-badge ${gradeClass}`;
+
+      const pct = Math.min(100, Math.max(4, ((res.ratio - 1) / 20) * 100));
+      els.wcagMeterFill.style.width = `${pct.toFixed(1)}%`;
+      els.wcagMeterFill.style.backgroundColor =
+        res.ratio >= 4.5 ? "var(--success)" : res.ratio >= 3 ? "var(--warning)" : "var(--danger)";
+
+      const checks = [
+        { label: "Normal Text AA", req: "≥ 4.5:1", ok: res.checks.normalAA },
+        { label: "Normal Text AAA", req: "≥ 7.0:1", ok: res.checks.normalAAA },
+        { label: "Large Text AA (24px / 18.7px bold)", req: "≥ 3.0:1", ok: res.checks.largeAA },
+        { label: "Large Text AAA", req: "≥ 4.5:1", ok: res.checks.largeAAA },
+        { label: "UI Components & Focus Rings", req: "≥ 3.0:1", ok: res.checks.uiAA },
+      ];
+      els.wcagChecksList.innerHTML = checks
+        .map(
+          (c) => `<div class="wc-check-row">
+            <span>${escapeHtml(c.label)} <span class="fd-muted mono">${escapeHtml(c.req)}</span></span>
+            <span class="fd-badge ${c.ok ? "fd-badge-success" : "fd-badge-danger"}">${icon(c.ok ? "check" : "x", "fd-icon-sm")} ${c.ok ? "Pass" : "Fail"}</span>
+          </div>`
+        )
+        .join("");
+
+      // APCA scoreboard
+      const apca = res.apca;
+      const sign = apca.lc > 0 ? "+" : "";
+      els.apcaLcOut.textContent = `${sign}${apca.lc.toFixed(1)}`;
+      els.apcaTierBadge.textContent = apca.tier;
+      els.apcaTierBadge.className = `fd-badge fd-badge-${apca.badgeClass}`;
+      els.apcaPolarityOut.textContent = apca.polarityLabel;
+      els.apcaMinSizeOut.textContent = `Body: ${apca.minBody}`;
+      els.apcaSummaryOut.textContent = apca.summary;
+
+      const apcaTiers = [
+        { lc: "Lc 90", use: "Small 14px", ok: apca.checks.bodyPreferred },
+        { lc: "Lc 75", use: "Body 16px", ok: apca.checks.bodyStandard },
+        { lc: "Lc 60", use: "Bold 16px", ok: apca.checks.contentBold },
+        { lc: "Lc 45", use: "Head 36px", ok: apca.checks.largeHead },
+        { lc: "Lc 30", use: "Spot / UI", ok: apca.checks.spotUi },
+      ];
+      els.apcaMatrix.innerHTML = apcaTiers
+        .map((t) => `<div class="wc-apca-cell ${t.ok ? "is-pass" : "is-fail"}"><strong>${t.lc}</strong>${escapeHtml(t.use)}</div>`)
+        .join("");
+
+      // Smart Auto-Fixer
+      const fixes = suggestAllFixes(fgRgb, bgRgb);
+      els.autoFixGrid.innerHTML = fixes
+        .map(
+          (f) => `<button type="button" class="wc-fix-card" data-fix-hex="${escapeHtml(f.hex)}" data-fix-label="${escapeHtml(f.label)}" ${f.changed ? "" : "disabled"}>
+            <div class="fd-row-between" style="gap:6px;flex-wrap:nowrap">
+              <strong style="font-size:12px">${escapeHtml(f.label)}</strong>
+              <span class="fd-badge ${f.changed ? "fd-badge-accent" : "fd-badge-success"}">${f.changed ? escapeHtml(f.targetLabel) : "Pass"}</span>
+            </div>
+            <div class="fd-row" style="gap:8px;flex-wrap:nowrap">
+              <span class="wc-fix-chip" style="background:${escapeHtml(f.hex)}"></span>
+              <span class="mono" style="font-size:12px;font-weight:600">${escapeHtml(f.hex.toUpperCase())}</span>
+            </div>
+            <span class="fd-muted mono tabular" style="font-size:11px">${f.ratio.toFixed(2)}:1 · Lc ${f.apcaLc > 0 ? "+" : ""}${f.apcaLc.toFixed(1)}</span>
+          </button>`
+        )
+        .join("");
+
+      els.autoFixGrid.querySelectorAll("[data-fix-hex]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (btn.disabled) return;
+          const prev = { ...state };
+          state.fg = btn.dataset.fixHex;
+          els.fgText.value = state.fg;
+          renderAll();
+          commitHistory(true);
+          shell.showToast(`Auto-fixed FG for ${btn.dataset.fixLabel} → ${state.fg.toUpperCase()}`, "ok", {
+            actionLabel: "Undo",
+            onAction: () => applyStateFromHistory(prev),
+          });
+        });
+      });
+    }
+
+    function renderPalette() {
+      const baseRgb = parseColor(state.brand);
+      if (!baseRgb) {
+        els.palMeta.textContent = "Enter a valid #hex, rgb(), or hsl() base color.";
+        els.palMeta.className = "wc-color-meta wc-color-err";
+        return;
+      }
+      const hex = rgbToHex(baseRgb);
+      els.palPicker.value = hex;
+      els.palMeta.textContent = `${formatRgb(baseRgb)} · ${formatHsl(baseRgb)}`;
+      els.palMeta.className = "wc-color-meta";
+
+      currentScale = generateScale(hex, state.tokenName);
+      els.swatchGrid.innerHTML = currentScale.steps
+        .map((s) => {
+          const dotColor = s.bestText;
+          return `<button type="button" class="wc-swatch" data-hex="${escapeHtml(s.hex)}" style="background:${escapeHtml(s.hex)};color:${escapeHtml(s.bestText)}" title="Click to copy ${escapeHtml(s.hex)} · Shift+click to apply as FG">
+            <span class="wc-swatch-step">
+              <span>${s.step}</span>
+              ${s.step === 500 ? `<span class="wc-anchor-dot" title="Base Anchor" style="color:${dotColor}"></span>` : ""}
+            </span>
+            <span class="wc-swatch-hex">${escapeHtml(s.hex.toUpperCase())}</span>
+            <span class="wc-swatch-ratios">W ${s.contrastOnWhite.toFixed(1)}:1<br/>B ${s.contrastOnBlack.toFixed(1)}:1</span>
+          </button>`;
+        })
+        .join("");
+
+      els.swatchGrid.querySelectorAll(".wc-swatch").forEach((sw) => {
+        sw.addEventListener("click", (e) => {
+          const swHex = sw.dataset.hex;
+          if (e.shiftKey) {
+            state.fg = swHex;
+            els.fgText.value = swHex;
+            renderAll();
+            commitHistory(true);
+            shell.showToast(`Applied ${swHex.toUpperCase()} as foreground`, "ok");
+          } else {
+            shell.copyText(swHex, `Copied ${swHex.toUpperCase()}`);
+          }
+        });
+      });
+
+      renderExport();
+    }
+
+    function getExportPayload() {
+      if (!currentScale) return { text: "", ext: "txt", mime: "text/plain;charset=utf-8" };
+      const prefix = currentScale.tokenName;
+      switch (activeExport) {
+        case "tailwind":
+          return { text: exportTailwindV4Theme(currentScale), ext: `${prefix}-theme.css`, mime: "text/css;charset=utf-8" };
+        case "scss":
+          return { text: exportScssVariables(currentScale), ext: `${prefix}-tokens.scss`, mime: "text/x-scss;charset=utf-8" };
+        case "w3c":
+          return { text: exportW3cTokens(currentScale), ext: `${prefix}-tokens.json`, mime: "application/json;charset=utf-8" };
+        case "svg":
+          return { text: exportPaletteSvg(currentScale), ext: `${prefix}-palette-card.svg`, mime: "image/svg+xml;charset=utf-8" };
+        case "css":
+        default:
+          return { text: exportCssVariables(currentScale), ext: `${prefix}-palette.css`, mime: "text/css;charset=utf-8" };
       }
     }
 
-    function updatePalette() {
-      const baseRgb = parseColor(els.palText.value);
-      if (!baseRgb) return;
-      const baseHex = rgbToHex(baseRgb);
-      els.palPicker.value = baseHex;
-      const scale = generateScale(baseHex, els.tokenName.value);
-      els.swatchGrid.innerHTML = "";
-
-      scale.steps.forEach((step) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "swatch";
-        btn.style.backgroundColor = step.hex;
-        btn.style.color = step.bestText;
-        btn.setAttribute("aria-label", `Copy step ${step.step} hex ${step.hex}`);
-        const top = document.createElement("strong");
-        top.textContent = `${step.step}`;
-        const mid = document.createElement("span");
-        mid.textContent = step.hex;
-        const bot = document.createElement("span");
-        bot.textContent = step.bestText === "#ffffff"
-          ? `W ${step.contrastOnWhite}:1`
-          : `B ${step.contrastOnBlack}:1`;
-        btn.append(top, mid, bot);
-        btn.addEventListener("click", () => copyText(step.hex, step.hex));
-        els.swatchGrid.appendChild(btn);
-      });
-
-      els.cssVarsOut.value = exportCssVariables(scale);
-      els.twOut.value = exportTailwindV4Theme(scale);
+    function renderExport() {
+      const payload = getExportPayload();
+      if (activeExport === "svg") {
+        els.exportCodeWrap.hidden = true;
+        els.exportSvgWrap.hidden = false;
+        if (svgPreviewUrl) URL.revokeObjectURL(svgPreviewUrl);
+        svgPreviewUrl = URL.createObjectURL(new Blob([payload.text], { type: "image/svg+xml;charset=utf-8" }));
+        els.exportSvgImg.src = svgPreviewUrl;
+      } else {
+        els.exportCodeWrap.hidden = false;
+        els.exportSvgWrap.hidden = true;
+        els.exportCodeOut.textContent = payload.text;
+      }
     }
 
-    els.fgPicker.addEventListener("input", () => { els.fgText.value = els.fgPicker.value; updateContrast(); });
-    els.bgPicker.addEventListener("input", () => { els.bgText.value = els.bgPicker.value; updateContrast(); });
-    els.fgText.addEventListener("input", updateContrast);
-    els.bgText.addEventListener("input", updateContrast);
+    function renderSavedPresets() {
+      els.savedCountBadge.textContent = `${savedPresets.length} saved`;
+      if (!savedPresets.length) {
+        els.savedPresetList.innerHTML = `<div class="fd-small fd-muted" style="padding:10px;text-align:center;border:1px dashed var(--border);border-radius:8px">No saved presets yet. Name your pair above to store it locally.</div>`;
+        return;
+      }
+      els.savedPresetList.innerHTML = savedPresets
+        .map(
+          (p) => `<div class="wc-preset-item">
+            <button type="button" class="wc-preset-load" data-load-preset="${escapeHtml(p.id)}">
+              <span class="wc-dual-dot"><span style="background:${escapeHtml(p.fg)}"></span><span style="background:${escapeHtml(p.bg)}"></span></span>
+              <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(p.name)}</span>
+            </button>
+            <span class="mono fd-muted" style="font-size:10.5px">${escapeHtml(p.fg)}</span>
+            <button type="button" class="fd-icon-btn" style="width:26px;height:26px" data-del-preset="${escapeHtml(p.id)}" aria-label="Delete ${escapeHtml(p.name)}">${icon("trash", "fd-icon-sm")}</button>
+          </div>`
+        )
+        .join("");
 
-    document.getElementById("swapBtn").addEventListener("click", () => {
-      const tmp = els.fgText.value;
-      els.fgText.value = els.bgText.value;
-      els.bgText.value = tmp;
-      updateContrast();
+      els.savedPresetList.querySelectorAll("[data-load-preset]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p = savedPresets.find((x) => x.id === btn.dataset.loadPreset);
+          if (!p) return;
+          state.fg = p.fg;
+          state.bg = p.bg;
+          state.brand = p.brand;
+          els.fgText.value = p.fg;
+          els.bgText.value = p.bg;
+          els.palText.value = p.brand;
+          renderAll();
+          commitHistory(true);
+          shell.showToast(`Loaded "${p.name}"`, "info");
+        });
+      });
+
+      els.savedPresetList.querySelectorAll("[data-del-preset]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = savedPresets.find((x) => x.id === btn.dataset.delPreset);
+          savedPresets = savedPresets.filter((x) => x.id !== btn.dataset.delPreset);
+          safeSave(STORAGE_PRESETS, savedPresets);
+          renderSavedPresets();
+          if (target) shell.showToast(`Removed "${target.name}"`, "info");
+        });
+      });
+    }
+
+    function renderAll() {
+      renderContrast();
+      renderPalette();
+    }
+
+    function nudgeForegroundLightness(delta) {
+      const rgb = parseColor(state.fg);
+      if (!rgb) return;
+      const hsl = rgbToHsl(rgb);
+      const nextL = Math.max(0, Math.min(1, hsl.l + delta));
+      const nextHex = rgbToHex(hslToRgb({ h: hsl.h, s: hsl.s, l: nextL }));
+      state.fg = nextHex;
+      els.fgText.value = nextHex;
+      renderAll();
+      commitHistory(true);
+    }
+
+    function swapColors() {
+      const tmp = state.fg;
+      state.fg = state.bg;
+      state.bg = tmp;
+      els.fgText.value = state.fg;
+      els.bgText.value = state.bg;
+      renderAll();
+      commitHistory(true);
+      shell.showToast("Swapped foreground & background", "info");
+    }
+
+    // Sliding Tabs
+    const cvdTabs = initSlidingTabs(document.getElementById("cvdTabs"), (tabId) => {
+      state.cvd = tabId;
+      renderContrast();
+      safeSave(STORAGE_STATE, state);
     });
 
-    document.querySelectorAll("[data-preset]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const [fg, bg] = btn.dataset.preset.split(",");
-        els.fgText.value = fg;
-        els.bgText.value = bg;
-        updateContrast();
+    const exportTabs = initSlidingTabs(document.getElementById("exportTabs"), (tabId) => {
+      activeExport = tabId;
+      renderExport();
+    });
+
+    // Bind initial inputs
+    els.fgText.value = state.fg;
+    els.bgText.value = state.bg;
+    els.palText.value = state.brand;
+    els.tokenName.value = state.tokenName;
+
+    els.fgPicker.addEventListener("input", () => {
+      state.fg = els.fgPicker.value;
+      els.fgText.value = state.fg;
+      renderContrast();
+      commitHistory();
+    });
+    els.bgPicker.addEventListener("input", () => {
+      state.bg = els.bgPicker.value;
+      els.bgText.value = state.bg;
+      renderContrast();
+      commitHistory();
+    });
+    els.fgText.addEventListener("input", () => {
+      const parsed = parseColor(els.fgText.value);
+      if (!parsed) {
+        els.fgMeta.textContent = "Invalid color — use #hex, rgb(), or hsl()";
+        els.fgMeta.className = "wc-color-meta wc-color-err";
+        return;
+      }
+      state.fg = rgbToHex(parsed);
+      renderContrast();
+      commitHistory();
+    });
+    els.bgText.addEventListener("input", () => {
+      const parsed = parseColor(els.bgText.value);
+      if (!parsed) {
+        els.bgMeta.textContent = "Invalid color — use #hex, rgb(), or hsl()";
+        els.bgMeta.className = "wc-color-meta wc-color-err";
+        return;
+      }
+      state.bg = rgbToHex(parsed);
+      renderContrast();
+      commitHistory();
+    });
+
+    els.palPicker.addEventListener("input", () => {
+      state.brand = els.palPicker.value;
+      els.palText.value = state.brand;
+      renderPalette();
+      commitHistory();
+    });
+    els.palText.addEventListener("input", () => {
+      const parsed = parseColor(els.palText.value);
+      if (!parsed) {
+        els.palMeta.textContent = "Invalid color — use #hex, rgb(), or hsl()";
+        els.palMeta.className = "wc-color-meta wc-color-err";
+        return;
+      }
+      state.brand = rgbToHex(parsed);
+      renderPalette();
+      commitHistory();
+    });
+    els.tokenName.addEventListener("input", () => {
+      state.tokenName = els.tokenName.value;
+      renderPalette();
+      commitHistory();
+    });
+
+    document.getElementById("swapBtn").addEventListener("click", swapColors);
+    document.getElementById("swapTopBtn").addEventListener("click", swapColors);
+    document.getElementById("darkenFgBtn").addEventListener("click", () => nudgeForegroundLightness(-0.05));
+    document.getElementById("lightenFgBtn").addEventListener("click", () => nudgeForegroundLightness(0.05));
+    document.getElementById("syncBrandFgBtn").addEventListener("click", () => {
+      state.brand = state.fg;
+      els.palText.value = state.brand;
+      renderPalette();
+      commitHistory(true);
+      shell.showToast(`Scale anchored at ${state.brand.toUpperCase()}`, "ok");
+    });
+
+    document.getElementById("undoBtn").addEventListener("click", () => applyStateFromHistory(undoStack.undo()));
+    document.getElementById("redoBtn").addEventListener("click", () => applyStateFromHistory(undoStack.redo()));
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      const prev = { ...state };
+      state = { ...DEFAULT_STATE };
+      els.fgText.value = state.fg;
+      els.bgText.value = state.bg;
+      els.palText.value = state.brand;
+      els.tokenName.value = state.tokenName;
+      cvdTabs.activateById("normal");
+      renderAll();
+      commitHistory(true);
+      shell.showToast("Reset to default palette", "info", {
+        actionLabel: "Undo",
+        onAction: () => applyStateFromHistory(prev),
       });
     });
 
-    document.getElementById("fixAABtn").addEventListener("click", () => applySuggestion(4.5, "AA (4.5:1)"));
-    document.getElementById("fixAAABtn").addEventListener("click", () => applySuggestion(7, "AAA (7:1)"));
-    document.getElementById("fixUIBtn").addEventListener("click", () => applySuggestion(3, "UI / Large (3:1)"));
-
-    els.palPicker.addEventListener("input", () => { els.palText.value = els.palPicker.value; updatePalette(); });
-    els.palText.addEventListener("input", updatePalette);
-    els.tokenName.addEventListener("input", updatePalette);
-
-    document.getElementById("copyCssBtn").addEventListener("click", () => copyText(els.cssVarsOut.value, ":root CSS variables"));
-    document.getElementById("copyTwBtn").addEventListener("click", () => copyText(els.twOut.value, "Tailwind v4 @theme block"));
-    document.getElementById("dlCssBtn").addEventListener("click", () => {
-      downloadTextFile(`${(els.tokenName.value || "brand").replace(/[^a-z0-9_-]/gi, "-")}-palette.css`, els.cssVarsOut.value, "text/css;charset=utf-8");
+    document.getElementById("savePresetForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = els.presetNameIn.value.trim() || `${state.fg.toUpperCase()} on ${state.bg.toUpperCase()}`;
+      const preset = normalizeSavedPreset({
+        id: `p-${Date.now()}`,
+        name,
+        fg: state.fg,
+        bg: state.bg,
+        brand: state.brand,
+      });
+      if (!preset) return;
+      savedPresets.unshift(preset);
+      savedPresets = savedPresets.slice(0, 30);
+      const ok = safeSave(STORAGE_PRESETS, savedPresets);
+      els.presetNameIn.value = "";
+      renderSavedPresets();
+      shell.showToast(ok ? `Saved "${preset.name}"` : "Browser storage full — preset kept for this session", ok ? "ok" : "warn");
     });
 
-    updateContrast();
-    updatePalette();
+    document.getElementById("copyExportBtn").addEventListener("click", () => {
+      const payload = getExportPayload();
+      shell.copyText(payload.text, `Copied ${activeExport.toUpperCase()} tokens`);
+    });
+    document.getElementById("downloadExportBtn").addEventListener("click", () => {
+      const payload = getExportPayload();
+      shell.downloadFile(payload.ext, payload.text, payload.mime);
+    });
+    document.getElementById("dlSvgCardBtn").addEventListener("click", () => {
+      if (!currentScale) return;
+      shell.downloadFile(`${currentScale.tokenName}-palette-card.svg`, exportPaletteSvg(currentScale), "image/svg+xml;charset=utf-8");
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener("keydown", (e) => {
+      const inField = ["INPUT", "TEXTAREA", "SELECT"].includes(e.target?.tagName);
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+        if (!inField) {
+          e.preventDefault();
+          if (e.shiftKey) applyStateFromHistory(undoStack.redo());
+          else applyStateFromHistory(undoStack.undo());
+        }
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "y" && !inField) {
+        e.preventDefault();
+        applyStateFromHistory(undoStack.redo());
+      } else if (!inField && !e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        swapColors();
+      }
+    });
+
+    window.addEventListener("beforeunload", () => {
+      if (svgPreviewUrl) URL.revokeObjectURL(svgPreviewUrl);
+    });
+
+    renderQuickPairs();
+    renderSavedPresets();
+    renderAll();
+    syncUndoUi();
+    if (state.cvd !== "normal") cvdTabs.activateById(state.cvd);
+    document.fonts?.ready.then(() => {
+      cvdTabs?.refresh();
+      exportTabs?.refresh();
+    });
   </script>
 </body>
 </html>

@@ -4,39 +4,32 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>About — ForgeDesk</title>
-  <meta name="description" content="About ForgeDesk: practical, zero-login, privacy-first browser utilities and downloadable productivity templates." />
+  <meta name="description" content="About ForgeDesk: commercial-grade, zero-login, privacy-first browser utilities and offline digital kits built for freelancers, developers, and designers." />
   <link rel="canonical" href="https://forgedesk-7pd.pages.dev/about/" />
+  <meta property="og:title" content="About ForgeDesk" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://forgedesk-7pd.pages.dev/about/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/styles.css" />
 </head>
 <body>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="/"><span class="brand-mark">FD</span>ForgeDesk</a>
-      <nav class="nav" aria-label="Primary">
-        <a href="/">All Tools</a>
-        <a href="/tools/invoice-calculator/">Invoice Calc</a>
-        <a href="/about/">About</a>
-        <a href="/contact/">Contact</a>
-      </nav>
-    </div>
-  </header>
-  <main class="container prose">
-    <h1>About ForgeDesk</h1>
-    <p>ForgeDesk builds clean, fast, browser-side tools for freelancers, developers, creators, and everyday problem solvers. Most simple web tasks are buried behind popups, logins, or paywalls—ForgeDesk focuses on direct, distraction-free utilities that work the moment you open them.</p>
-    <h2>Our Principles</h2>
+  <div id="fd-header-slot"></div>
+  <main class="fd-container fd-prose">
+    <span class="fd-badge">About ForgeDesk</span>
+    <h1 style="margin-top:12px">Built for people who actually ship work.</h1>
+    <p>Most simple utility sites are cluttered with deceptive download buttons, login gates, invasive trackers, and slow server round-trips. ForgeDesk takes the opposite approach: clean, desktop-grade browser workbenches that open instantaneously and keep every byte on your device.</p>
+    <h2>Engineering Principles</h2>
     <ul>
-      <li><strong>Private by default:</strong> Inputs stay in your browser—no silent file uploads.</li>
-      <li><strong>Fast on any device:</strong> Lightweight HTML, CSS, and JavaScript tested for desktop and mobile.</li>
-      <li><strong>Honest pricing:</strong> Core browser utilities are free; optional offline bundles and pro templates fund ongoing development.</li>
+      <li><strong>Local-first privacy:</strong> Zero hidden uploads. Invoices, API payloads, CSVs, SVGs, cryptographic keys, and thumbnails stay in browser memory.</li>
+      <li><strong>Commercial-grade depth:</strong> No toy wrappers—real syntax highlighting, collapsible tree explorers, exact decimal math, Undo/Redo, keyboard ergonomics, and real file exports.</li>
+      <li><strong>Sustainable business model:</strong> The browser suite stays free forever; optional one-time offline Pro Kits fund ongoing engineering and new utilities.</li>
     </ul>
+    <h2>Contact</h2>
+    <p>Questions, bug reports, or product suggestions? Email <a href="mailto:forgedeskops.hq@gmail.com">forgedeskops.hq@gmail.com</a> or visit our <a href="/contact/">Support page</a>.</p>
   </main>
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <span>&copy; 2026 ForgeDesk.</span>
-      <div class="footer-links">
-        <a href="/">Home</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/contact/">Contact</a>
-      </div>
-    </div>
-  </footer>
+  <div id="fd-footer-slot"></div>
+  <script type="module">import { initShell } from "/assets/shell.js"; initShell();</script>
 </body>
 </html>
