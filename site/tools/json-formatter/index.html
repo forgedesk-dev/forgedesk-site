@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Free JSON Formatter, Validator, Diff &amp; TypeScript Generator — ForgeDesk</title>
+  <meta name="description" content="Format, validate with line/column errors, minify, sort keys, diff two JSON payloads, and generate nested TypeScript interfaces 100% locally in your browser." />
+  <link rel="canonical" href="https://forgedesk.pages.dev/tools/json-formatter/" />
+  <meta property="og:title" content="Free JSON Formatter, Validator, Diff & TypeScript Generator — ForgeDesk" />
+  <meta property="og:description" content="Zero-login browser JSON workbench: pretty-print, minify, key-sort, structural diff summary, and TypeScript interface generator." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://forgedesk.pages.dev/tools/json-formatter/" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <style>
+    .tab-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .tab-btn[aria-selected="true"] { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; }
+    .code-area {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 0.86rem;
+      line-height: 1.5;
+      tab-size: 2;
+      resize: vertical;
+    }
+    .split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 820px) { .split-grid { grid-template-columns: 1fr; } }
+    .status-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 0.88rem;
+    }
+    .status-box.ok { border-color: rgba(52, 211, 153, 0.45); color: var(--ok); }
+    .status-box.err { border-color: rgba(248, 113, 113, 0.5); color: #f87171; }
+    @media (prefers-color-scheme: light) {
+      .status-box.err { color: #b91c1c; border-color: rgba(185, 28, 28, 0.35); }
+    }
+    .err-snippet {
+      margin: 8px 0 0;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.82rem;
+      overflow-x: auto;
+      white-space: pre;
+    }
+    .inline-opts { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
+    .inline-opts label { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 500; cursor: pointer; }
+    .inline-opts input[type="checkbox"] { width: auto; }
+    .stats-row { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; font-size: 0.84rem; color: var(--muted); }
+    .diff-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .diff-add { background: rgba(52, 211, 153, 0.16); color: var(--ok); }
+    .diff-rem { background: rgba(248, 113, 113, 0.16); color: #f87171; }
+    .diff-chg { background: rgba(96, 165, 250, 0.18); color: var(--accent); }
+    @media (prefers-color-scheme: light) {
+      .diff-rem { color: #b91c1c; }
+    }
+    .mono-cell { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.82rem; word-break: break-word; }
+    .hidden { display: none !important; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "ForgeDesk JSON Formatter, Diff & TypeScript Generator",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Web Browser",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "url": "https://forgedesk.pages.dev/tools/json-formatter/"
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Is my JSON payload uploaded anywhere?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Formatting, validation, key sorting, diffing, and TypeScript interface generation all execute 100% locally in your browser."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does the JSON to TypeScript generator handle arrays of objects?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "It merges all object shapes inside each array, marks keys that appear in only some elements as optional (?), and creates union types for mixed primitive or nullable fields."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/"><span class="brand-mark">FD</span>ForgeDesk</a>
+      <nav class="nav" aria-label="Primary">
+        <a href="/">All Tools</a>
+        <a href="/tools/invoice-calculator/">Invoice Calc</a>
+        <a href="/about/">About</a>
+        <a href="/contact/">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container tool-shell">
+    <span class="badge">100% Browser-Side · Zero Login · Zero Uploads</span>
+    <h1>JSON Formatter, Diff &amp; TypeScript Generator</h1>
+    <p class="lead">Format, validate with exact line/column error pointers, minify, sort keys recursively, compare two JSON payloads side by side, and generate nested TypeScript interfaces—all offline in your browser.</p>
+
+    <div class="tab-bar" role="tablist" aria-label="JSON workbench modes">
+      <button type="button" class="btn btn-sm tab-btn" role="tab" id="tab-format" aria-selected="true" aria-controls="panel-format">Format &amp; Validate</button>
+      <button type="button" class="btn btn-sm tab-btn" role="tab" id="tab-diff" aria-selected="false" aria-controls="panel-diff">Diff Summary</button>
+      <button type="button" class="btn btn-sm tab-btn" role="tab" id="tab-ts" aria-selected="false" aria-controls="panel-ts">JSON → TypeScript</button>
+    </div>
+
+    <section class="card" id="panel-format" role="tabpanel" aria-labelledby="tab-format">
+      <div class="split-grid">
+        <div>
+          <label for="jsonInput">Input JSON</label>
+          <textarea id="jsonInput" class="code-area" rows="15" spellcheck="false" placeholder='{"name":"ForgeDesk","tags":["json","ts"],"active":true}'></textarea>
+        </div>
+        <div>
+          <label for="jsonOutput">Output JSON</label>
+          <textarea id="jsonOutput" class="code-area" rows="15" spellcheck="false" readonly placeholder="Formatted, minified, or key-sorted output appears here..."></textarea>
+        </div>
+      </div>
+
+      <div class="inline-opts">
+        <label for="indentSelect">Indent:
+          <select id="indentSelect" style="width:auto; padding:5px 8px;">
+            <option value="2" selected>2 spaces</option>
+            <option value="4">4 spaces</option>
+            <option value="tab">Tab</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="ciSort" /> Case-insensitive key sort</label>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="btnFormat">Format / Validate</button>
+        <button type="button" class="btn" id="btnMinify">Minify</button>
+        <button type="button" class="btn" id="btnSort">Sort Keys</button>
+        <button type="button" class="btn" id="btnCopyJson">Copy Output</button>
+        <button type="button" class="btn" id="btnDownloadJson">Download .json</button>
+        <button type="button" class="btn btn-sm" id="btnSampleJson">Load Sample</button>
+        <button type="button" class="btn btn-sm" id="btnClearJson">Clear</button>
+      </div>
+
+      <div id="formatStatus" class="status-box hidden" role="status" aria-live="polite"></div>
+      <div id="formatStats" class="stats-row"></div>
+    </section>
+
+    <section class="card hidden" id="panel-diff" role="tabpanel" aria-labelledby="tab-diff">
+      <div class="split-grid">
+        <div>
+          <label for="diffLeft">Left JSON (Before)</label>
+          <textarea id="diffLeft" class="code-area" rows="12" spellcheck="false" placeholder='{"version":1,"debug":true}'></textarea>
+        </div>
+        <div>
+          <label for="diffRight">Right JSON (After)</label>
+          <textarea id="diffRight" class="code-area" rows="12" spellcheck="false" placeholder='{"version":2,"region":"ap-south-1"}'></textarea>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="btnDiff">Compare JSON</button>
+        <button type="button" class="btn" id="btnDiffSwap">Swap Sides</button>
+        <button type="button" class="btn btn-sm" id="btnDiffSample">Load Sample Diff</button>
+      </div>
+
+      <div id="diffStatus" class="status-box hidden" role="status" aria-live="polite"></div>
+      <div id="diffResults" class="mt-12"></div>
+    </section>
+
+    <section class="card hidden" id="panel-ts" role="tabpanel" aria-labelledby="tab-ts">
+      <div class="split-grid">
+        <div>
+          <label for="tsInput">Input JSON</label>
+          <textarea id="tsInput" class="code-area" rows="15" spellcheck="false" placeholder='{"id":1,"profile":{"name":"Asha","bio":null}}'></textarea>
+        </div>
+        <div>
+          <label for="tsOutput">Generated TypeScript Interfaces</label>
+          <textarea id="tsOutput" class="code-area" rows="15" spellcheck="false" readonly placeholder="export interface Root { ... }"></textarea>
+        </div>
+      </div>
+
+      <div class="inline-opts">
+        <label for="tsRootName">Root interface name:
+          <input id="tsRootName" type="text" value="Root" style="width:180px; padding:5px 8px;" />
+        </label>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="btnGenTs">Generate TypeScript</button>
+        <button type="button" class="btn" id="btnCopyTs">Copy .ts</button>
+        <button type="button" class="btn" id="btnDownloadTs">Download .ts</button>
+        <button type="button" class="btn btn-sm" id="btnTsFromMain">Copy from Format Tab</button>
+      </div>
+
+      <div id="tsStatus" class="status-box hidden" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="card cta-strip">
+      <h3>Coming Soon: Indie Dev Toolkit Bundle</h3>
+      <p>We are putting together an offline developer utility pack with printable API/Regex/SQL cheat sheets, reusable starter templates, and batch CLI scripts. Follow updates on <a href="/">the ForgeDesk hub</a>.</p>
+    </section>
+
+    <section class="faq">
+      <h2>Frequently Asked Questions</h2>
+      <details>
+        <summary>Does this tool send my JSON or API responses to a server?</summary>
+        <p>No. Every operation runs directly in your browser using JavaScript. Sensitive tokens, configs, and payloads never leave your device.</p>
+      </details>
+      <details>
+        <summary>How does key sorting handle arrays?</summary>
+        <p>Object keys are sorted recursively at every nesting depth while preserving the exact order of elements inside arrays.</p>
+      </details>
+      <details>
+        <summary>What if a JSON error only shows a character position?</summary>
+        <p>ForgeDesk converts the character offset into a 1-based line and column number and highlights the exact line with a caret pointer so you can fix syntax errors quickly.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>&copy; 2026 ForgeDesk. Fast, private browser utilities.</span>
+      <div class="footer-links">
+        <a href="/about/">About</a>
+        <a href="/privacy/">Privacy</a>
+        <a href="/terms/">Terms</a>
+        <a href="/contact/">Contact</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module">
+    import {
+      formatJson,
+      minifyJson,
+      formatSortedJson,
+      diffJsonStrings,
+      jsonStringToTypeScript,
+    } from "./tool.js";
+    import { downloadTextFile } from "/assets/app.js";
+
+    const SAMPLE_JSON = JSON.stringify(
+      {
+        service: "forgedesk-api",
+        version: 2,
+        active: true,
+        "x-region": "ap-south-1",
+        owner: { name: "Dev Team", email: "team@example.com" },
+        endpoints: [
+          { path: "/health", method: "GET", auth: false },
+          { path: "/invoices", method: "POST", auth: true, rateLimit: 60 },
+        ],
+        notes: null,
+      },
+      null,
+      2
+    );
+
+    const tabs = ["format", "diff", "ts"];
+    tabs.forEach((id) => {
+      document.getElementById(`tab-${id}`).addEventListener("click", () => {
+        tabs.forEach((other) => {
+          const active = other === id;
+          document.getElementById(`tab-${other}`).setAttribute("aria-selected", String(active));
+          document.getElementById(`panel-${other}`).classList.toggle("hidden", !active);
+        });
+      });
+    });
+
+    function showStatus(el, ok, message, snippet = "") {
+      el.classList.remove("hidden", "ok", "err");
+      el.classList.add(ok ? "ok" : "err");
+      el.textContent = message;
+      if (snippet) {
+        const pre = document.createElement("pre");
+        pre.className = "err-snippet";
+        pre.textContent = snippet;
+        el.appendChild(pre);
+      }
+    }
+
+    async function copyText(text, statusEl, label) {
+      if (!text) {
+        showStatus(statusEl, false, `Nothing to copy for ${label}.`);
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        showStatus(statusEl, true, `${label} copied to clipboard.`);
+      } catch {
+        showStatus(statusEl, false, "Clipboard permission denied. Select the output text and press Ctrl+C.");
+      }
+    }
+
+    const jsonInput = document.getElementById("jsonInput");
+    const jsonOutput = document.getElementById("jsonOutput");
+    const indentSelect = document.getElementById("indentSelect");
+    const ciSort = document.getElementById("ciSort");
+    const formatStatus = document.getElementById("formatStatus");
+    const formatStats = document.getElementById("formatStats");
+
+    jsonInput.value = SAMPLE_JSON;
+
+    function renderStats(stats) {
+      formatStats.textContent = "";
+      if (!stats) return;
+      [
+        `Type: ${stats.topLevelType}`,
+        `Keys: ${stats.keys}`,
+        `Max depth: ${stats.maxDepth}`,
+        `Chars: ${stats.characters.toLocaleString()}`,
+        `UTF-8 bytes: ${stats.bytes.toLocaleString()}`,
+      ].forEach((txt) => {
+        const span = document.createElement("span");
+        span.textContent = txt;
+        formatStats.appendChild(span);
+      });
+    }
+
+    function applyFormatResult(res, okLabel) {
+      if (!res.ok) {
+        jsonOutput.value = "";
+        renderStats(null);
+        const loc = res.error.line ? ` (Line ${res.error.line}, Column ${res.error.column})` : "";
+        showStatus(formatStatus, false, `Invalid JSON${loc}: ${res.error.message}`, res.error.snippet);
+        return;
+      }
+      jsonOutput.value = res.output;
+      renderStats(res.stats);
+      showStatus(formatStatus, true, `Valid JSON — ${okLabel}.`);
+    }
+
+    document.getElementById("btnFormat").addEventListener("click", () => {
+      applyFormatResult(formatJson(jsonInput.value, indentSelect.value), "formatted");
+    });
+    document.getElementById("btnMinify").addEventListener("click", () => {
+      applyFormatResult(minifyJson(jsonInput.value), "minified");
+    });
+    document.getElementById("btnSort").addEventListener("click", () => {
+      applyFormatResult(
+        formatSortedJson(jsonInput.value, indentSelect.value, { caseInsensitive: ciSort.checked }),
+        "keys sorted recursively"
+      );
+    });
+    document.getElementById("btnCopyJson").addEventListener("click", () => {
+      copyText(jsonOutput.value, formatStatus, "JSON output");
+    });
+    document.getElementById("btnDownloadJson").addEventListener("click", () => {
+      const content = jsonOutput.value || jsonInput.value;
+      if (!content.trim()) {
+        showStatus(formatStatus, false, "No JSON available to download.");
+        return;
+      }
+      downloadTextFile("formatted.json", content, "application/json;charset=utf-8");
+    });
+    document.getElementById("btnSampleJson").addEventListener("click", () => {
+      jsonInput.value = SAMPLE_JSON;
+      applyFormatResult(formatJson(jsonInput.value, indentSelect.value), "sample loaded");
+    });
+    document.getElementById("btnClearJson").addEventListener("click", () => {
+      jsonInput.value = "";
+      jsonOutput.value = "";
+      renderStats(null);
+      formatStatus.classList.add("hidden");
+    });
+
+    // Diff tab
+    const diffLeft = document.getElementById("diffLeft");
+    const diffRight = document.getElementById("diffRight");
+    const diffStatus = document.getElementById("diffStatus");
+    const diffResults = document.getElementById("diffResults");
+
+    function loadSampleDiff() {
+      diffLeft.value = JSON.stringify({ name: "ForgeDesk", version: 1, features: ["format", "minify"], debug: true }, null, 2);
+      diffRight.value = JSON.stringify({ name: "ForgeDesk", version: 2, features: ["format", "diff", "ts"], region: "global" }, null, 2);
+    }
+    loadSampleDiff();
+
+    function renderDiff() {
+      diffResults.textContent = "";
+      const res = diffJsonStrings(diffLeft.value, diffRight.value);
+      if (!res.ok) {
+        const loc = res.error.line ? ` (Line ${res.error.line}, Column ${res.error.column})` : "";
+        showStatus(diffStatus, false, `Invalid ${res.side} JSON${loc}: ${res.error.message}`, res.error.snippet);
+        return;
+      }
+      const { added, removed, changed, summary } = res.diff;
+      if (summary.identical) {
+        showStatus(diffStatus, true, "Identical JSON structures — 0 differences found.");
+        return;
+      }
+      showStatus(
+        diffStatus,
+        true,
+        `${summary.total} difference(s): +${summary.added} added, -${summary.removed} removed, ~${summary.changed} changed.`
+      );
+
+      const table = document.createElement("table");
+      table.className = "items-table";
+      table.setAttribute("aria-label", "JSON diff summary");
+      const thead = document.createElement("thead");
+      const hrow = document.createElement("tr");
+      ["Type", "Path", "Before", "After"].forEach((h) => {
+        const th = document.createElement("th");
+        th.textContent = h;
+        hrow.appendChild(th);
+      });
+      thead.appendChild(hrow);
+      table.appendChild(thead);
+
+      const tbody = document.createElement("tbody");
+      const addRow = (type, cls, path, before, after) => {
+        const tr = document.createElement("tr");
+        const tdType = document.createElement("td");
+        const badge = document.createElement("span");
+        badge.className = `diff-badge ${cls}`;
+        badge.textContent = type;
+        tdType.appendChild(badge);
+
+        const tdPath = document.createElement("td");
+        tdPath.className = "mono-cell";
+        tdPath.textContent = path;
+
+        const tdBefore = document.createElement("td");
+        tdBefore.className = "mono-cell";
+        tdBefore.textContent = before;
+
+        const tdAfter = document.createElement("td");
+        tdAfter.className = "mono-cell";
+        tdAfter.textContent = after;
+
+        tr.append(tdType, tdPath, tdBefore, tdAfter);
+        tbody.appendChild(tr);
+      };
+
+      added.forEach((e) => addRow("Added", "diff-add", e.path, "—", JSON.stringify(e.value)));
+      removed.forEach((e) => addRow("Removed", "diff-rem", e.path, JSON.stringify(e.value), "—"));
+      changed.forEach((e) => addRow("Changed", "diff-chg", e.path, JSON.stringify(e.before), JSON.stringify(e.after)));
+
+      table.appendChild(tbody);
+      diffResults.appendChild(table);
+    }
+
+    document.getElementById("btnDiff").addEventListener("click", renderDiff);
+    document.getElementById("btnDiffSwap").addEventListener("click", () => {
+      const tmp = diffLeft.value;
+      diffLeft.value = diffRight.value;
+      diffRight.value = tmp;
+      renderDiff();
+    });
+    document.getElementById("btnDiffSample").addEventListener("click", () => {
+      loadSampleDiff();
+      renderDiff();
+    });
+
+    // TypeScript tab
+    const tsInput = document.getElementById("tsInput");
+    const tsOutput = document.getElementById("tsOutput");
+    const tsRootName = document.getElementById("tsRootName");
+    const tsStatus = document.getElementById("tsStatus");
+
+    tsInput.value = SAMPLE_JSON;
+
+    function runTsGen() {
+      const res = jsonStringToTypeScript(tsInput.value, tsRootName.value || "Root");
+      if (!res.ok) {
+        tsOutput.value = "";
+        const loc = res.error.line ? ` (Line ${res.error.line}, Column ${res.error.column})` : "";
+        showStatus(tsStatus, false, `Invalid JSON${loc}: ${res.error.message}`, res.error.snippet);
+        return;
+      }
+      tsOutput.value = res.code;
+      showStatus(tsStatus, true, "TypeScript interfaces generated successfully.");
+    }
+
+    document.getElementById("btnGenTs").addEventListener("click", runTsGen);
+    document.getElementById("btnCopyTs").addEventListener("click", () => {
+      copyText(tsOutput.value, tsStatus, "TypeScript code");
+    });
+    document.getElementById("btnDownloadTs").addEventListener("click", () => {
+      if (!tsOutput.value.trim()) {
+        showStatus(tsStatus, false, "Generate TypeScript output before downloading.");
+        return;
+      }
+      const safeName = (tsRootName.value || "types").replace(/[^A-Za-z0-9_-]/g, "_").toLowerCase() || "types";
+      downloadTextFile(`${safeName}.ts`, tsOutput.value + "\n", "text/typescript;charset=utf-8");
+    });
+    document.getElementById("btnTsFromMain").addEventListener("click", () => {
+      tsInput.value = jsonInput.value;
+      runTsGen();
+    });
+
+    // Initial render
+    applyFormatResult(formatJson(jsonInput.value, indentSelect.value), "sample loaded");
+  </script>
+</body>
+</html>

@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Free CSS Clamp, px-to-rem &amp; DPI Print Size Calculator — ForgeDesk</title>
+  <meta name="description" content="Generate fluid CSS clamp() typography formulas with live viewport slider preview, convert px/rem/em/pt units, and calculate exact pixels to inches/cm/mm at 72, 150, 300, or 600 DPI with A4/A3/Letter/4x6 presets." />
+  <link rel="canonical" href="https://forgedesk.pages.dev/tools/css-clamp-dpi/" />
+  <meta property="og:title" content="Free CSS Clamp, px-to-rem & DPI Print Size Calculator — ForgeDesk" />
+  <meta property="og:description" content="Fluid CSS clamp() builder with live slider preview, px↔rem↔em converter, and print DPI calculator for A4, A3, Letter, and 4x6 photos." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://forgedesk.pages.dev/tools/css-clamp-dpi/" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "ForgeDesk CSS Clamp, px-to-rem & DPI Print Size Calculator",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Web Browser",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "url": "https://forgedesk.pages.dev/tools/css-clamp-dpi/"
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How is the CSS clamp() slope and intercept calculated?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The linear slope equals (maxSize - minSize) / (maxViewport - minViewport), expressed in vw (slope × 100). The y-intercept equals minSize - slope × minViewport, converted to rem by dividing by the root font size."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What pixel dimensions are needed for A4 at 300 DPI?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A4 measures 210 × 297 mm (8.268 × 11.693 in). At 300 DPI, that equals 2480 × 3508 pixels."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+  <style>
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9rem; }
+    .output-banner {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 12px 0;
+    }
+    .output-banner code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.96rem; color: var(--accent); word-break: break-all; }
+    .live-stage {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-top: 12px;
+      overflow-wrap: break-word;
+    }
+    .unit-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .unit-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--text);
+      font-family: inherit;
+    }
+    .unit-card:hover { border-color: var(--accent); }
+    .unit-card .u-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; display: block; }
+    .unit-card .u-val { font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums; display: block; margin-top: 2px; }
+    input[type="range"] { padding: 0; border: none; background: transparent; accent-color: var(--accent-strong); }
+    .section-gap { margin-top: 24px; }
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .result-tile {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .result-tile .k { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; display: block; }
+    .result-tile .v { font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/"><span class="brand-mark">FD</span>ForgeDesk</a>
+      <nav class="nav" aria-label="Primary">
+        <a href="/">All Tools</a>
+        <a href="/tools/invoice-calculator/">Invoice Calc</a>
+        <a href="/about/">About</a>
+        <a href="/contact/">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container tool-shell">
+    <span class="badge">100% Browser-Side · Responsive Type &amp; Print Math</span>
+    <h1>CSS Clamp, px-to-rem &amp; DPI Print Size Calculator</h1>
+    <p class="lead">Build fluid CSS <code>clamp()</code> typography formulas with a live viewport preview, convert <code>px ↔ rem ↔ em ↔ pt</code>, and compute exact print dimensions across 72/150/300/600 DPI with A4, A3, Letter, and 4×6 presets.</p>
+
+    <section class="card" aria-label="CSS clamp fluid typography generator">
+      <h2 style="margin-top:0;">1. Fluid CSS <code>clamp()</code> Generator</h2>
+      <div class="actions" style="margin:0 0 14px;">
+        <button type="button" class="btn btn-sm" data-clamp="body">Body</button>
+        <button type="button" class="btn btn-sm" data-clamp="h3">H3</button>
+        <button type="button" class="btn btn-sm" data-clamp="h2">H2</button>
+        <button type="button" class="btn btn-sm" data-clamp="h1">H1</button>
+        <button type="button" class="btn btn-sm" data-clamp="hero">Hero</button>
+      </div>
+
+      <div class="form-row">
+        <div>
+          <label for="minSize">Min Size (px)</label>
+          <input id="minSize" type="number" step="0.5" value="20" />
+        </div>
+        <div>
+          <label for="maxSize">Max Size (px)</label>
+          <input id="maxSize" type="number" step="0.5" value="44" />
+        </div>
+        <div>
+          <label for="minVp">Min Viewport (px)</label>
+          <input id="minVp" type="number" step="10" value="360" />
+        </div>
+        <div>
+          <label for="maxVp">Max Viewport (px)</label>
+          <input id="maxVp" type="number" step="10" value="1280" />
+        </div>
+        <div>
+          <label for="clampRoot">Root Font Size (px)</label>
+          <input id="clampRoot" type="number" min="1" step="1" value="16" />
+        </div>
+        <div>
+          <label for="clampUnit">Output Unit</label>
+          <select id="clampUnit">
+            <option value="rem" selected>rem + vw (recommended)</option>
+            <option value="px">px + vw</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="output-banner">
+        <code id="clampOut">font-size: clamp(1.25rem, 0.663rem + 2.6087vw, 2.75rem);</code>
+        <button type="button" class="btn btn-sm btn-primary" id="copyClampBtn">Copy CSS</button>
+      </div>
+
+      <div>
+        <label for="vpSlider">Simulated Viewport Width: <strong id="vpLabel">820px</strong> → Rendered Size: <strong id="renderPx">32.00px</strong> (<span id="renderRem">2rem</span>)</label>
+        <input id="vpSlider" type="range" min="280" max="1920" step="10" value="820" />
+      </div>
+
+      <div class="live-stage">
+        <div id="liveSample" style="font-weight:800;line-height:1.15;letter-spacing:-0.02em;">Fluid Typography Scales Effortlessly</div>
+      </div>
+      <p class="small muted mt-12" id="clampStatus" role="status" aria-live="polite">Slope and intercept update instantaneously as you type.</p>
+    </section>
+
+    <section class="card section-gap" aria-label="px to rem em pt converter">
+      <h2 style="margin-top:0;">2. <code>px ↔ rem ↔ em ↔ pt</code> Converter</h2>
+      <div class="form-row">
+        <div>
+          <label for="unitVal">Value</label>
+          <input id="unitVal" type="number" step="0.25" value="24" />
+        </div>
+        <div>
+          <label for="fromUnit">From Unit</label>
+          <select id="fromUnit">
+            <option value="px" selected>px (Pixels)</option>
+            <option value="rem">rem (Root em)</option>
+            <option value="em">em (Parent em)</option>
+            <option value="pt">pt (Print points)</option>
+          </select>
+        </div>
+        <div>
+          <label for="rootPx">Root Font Size (px)</label>
+          <input id="rootPx" type="number" min="1" step="1" value="16" />
+        </div>
+        <div>
+          <label for="parentPx">Parent Font Size (px)</label>
+          <input id="parentPx" type="number" min="1" step="1" value="16" />
+        </div>
+      </div>
+
+      <div class="unit-grid">
+        <button type="button" class="unit-card" data-copy-unit="px"><span class="u-label">Pixels</span><span class="u-val" id="outPx">24px</span></button>
+        <button type="button" class="unit-card" data-copy-unit="rem"><span class="u-label">Root em</span><span class="u-val" id="outRem">1.5rem</span></button>
+        <button type="button" class="unit-card" data-copy-unit="em"><span class="u-label">Parent em</span><span class="u-val" id="outEm">1.5em</span></button>
+        <button type="button" class="unit-card" data-copy-unit="pt"><span class="u-label">Print points</span><span class="u-val" id="outPt">18pt</span></button>
+      </div>
+      <p class="small muted mt-12" id="unitStatus" role="status" aria-live="polite">Click any readout card to copy its CSS value.</p>
+    </section>
+
+    <section class="card section-gap" aria-label="DPI print size calculator">
+      <h2 style="margin-top:0;">3. Pixels ↔ Print Size &amp; DPI Calculator</h2>
+      <div class="actions" style="margin:0 0 14px;" id="printPresets"></div>
+
+      <div class="form-row">
+        <div>
+          <label for="dpiMode">Calculation Direction</label>
+          <select id="dpiMode">
+            <option value="print-to-px" selected>Print Size → Pixels</option>
+            <option value="px-to-print">Pixels → Print Size</option>
+          </select>
+        </div>
+        <div>
+          <label for="dpiSelect">DPI Preset</label>
+          <select id="dpiSelect">
+            <option value="72">72 DPI (Screen / Web)</option>
+            <option value="150">150 DPI (Draft / Poster)</option>
+            <option value="300" selected>300 DPI (High-Res Print)</option>
+            <option value="600">600 DPI (Fine Art / Line Art)</option>
+          </select>
+        </div>
+        <div>
+          <label for="dpiCustom">Custom DPI</label>
+          <input id="dpiCustom" type="number" min="1" step="1" value="300" />
+        </div>
+      </div>
+
+      <div id="printInputsRow" class="form-row">
+        <div>
+          <label for="prW">Print Width</label>
+          <input id="prW" type="number" min="0.1" step="0.1" value="210" />
+        </div>
+        <div>
+          <label for="prH">Print Height</label>
+          <input id="prH" type="number" min="0.1" step="0.1" value="297" />
+        </div>
+        <div>
+          <label for="prUnit">Print Unit</label>
+          <select id="prUnit">
+            <option value="mm" selected>Millimeters (mm)</option>
+            <option value="cm">Centimeters (cm)</option>
+            <option value="in">Inches (in)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="pxInputsRow" class="form-row" style="display:none;">
+        <div>
+          <label for="pxW">Image Width (px)</label>
+          <input id="pxW" type="number" min="1" step="1" value="2480" />
+        </div>
+        <div>
+          <label for="pxH">Image Height (px)</label>
+          <input id="pxH" type="number" min="1" step="1" value="3508" />
+        </div>
+      </div>
+
+      <div class="result-grid">
+        <div class="result-tile"><span class="k">Pixels</span><span class="v" id="resPx">2480 × 3508 px</span></div>
+        <div class="result-tile"><span class="k">Inches</span><span class="v" id="resIn">8.268 × 11.693 in</span></div>
+        <div class="result-tile"><span class="k">Centimeters</span><span class="v" id="resCm">21 × 29.7 cm</span></div>
+        <div class="result-tile"><span class="k">Millimeters</span><span class="v" id="resMm">210 × 297 mm</span></div>
+        <div class="result-tile"><span class="k">Megapixels</span><span class="v" id="resMp">8.7 MP</span></div>
+      </div>
+    </section>
+
+    <section class="faq">
+      <h2>Frequently Asked Questions</h2>
+      <details>
+        <summary>Why should I prefer <code>rem + vw</code> inside <code>clamp()</code>?</summary>
+        <p>Using <code>rem</code> respects users who zoom or change their browser base font size for accessibility, while adding a <code>vw</code> term smoothly scales text across viewport widths.</p>
+      </details>
+      <details>
+        <summary>What DPI should I choose for print exports?</summary>
+        <p>Use 300 DPI for flyers, magazines, books, and photo prints, 150 DPI for large posters viewed from a distance, 600 DPI for crisp line art or stamps, and 72 DPI for web/screen mockups.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>&copy; 2026 ForgeDesk. Fast, private browser utilities.</span>
+      <div class="footer-links">
+        <a href="/about/">About</a>
+        <a href="/privacy/">Privacy</a>
+        <a href="/terms/">Terms</a>
+        <a href="/contact/">Contact</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module">
+    import {
+      CLAMP_PRESETS,
+      PRINT_PRESETS,
+      calculateClamp,
+      evaluateClampAt,
+      convertUnits,
+      pixelsToPrint,
+      printToPixels,
+    } from "./tool.js";
+
+    // --- 1. Clamp ---
+    const cEls = {
+      minSize: document.getElementById("minSize"),
+      maxSize: document.getElementById("maxSize"),
+      minVp: document.getElementById("minVp"),
+      maxVp: document.getElementById("maxVp"),
+      root: document.getElementById("clampRoot"),
+      unit: document.getElementById("clampUnit"),
+      out: document.getElementById("clampOut"),
+      slider: document.getElementById("vpSlider"),
+      vpLabel: document.getElementById("vpLabel"),
+      renderPx: document.getElementById("renderPx"),
+      renderRem: document.getElementById("renderRem"),
+      sample: document.getElementById("liveSample"),
+      status: document.getElementById("clampStatus"),
+    };
+
+    function updateClamp() {
+      const res = calculateClamp({
+        minSize: cEls.minSize.value,
+        maxSize: cEls.maxSize.value,
+        minViewport: cEls.minVp.value,
+        maxViewport: cEls.maxVp.value,
+        rootFontSize: cEls.root.value,
+        unit: cEls.unit.value,
+      });
+      if (!res) {
+        cEls.out.textContent = "Min and Max viewport widths must differ.";
+        return;
+      }
+      cEls.out.textContent = res.cssSnippet;
+      const vp = Number(cEls.slider.value);
+      const evalRes = evaluateClampAt(res, vp);
+      cEls.vpLabel.textContent = `${vp}px`;
+      cEls.renderPx.textContent = `${evalRes.px.toFixed(2)}px`;
+      cEls.renderRem.textContent = `${evalRes.rem}rem`;
+      cEls.sample.style.fontSize = `${Math.min(96, Math.max(10, evalRes.px))}px`;
+    }
+
+    document.querySelectorAll("[data-clamp]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const p = CLAMP_PRESETS.find((x) => x.id === btn.dataset.clamp);
+        if (!p) return;
+        cEls.minSize.value = p.minSize;
+        cEls.maxSize.value = p.maxSize;
+        cEls.minVp.value = p.minViewport;
+        cEls.maxVp.value = p.maxViewport;
+        updateClamp();
+      });
+    });
+
+    [cEls.minSize, cEls.maxSize, cEls.minVp, cEls.maxVp, cEls.root, cEls.unit, cEls.slider]
+      .forEach((el) => el.addEventListener("input", updateClamp));
+
+    document.getElementById("copyClampBtn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(cEls.out.textContent);
+        cEls.status.textContent = "Copied CSS clamp() rule to clipboard.";
+      } catch {
+        cEls.status.textContent = "Clipboard unavailable — copy the snippet manually.";
+      }
+    });
+
+    // --- 2. Unit Converter ---
+    const uEls = {
+      val: document.getElementById("unitVal"),
+      from: document.getElementById("fromUnit"),
+      root: document.getElementById("rootPx"),
+      parent: document.getElementById("parentPx"),
+      px: document.getElementById("outPx"),
+      rem: document.getElementById("outRem"),
+      em: document.getElementById("outEm"),
+      pt: document.getElementById("outPt"),
+      status: document.getElementById("unitStatus"),
+    };
+
+    function updateUnits() {
+      const res = convertUnits({
+        value: uEls.val.value,
+        fromUnit: uEls.from.value,
+        rootFontSize: uEls.root.value,
+        parentFontSize: uEls.parent.value,
+      });
+      if (!res) return;
+      uEls.px.textContent = `${res.px}px`;
+      uEls.rem.textContent = `${res.rem}rem`;
+      uEls.em.textContent = `${res.em}em`;
+      uEls.pt.textContent = `${res.pt}pt`;
+    }
+
+    [uEls.val, uEls.from, uEls.root, uEls.parent].forEach((el) => el.addEventListener("input", updateUnits));
+    document.querySelectorAll("[data-copy-unit]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const key = btn.dataset.copyUnit;
+        const text = uEls[key].textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          uEls.status.textContent = `Copied ${text}.`;
+        } catch {
+          uEls.status.textContent = `Clipboard unavailable — copy ${text} manually.`;
+        }
+      });
+    });
+
+    // --- 3. DPI Calculator ---
+    const dEls = {
+      mode: document.getElementById("dpiMode"),
+      dpiSelect: document.getElementById("dpiSelect"),
+      dpiCustom: document.getElementById("dpiCustom"),
+      printRow: document.getElementById("printInputsRow"),
+      pxRow: document.getElementById("pxInputsRow"),
+      prW: document.getElementById("prW"),
+      prH: document.getElementById("prH"),
+      prUnit: document.getElementById("prUnit"),
+      pxW: document.getElementById("pxW"),
+      pxH: document.getElementById("pxH"),
+      resPx: document.getElementById("resPx"),
+      resIn: document.getElementById("resIn"),
+      resCm: document.getElementById("resCm"),
+      resMm: document.getElementById("resMm"),
+      resMp: document.getElementById("resMp"),
+      presets: document.getElementById("printPresets"),
+    };
+
+    PRINT_PRESETS.forEach((p) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn btn-sm";
+      btn.textContent = p.label.split(" (")[0];
+      btn.title = p.label;
+      btn.addEventListener("click", () => {
+        dEls.mode.value = "print-to-px";
+        dEls.prW.value = p.width;
+        dEls.prH.value = p.height;
+        dEls.prUnit.value = p.unit;
+        updateDpi();
+      });
+      dEls.presets.appendChild(btn);
+    });
+
+    function updateDpi() {
+      const isPrintToPx = dEls.mode.value === "print-to-px";
+      dEls.printRow.style.display = isPrintToPx ? "" : "none";
+      dEls.pxRow.style.display = isPrintToPx ? "none" : "";
+
+      const dpi = Number(dEls.dpiCustom.value) || 300;
+      const res = isPrintToPx
+        ? printToPixels({ width: dEls.prW.value, height: dEls.prH.value, unit: dEls.prUnit.value, dpi })
+        : pixelsToPrint({ widthPx: dEls.pxW.value, heightPx: dEls.pxH.value, dpi });
+
+      if (!res) return;
+      dEls.resPx.textContent = `${res.widthPx} × ${res.heightPx} px`;
+      dEls.resIn.textContent = `${res.widthIn} × ${res.heightIn} in`;
+      dEls.resCm.textContent = `${res.widthCm} × ${res.heightCm} cm`;
+      dEls.resMm.textContent = `${res.widthMm} × ${res.heightMm} mm`;
+      dEls.resMp.textContent = `${res.megapixels} MP`;
+    }
+
+    dEls.dpiSelect.addEventListener("change", () => {
+      dEls.dpiCustom.value = dEls.dpiSelect.value;
+      updateDpi();
+    });
+    [dEls.mode, dEls.dpiCustom, dEls.prW, dEls.prH, dEls.prUnit, dEls.pxW, dEls.pxH]
+      .forEach((el) => el.addEventListener("input", updateDpi));
+
+    updateClamp();
+    updateUnits();
+    updateDpi();
+  </script>
+</body>
+</html>

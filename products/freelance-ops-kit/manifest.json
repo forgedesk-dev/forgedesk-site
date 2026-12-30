@@ -1,0 +1,88 @@
+{
+  "product": "Freelance Client Ops Kit",
+  "sku": "T007",
+  "version": "v1.0",
+  "price_usd": 12,
+  "built_at": "2026-12-30T06:07:48.060943Z",
+  "files": [
+    {
+      "name": "ForgeDesk_Freelance_Ops_Tracker.xlsx",
+      "size_bytes": 24916,
+      "sha256": "799f3679e85dca41d56dc7856cb87481a3408fdc3ffb2574dc567d3d53bf2ff0"
+    },
+    {
+      "name": "ForgeDesk_Invoice_Template.pdf",
+      "size_bytes": 69815,
+      "sha256": "77b92feaf52ac3eb614bf6b30aa424f2f868af6d0ec0e2fc2856d19a02c3fa73"
+    },
+    {
+      "name": "ForgeDesk_Client_Onboarding_Checklist.pdf",
+      "size_bytes": 52447,
+      "sha256": "f720de64cf6e69994c51e6834edef1a03831fc61e4f597a7ed149687ffbfdefc"
+    },
+    {
+      "name": "preview_cover.png",
+      "size_bytes": 83146,
+      "sha256": "bd39c6748042dc230c318387a4b4533a162c1651f4e3d9f5f216dc75e1a13dcb"
+    },
+    {
+      "name": "BUYER_QUICK_START.md",
+      "size_bytes": 1793,
+      "sha256": "5131e2cbc4646620cc93a0ed14fabd2671857470f43206b9dd65febaad396b2b"
+    },
+    {
+      "name": "ForgeDesk_Freelance_Client_Ops_Kit_v1.zip",
+      "size_bytes": 136430,
+      "sha256": "dfbde0b5fdb97624521d64912b97dd7901ba9352f608ed54bfd8a3ec51781907"
+    }
+  ],
+  "zip_contents": [
+    "ForgeDesk_Freelance_Ops_Tracker.xlsx",
+    "ForgeDesk_Invoice_Template.pdf",
+    "ForgeDesk_Client_Onboarding_Checklist.pdf",
+    "BUYER_QUICK_START.md"
+  ],
+  "excel_verification": {
+    "sheets": {
+      "Dashboard": {
+        "rows": 23,
+        "cols": 9,
+        "formulas": 86,
+        "charts": 2
+      },
+      "Income_Log": {
+        "rows": 38,
+        "cols": 12,
+        "formulas": 36,
+        "charts": 0
+      },
+      "Expense_Log": {
+        "rows": 40,
+        "cols": 12,
+        "formulas": 73,
+        "charts": 0
+      },
+      "Clients": {
+        "rows": 24,
+        "cols": 12,
+        "formulas": 57,
+        "charts": 0
+      },
+      "Tax_Reserve": {
+        "rows": 26,
+        "cols": 6,
+        "formulas": 8,
+        "charts": 0
+      }
+    },
+    "total_formulas": 260,
+    "verified_no_bad_tokens": true
+  },
+  "sample_arithmetic_check": {
+    "sample_paid_income": 40325.0,
+    "sample_unpaid_overdue": 5300.0,
+    "sample_total_expenses": 3249.89,
+    "sample_deductible_expenses": 3231.39,
+    "sample_net_profit": 37075.11
+  }
+}

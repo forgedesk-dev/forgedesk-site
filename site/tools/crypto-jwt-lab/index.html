@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Free Offline UUID v4, Password, SHA-256/512 &amp; JWT Decoder — ForgeDesk</title>
+  <meta name="description" content="100% offline Web Crypto utility: bulk UUID v4 generator (1-50), CSPRNG password generator with entropy readout, SHA-256/SHA-512 hashing, and JWT header/payload decoder." />
+  <link rel="canonical" href="https://forgedesk.pages.dev/tools/crypto-jwt-lab/" />
+  <meta property="og:title" content="Free Offline Crypto & JWT Lab — ForgeDesk" />
+  <meta property="og:description" content="Generate UUID v4s and CSPRNG passwords, compute SHA-256/512 hashes, and inspect JWT headers/payloads with zero network calls." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://forgedesk.pages.dev/tools/crypto-jwt-lab/" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <style>
+    .lab-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 860px) { .lab-grid { grid-template-columns: 1fr; } }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 0.86rem;
+      line-height: 1.5;
+    }
+    .inline-opts { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
+    .inline-opts label { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 500; cursor: pointer; }
+    .inline-opts input[type="checkbox"] { width: auto; }
+    .warn-banner {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      background: rgba(251, 191, 36, 0.12);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin: 10px 0;
+    }
+    .status-box {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 0.86rem;
+    }
+    .status-box.ok { border-color: rgba(52, 211, 153, 0.45); color: var(--ok); }
+    .status-box.err { border-color: rgba(248, 113, 113, 0.5); color: #f87171; }
+    @media (prefers-color-scheme: light) {
+      .status-box.err { color: #b91c1c; border-color: rgba(185, 28, 28, 0.35); }
+    }
+    .meter-track {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .meter-fill { height: 100%; border-radius: 999px; background: var(--ok); transition: width 0.2s ease; }
+    .claim-list { display: grid; gap: 8px; margin-top: 12px; }
+    .claim-row {
+      display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 8px 10px; border-radius: 8px; background: var(--surface-2); font-size: 0.85rem;
+    }
+    .hidden { display: none !important; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "ForgeDesk Offline Crypto & JWT Lab",
+        "applicationCategory": "SecurityApplication",
+        "operatingSystem": "Web Browser",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "url": "https://forgedesk.pages.dev/tools/crypto-jwt-lab/"
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Does the JWT decoder verify the token signature?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. This tool is decode-only and never verifies JWT signatures. Never trust decoded claims for authentication or authorization without server-side signature verification."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does this tool make any network requests?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. UUID generation, password generation, SHA-256/SHA-512 hashing, and JWT decoding all run 100% offline using your browser's native Web Crypto API."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/"><span class="brand-mark">FD</span>ForgeDesk</a>
+      <nav class="nav" aria-label="Primary">
+        <a href="/">All Tools</a>
+        <a href="/tools/invoice-calculator/">Invoice Calc</a>
+        <a href="/about/">About</a>
+        <a href="/contact/">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container tool-shell">
+    <span class="badge">100% Offline Web Crypto · Zero Network Calls</span>
+    <h1>Crypto &amp; JWT Lab</h1>
+    <p class="lead">Generate bulk UUID v4 IDs, cryptographically secure passwords with entropy readout, SHA-256 / SHA-512 hashes, and inspect JWT headers and payloads—everything runs locally via Web Crypto.</p>
+
+    <div class="lab-grid">
+      <section class="card" aria-label="UUID v4 generator">
+        <h2 style="margin-top:0;">UUID v4 Generator (Bulk 1–50)</h2>
+        <div class="form-row">
+          <div>
+            <label for="uuidCount">Count (1–50)</label>
+            <input id="uuidCount" type="number" min="1" max="50" value="5" />
+          </div>
+        </div>
+        <div class="inline-opts">
+          <label><input type="checkbox" id="uuidUpper" /> Uppercase</label>
+          <label><input type="checkbox" id="uuidHyphens" checked /> Include hyphens</label>
+        </div>
+        <textarea id="uuidOut" class="mono" rows="6" readonly aria-label="Generated UUIDs"></textarea>
+        <div class="actions">
+          <button type="button" class="btn btn-primary" id="btnGenUuid">Generate UUIDs</button>
+          <button type="button" class="btn btn-sm" id="btnCopyUuid">Copy</button>
+        </div>
+        <div id="uuidStatus" class="status-box hidden" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="card" aria-label="CSPRNG secure password generator">
+        <h2 style="margin-top:0;">CSPRNG Password Generator</h2>
+        <div class="form-row">
+          <div>
+            <label for="pwLen">Length: <strong id="pwLenLabel">20</strong></label>
+            <input id="pwLen" type="range" min="6" max="128" value="20" />
+          </div>
+        </div>
+        <div class="inline-opts">
+          <label><input type="checkbox" id="pwUpper" checked /> A–Z</label>
+          <label><input type="checkbox" id="pwLower" checked /> a–z</label>
+          <label><input type="checkbox" id="pwDigits" checked /> 0–9</label>
+          <label><input type="checkbox" id="pwSymbols" checked /> Symbols</label>
+          <label><input type="checkbox" id="pwNoAmbig" /> Exclude O0l1I|</label>
+        </div>
+        <input id="pwOut" type="text" class="mono" readonly aria-label="Generated password" />
+        <div class="meter-track" aria-hidden="true"><div id="pwMeter" class="meter-fill" style="width:90%;"></div></div>
+        <p class="small muted mt-12" id="pwEntropy" role="status" aria-live="polite"></p>
+        <div class="actions">
+          <button type="button" class="btn btn-primary" id="btnGenPw">Generate Password</button>
+          <button type="button" class="btn btn-sm" id="btnCopyPw">Copy</button>
+        </div>
+      </section>
+    </div>
+
+    <section class="card mt-12" aria-label="SHA-256 and SHA-512 text hasher">
+      <h2 style="margin-top:0;">SHA-256 / SHA-512 Text Hash</h2>
+      <div class="form-row">
+        <div style="grid-column: 1 / -1;">
+          <label for="hashInput">Input Text (UTF-8)</label>
+          <textarea id="hashInput" class="mono" rows="3" placeholder="Type or paste text to hash locally..."></textarea>
+        </div>
+        <div>
+          <label for="hashAlgo">Algorithm</label>
+          <select id="hashAlgo">
+            <option value="SHA-256">SHA-256 (256-bit)</option>
+            <option value="SHA-512">SHA-512 (512-bit)</option>
+          </select>
+        </div>
+      </div>
+      <div class="mt-12">
+        <label for="hashOut">Hex Digest</label>
+        <input id="hashOut" type="text" class="mono" readonly aria-label="Hash digest" />
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="btnHash">Compute Hash</button>
+        <button type="button" class="btn btn-sm" id="btnCopyHash">Copy Digest</button>
+      </div>
+      <div id="hashStatus" class="status-box hidden" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="card mt-12" aria-label="JWT header and payload decoder">
+      <h2 style="margin-top:0;">JWT Header / Payload Decoder</h2>
+      <div class="warn-banner" role="alert">Decode only — signature is NOT verified. Do not paste production secrets unnecessarily and never trust unverified claims.</div>
+      <label for="jwtInput">JWT Token (optional <code>Bearer </code> prefix accepted)</label>
+      <textarea id="jwtInput" class="mono" rows="3" spellcheck="false" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."></textarea>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="btnDecodeJwt">Decode JWT</button>
+        <button type="button" class="btn btn-sm" id="btnSampleJwt">Load Sample JWT</button>
+        <button type="button" class="btn btn-sm" id="btnClearJwt">Clear</button>
+      </div>
+      <div id="jwtStatus" class="status-box hidden" role="status" aria-live="polite"></div>
+      <div class="lab-grid mt-12">
+        <div>
+          <label for="jwtHeader">Header (JSON)</label>
+          <textarea id="jwtHeader" class="mono" rows="6" readonly></textarea>
+        </div>
+        <div>
+          <label for="jwtPayload">Payload (JSON)</label>
+          <textarea id="jwtPayload" class="mono" rows="6" readonly></textarea>
+        </div>
+      </div>
+      <div id="jwtClaims" class="claim-list"></div>
+    </section>
+
+    <section class="card cta-strip">
+      <h3>Coming Soon: Indie Dev Toolkit Bundle</h3>
+      <p>Looking for an offline developer bundle with security checklists, quick-reference cards, and reusable templates? Watch for launches on <a href="/">the ForgeDesk hub</a>.</p>
+    </section>
+
+    <section class="faq">
+      <h2>Frequently Asked Questions</h2>
+      <details>
+        <summary>How is password randomness generated?</summary>
+        <p>Every character is selected with unbiased rejection sampling over <code>crypto.getRandomValues()</code> (CSPRNG), never <code>Math.random()</code>, then shuffled with Fisher–Yates.</p>
+      </details>
+      <details>
+        <summary>Why does the JWT decoder refuse to say “Valid signature”?</summary>
+        <p>Inspecting a JWT only Base64URL-decodes the header and payload. Without your issuer’s secret or public key and strict algorithm policy, a browser decoder must never claim a token is cryptographically verified.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>&copy; 2026 ForgeDesk. Fast, private browser utilities.</span>
+      <div class="footer-links">
+        <a href="/about/">About</a>
+        <a href="/privacy/">Privacy</a>
+        <a href="/terms/">Terms</a>
+        <a href="/contact/">Contact</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module">
+    import {
+      generateUuidBatch,
+      generateSecurePassword,
+      hashText,
+      decodeJwt,
+    } from "./tool.js";
+
+    function showStatus(el, ok, msg) {
+      el.classList.remove("hidden", "ok", "err");
+      el.classList.add(ok ? "ok" : "err");
+      el.textContent = msg;
+    }
+
+    async function copyText(text, statusEl, label) {
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        if (statusEl) showStatus(statusEl, true, `${label} copied.`);
+      } catch {
+        if (statusEl) showStatus(statusEl, false, "Clipboard access unavailable.");
+      }
+    }
+
+    // UUID generator
+    const uuidCount = document.getElementById("uuidCount");
+    const uuidOut = document.getElementById("uuidOut");
+    const uuidStatus = document.getElementById("uuidStatus");
+
+    function runUuid() {
+      const list = generateUuidBatch(uuidCount.value, {
+        uppercase: document.getElementById("uuidUpper").checked,
+        hyphens: document.getElementById("uuidHyphens").checked,
+      });
+      uuidOut.value = list.join("\n");
+      showStatus(uuidStatus, true, `Generated ${list.length} UUID v4 value(s) locally.`);
+    }
+    document.getElementById("btnGenUuid").addEventListener("click", runUuid);
+    document.getElementById("btnCopyUuid").addEventListener("click", () => copyText(uuidOut.value, uuidStatus, "UUIDs"));
+
+    // Password generator
+    const pwLen = document.getElementById("pwLen");
+    const pwLenLabel = document.getElementById("pwLenLabel");
+    const pwOut = document.getElementById("pwOut");
+    const pwMeter = document.getElementById("pwMeter");
+    const pwEntropy = document.getElementById("pwEntropy");
+
+    function runPw() {
+      pwLenLabel.textContent = pwLen.value;
+      const res = generateSecurePassword({
+        length: Number(pwLen.value),
+        uppercase: document.getElementById("pwUpper").checked,
+        lowercase: document.getElementById("pwLower").checked,
+        digits: document.getElementById("pwDigits").checked,
+        symbols: document.getElementById("pwSymbols").checked,
+        excludeAmbiguous: document.getElementById("pwNoAmbig").checked,
+      });
+      if (!res.ok) {
+        pwOut.value = "";
+        pwMeter.style.width = "0%";
+        pwEntropy.textContent = res.error;
+        return;
+      }
+      pwOut.value = res.password;
+      const pct = Math.min(100, Math.round((res.entropyBits / 128) * 100));
+      pwMeter.style.width = `${pct}%`;
+      pwEntropy.textContent = `Entropy: ~${res.entropyBits} bits (${res.strength}) · Pool size: ${res.poolSize} chars`;
+    }
+    pwLen.addEventListener("input", runPw);
+    document.getElementById("btnGenPw").addEventListener("click", runPw);
+    ["pwUpper", "pwLower", "pwDigits", "pwSymbols", "pwNoAmbig"].forEach((id) => {
+      document.getElementById(id).addEventListener("change", runPw);
+    });
+    document.getElementById("btnCopyPw").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(pwOut.value);
+        pwEntropy.textContent = "Copied! " + pwEntropy.textContent.replace(/^Copied!\s*/, "");
+      } catch {
+        pwEntropy.textContent = "Clipboard access denied. Select password and press Ctrl+C.";
+      }
+    });
+
+    // SHA-256 / SHA-512 Hasher
+    const hashInput = document.getElementById("hashInput");
+    const hashAlgo = document.getElementById("hashAlgo");
+    const hashOut = document.getElementById("hashOut");
+    const hashStatus = document.getElementById("hashStatus");
+
+    async function runHash() {
+      try {
+        const res = await hashText(hashInput.value, hashAlgo.value);
+        hashOut.value = res.hex;
+        showStatus(hashStatus, true, `${res.algorithm} computed locally (${res.hex.length} hex chars / ${res.bits} bits).`);
+      } catch (err) {
+        hashOut.value = "";
+        showStatus(hashStatus, false, err instanceof Error ? err.message : String(err));
+      }
+    }
+    document.getElementById("btnHash").addEventListener("click", runHash);
+    hashAlgo.addEventListener("change", runHash);
+    document.getElementById("btnCopyHash").addEventListener("click", () => copyText(hashOut.value, hashStatus, "Digest"));
+
+    // JWT Decoder
+    const jwtInput = document.getElementById("jwtInput");
+    const jwtHeader = document.getElementById("jwtHeader");
+    const jwtPayload = document.getElementById("jwtPayload");
+    const jwtStatus = document.getElementById("jwtStatus");
+    const jwtClaims = document.getElementById("jwtClaims");
+
+    function toBase64Url(obj) {
+      const json = JSON.stringify(obj);
+      const bytes = new TextEncoder().encode(json);
+      let bin = "";
+      bytes.forEach((b) => { bin += String.fromCharCode(b); });
+      return btoa(bin).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+    }
+
+    function loadSampleJwt() {
+      const now = Math.floor(Date.now() / 1000);
+      const header = { alg: "HS256", typ: "JWT" };
+      const payload = { sub: "user_12345", name: "ForgeDesk Demo", iat: now - 300, nbf: now - 300, exp: now + 3600 };
+      jwtInput.value = `${toBase64Url(header)}.${toBase64Url(payload)}.unsigned_demo_signature`;
+      runJwt();
+    }
+
+    function runJwt() {
+      jwtClaims.textContent = "";
+      const res = decodeJwt(jwtInput.value);
+      if (!res.ok) {
+        jwtHeader.value = "";
+        jwtPayload.value = "";
+        showStatus(jwtStatus, false, `${res.warning} ${res.error}`);
+        return;
+      }
+      jwtHeader.value = JSON.stringify(res.header, null, 2);
+      jwtPayload.value = JSON.stringify(res.payload, null, 2);
+
+      const statusLabels = {
+        expired: "EXPIRED (based on exp claim)",
+        "not-yet-valid": "NOT YET VALID (based on nbf claim)",
+        "valid-window": "Within exp/nbf time window",
+        "no-expiry": "No exp claim present",
+      };
+      showStatus(
+        jwtStatus,
+        res.status !== "expired",
+        `${res.warning} Status: ${statusLabels[res.status] || res.status}.`
+      );
+
+      [
+        ["Issued At (iat)", res.claims.iat],
+        ["Not Before (nbf)", res.claims.nbf],
+        ["Expires At (exp)", res.claims.exp],
+      ].forEach(([label, info]) => {
+        if (!info) return;
+        const row = document.createElement("div");
+        row.className = "claim-row";
+        const k = document.createElement("strong");
+        k.textContent = label;
+        const v = document.createElement("span");
+        v.className = "mono";
+        v.textContent = `${info.iso} (${info.relative})`;
+        row.append(k, v);
+        jwtClaims.appendChild(row);
+      });
+    }
+
+    document.getElementById("btnDecodeJwt").addEventListener("click", runJwt);
+    document.getElementById("btnSampleJwt").addEventListener("click", loadSampleJwt);
+    document.getElementById("btnClearJwt").addEventListener("click", () => {
+      jwtInput.value = "";
+      jwtHeader.value = "";
+      jwtPayload.value = "";
+      jwtClaims.textContent = "";
+      jwtStatus.classList.add("hidden");
+    });
+
+    // Initial state
+    runUuid();
+    runPw();
+    hashInput.value = "forgedesk";
+    runHash();
+    loadSampleJwt();
+  </script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+{
+  "name": "forgedesk-env-json-guard",
+  "displayName": "ForgeDesk Env & JSON Guard",
+  "description": "Zero-dependency validator for .env files, JSON syntax & duplicate-key checker, and CSV-to-Markdown table converter. Free utility by ForgeDesk.",
+  "version": "0.1.0",
+  "publisher": "forgedesk",
+  "license": "MIT",
+  "homepage": "https://forgedesk.pages.dev",
+  "bugs": {
+    "email": "forgedeskops.hq@gmail.com"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Linters",
+    "Formatters",
+    "Other"
+  ],
+  "keywords": [
+    "env",
+    "dotenv",
+    "json",
+    "duplicate keys",
+    "csv",
+    "markdown",
+    "table",
+    "validator",
+    "forgedesk"
+  ],
+  "activationEvents": [
+    "onLanguage:dotenv",
+    "onLanguage:properties",
+    "onLanguage:json",
+    "onLanguage:jsonc",
+    "onCommand:forgedeskEnvJsonGuard.validateEnv",
+    "onCommand:forgedeskEnvJsonGuard.formatAndCheckJson",
+    "onCommand:forgedeskEnvJsonGuard.csvToMarkdown"
+  ],
+  "main": "./extension.js",
+  "scripts": {
+    "test": "node --test tests/test_validators.mjs"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "forgedeskEnvJsonGuard.validateEnv",
+        "title": "ForgeDesk: Validate Current .env File"
+      },
+      {
+        "command": "forgedeskEnvJsonGuard.formatAndCheckJson",
+        "title": "ForgeDesk: Format & Check Current JSON"
+      },
+      {
+        "command": "forgedeskEnvJsonGuard.csvToMarkdown",
+        "title": "ForgeDesk: Convert Selected CSV to Markdown Table"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "forgedeskEnvJsonGuard.csvToMarkdown",
+          "when": "editorHasSelection",
+          "group": "forgedesk@1"
+        },
+        {
+          "command": "forgedeskEnvJsonGuard.validateEnv",
+          "when": "resourceFilename =~ /^\\.env/",
+          "group": "forgedesk@2"
+        },
+        {
+          "command": "forgedeskEnvJsonGuard.formatAndCheckJson",
+          "when": "editorLangId == json || editorLangId == jsonc",
+          "group": "forgedesk@3"
+        }
+      ]
+    }
+  }
+}

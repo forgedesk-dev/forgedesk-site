@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Free Regex Tester, Capture Groups &amp; Cheat Sheet — ForgeDesk</title>
+  <meta name="description" content="Test JavaScript regular expressions with g, i, m, s, u flags, XSS-safe highlighted matches, capture group table, live replace preview, and clickable common patterns." />
+  <link rel="canonical" href="https://forgedesk.pages.dev/tools/regex-tester/" />
+  <meta property="og:title" content="Free Regex Tester, Capture Groups & Cheat Sheet — ForgeDesk" />
+  <meta property="og:description" content="Private browser-side regex debugger with flags, capture groups, replace preview, and ready-made email, URL, ISO date, UUID, slug, and Indian format patterns." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://forgedesk.pages.dev/tools/regex-tester/" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <style>
+    .pattern-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; margin-bottom: 14px; }
+    @media (max-width: 680px) { .pattern-row { grid-template-columns: 1fr; } }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 0.9rem;
+    }
+    .flags-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .flag-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 6px 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface-2);
+      cursor: pointer; font-size: 0.85rem; margin: 0; color: var(--text);
+    }
+    .flag-pill input { width: auto; }
+    .highlight-box {
+      min-height: 96px;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88rem;
+      line-height: 1.6;
+    }
+    .rx-hit {
+      background: rgba(96, 165, 250, 0.35);
+      color: var(--text);
+      border-bottom: 2px solid var(--accent-strong);
+      border-radius: 3px;
+      padding: 0 1px;
+    }
+    .rx-hit-alt {
+      background: rgba(52, 211, 153, 0.28);
+      border-bottom-color: var(--ok);
+    }
+    .rx-zero {
+      display: inline-block;
+      width: 2px;
+      height: 1em;
+      vertical-align: text-bottom;
+      background: var(--accent);
+    }
+    .cheat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .cheat-btn {
+      text-align: left;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 10px 12px;
+    }
+    .status-box {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 0.88rem;
+    }
+    .status-box.ok { border-color: rgba(52, 211, 153, 0.45); color: var(--ok); }
+    .status-box.err { border-color: rgba(248, 113, 113, 0.5); color: #f87171; }
+    @media (prefers-color-scheme: light) {
+      .status-box.err { color: #b91c1c; border-color: rgba(185, 28, 28, 0.35); }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "ForgeDesk Regex Tester & Cheat Sheet",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Web Browser",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "url": "https://forgedesk.pages.dev/tools/regex-tester/"
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Is highlighted match output safe from HTML/XSS injection?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Both matched and unmatched text are rendered strictly as escaped text nodes inside <mark> elements, so raw HTML tags inside test text are displayed literally and never executed."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do the Indian Phone, PAN, and GSTIN regexes verify real records?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. They are format-only regular expressions that check text structure. They do not verify active phone numbers, PAN registry status, or GSTIN check digits."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/"><span class="brand-mark">FD</span>ForgeDesk</a>
+      <nav class="nav" aria-label="Primary">
+        <a href="/">All Tools</a>
+        <a href="/tools/invoice-calculator/">Invoice Calc</a>
+        <a href="/about/">About</a>
+        <a href="/contact/">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container tool-shell">
+    <span class="badge">100% Browser-Side · XSS-Safe Highlight · Zero Uploads</span>
+    <h1>Regex Tester &amp; Pattern Cheat Sheet</h1>
+    <p class="lead">Debug JavaScript regular expressions with <code>g, i, m, s, u</code> flags, safe error reporting, highlighted matches, capture groups, live replace preview, and clickable common patterns.</p>
+
+    <section class="card" aria-label="Regex tester">
+      <div class="pattern-row">
+        <div>
+          <label for="rxPattern">Regular Expression Pattern</label>
+          <input id="rxPattern" type="text" class="mono" placeholder="e.g. (\d{4})-(\d{2})-(\d{2})" spellcheck="false" />
+        </div>
+        <div>
+          <span class="small muted" style="display:block; margin-bottom:4px; font-weight:600;">Flags</span>
+          <div class="flags-bar" role="group" aria-label="Regex flags">
+            <label class="flag-pill" title="Global match"><input type="checkbox" id="flag-g" checked /> g</label>
+            <label class="flag-pill" title="Case-insensitive"><input type="checkbox" id="flag-i" /> i</label>
+            <label class="flag-pill" title="Multiline anchors ^ and $"><input type="checkbox" id="flag-m" /> m</label>
+            <label class="flag-pill" title="DotAll (. matches newlines)"><input type="checkbox" id="flag-s" /> s</label>
+            <label class="flag-pill" title="Unicode mode"><input type="checkbox" id="flag-u" /> u</label>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <label for="rxInput">Test String</label>
+        <textarea id="rxInput" class="mono" rows="5" spellcheck="false" placeholder="Paste text to test against your pattern..."></textarea>
+      </div>
+
+      <div id="rxStatus" class="status-box ok" role="status" aria-live="polite"></div>
+
+      <div class="mt-12">
+        <span id="rxHighlightLabel" class="small muted" style="display:block; margin-bottom:4px; font-weight:600;">Highlighted Matches (XSS-safe text rendering)</span>
+        <div id="rxHighlight" class="highlight-box" aria-labelledby="rxHighlightLabel" aria-live="polite"></div>
+      </div>
+
+      <h2 style="font-size:1.12rem; margin-top:22px;">Capture Group Table</h2>
+      <div style="overflow-x:auto;">
+        <table class="items-table" aria-label="Matched substrings and capture groups">
+          <thead>
+            <tr>
+              <th style="width:48px;">#</th>
+              <th>Full Match</th>
+              <th style="width:100px;">Span</th>
+              <th>Capture Groups ($1, $2, named)</th>
+            </tr>
+          </thead>
+          <tbody id="groupsBody"></tbody>
+        </table>
+      </div>
+
+      <h2 style="font-size:1.12rem; margin-top:22px;">Replace Preview</h2>
+      <div class="form-row">
+        <div>
+          <label for="rxReplace">Replacement Template (supports $1, $&amp;, $&lt;name&gt;, $$)</label>
+          <input id="rxReplace" type="text" class="mono" placeholder="e.g. $3/$2/$1" spellcheck="false" />
+        </div>
+      </div>
+      <div>
+        <label for="rxReplaceOut">Replace Result</label>
+        <textarea id="rxReplaceOut" class="mono" rows="3" readonly></textarea>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn-sm" id="btnCopyPattern">Copy Pattern</button>
+        <button type="button" class="btn btn-sm" id="btnCopyReplace">Copy Replace Output</button>
+      </div>
+    </section>
+
+    <section class="card mt-12" aria-label="Common regex patterns cheat sheet">
+      <h2 style="margin-top:0;">Common Patterns Cheat Sheet (Click to Load)</h2>
+      <p class="small muted" style="margin-bottom:6px;">Note: Regex checks text <strong>format only</strong>. Indian Phone, PAN, and GSTIN patterns do not perform checksum or live registry verification.</p>
+      <div id="cheatGrid" class="cheat-grid"></div>
+    </section>
+
+    <section class="card cta-strip">
+      <h3>Coming Soon: Indie Dev Toolkit Bundle</h3>
+      <p>Want printable Regex, SQL, and Git quick-reference sheets plus offline dev starter templates? Keep an eye on <a href="/">the ForgeDesk hub</a>.</p>
+    </section>
+
+    <section class="faq">
+      <h2>Frequently Asked Questions</h2>
+      <details>
+        <summary>What protects the page from infinite loops on zero-length regexes?</summary>
+        <p>Patterns like <code>^</code> or <code>(?=a)</code> advance the cursor safely past empty matches (respecting Unicode surrogate pairs under <code>u</code>) and cap results at 2,000 matches.</p>
+      </details>
+      <details>
+        <summary>Can I paste HTML tags into the test string?</summary>
+        <p>Yes. Matches are rendered via DOM text nodes inside <code>&lt;mark&gt;</code> tags (and the pure module strictly escapes HTML entities), so markup is never executed.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>&copy; 2026 ForgeDesk. Fast, private browser utilities.</span>
+      <div class="footer-links">
+        <a href="/about/">About</a>
+        <a href="/privacy/">Privacy</a>
+        <a href="/terms/">Terms</a>
+        <a href="/contact/">Contact</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module">
+    import { COMMON_PATTERNS, ALLOWED_FLAGS, runRegexTest, runRegexReplace } from "./tool.js";
+
+    const rxPattern = document.getElementById("rxPattern");
+    const rxInput = document.getElementById("rxInput");
+    const rxStatus = document.getElementById("rxStatus");
+    const rxHighlight = document.getElementById("rxHighlight");
+    const groupsBody = document.getElementById("groupsBody");
+    const rxReplace = document.getElementById("rxReplace");
+    const rxReplaceOut = document.getElementById("rxReplaceOut");
+    const cheatGrid = document.getElementById("cheatGrid");
+
+    function getFlags() {
+      return ALLOWED_FLAGS.filter((f) => document.getElementById(`flag-${f}`).checked).join("");
+    }
+
+    function setFlags(flagStr) {
+      ALLOWED_FLAGS.forEach((f) => {
+        document.getElementById(`flag-${f}`).checked = flagStr.includes(f);
+      });
+    }
+
+    function update() {
+      const pattern = rxPattern.value;
+      const flags = getFlags();
+      const text = rxInput.value;
+
+      const res = runRegexTest(pattern, flags, text);
+      rxStatus.classList.remove("ok", "err");
+      rxHighlight.textContent = "";
+      groupsBody.textContent = "";
+
+      if (!res.ok) {
+        rxStatus.classList.add("err");
+        rxStatus.textContent = `Invalid regex: ${res.error}`;
+        rxReplaceOut.value = "";
+        return;
+      }
+
+      rxStatus.classList.add("ok");
+      const truncNote = res.truncated ? " (capped at 2,000)" : "";
+      rxStatus.textContent = pattern
+        ? `${res.matches.length} match(es) found${truncNote} with /${pattern}/${res.flags}`
+        : "Enter a regular expression pattern or click a cheat-sheet preset below.";
+
+      // XSS-safe rendering using pure text nodes
+      res.segments.forEach((seg) => {
+        if (!seg.matched) {
+          rxHighlight.appendChild(document.createTextNode(seg.text));
+        } else if (seg.text === "") {
+          const mark = document.createElement("mark");
+          mark.className = "rx-zero";
+          mark.title = `Zero-length match #${seg.matchIndex + 1}`;
+          rxHighlight.appendChild(mark);
+        } else {
+          const mark = document.createElement("mark");
+          mark.className = seg.matchIndex % 2 === 0 ? "rx-hit" : "rx-hit rx-hit-alt";
+          mark.textContent = seg.text;
+          rxHighlight.appendChild(mark);
+        }
+      });
+
+      if (res.matches.length === 0) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 4;
+        td.className = "muted small";
+        td.textContent = "No matches yet.";
+        tr.appendChild(td);
+        groupsBody.appendChild(tr);
+      } else {
+        res.matches.slice(0, 100).forEach((m, idx) => {
+          const tr = document.createElement("tr");
+          const tdIdx = document.createElement("td");
+          tdIdx.textContent = String(idx + 1);
+
+          const tdMatch = document.createElement("td");
+          tdMatch.className = "mono";
+          tdMatch.textContent = m.match === "" ? "(empty)" : m.match;
+
+          const tdSpan = document.createElement("td");
+          tdSpan.className = "mono small muted";
+          tdSpan.textContent = `[${m.index}, ${m.end}]`;
+
+          const tdGroups = document.createElement("td");
+          tdGroups.className = "mono small";
+          const parts = [];
+          m.groups.forEach((g, gIdx) => {
+            parts.push(`$${gIdx + 1}: ${g === null ? "undefined" : g}`);
+          });
+          if (m.namedGroups) {
+            Object.entries(m.namedGroups).forEach(([k, v]) => {
+              parts.push(`${k}: ${v === undefined ? "undefined" : v}`);
+            });
+          }
+          tdGroups.textContent = parts.length ? parts.join(" · ") : "—";
+
+          tr.append(tdIdx, tdMatch, tdSpan, tdGroups);
+          groupsBody.appendChild(tr);
+        });
+      }
+
+      const rep = runRegexReplace(pattern, flags, text, rxReplace.value);
+      rxReplaceOut.value = rep.ok ? rep.output : "";
+    }
+
+    COMMON_PATTERNS.forEach((item) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn btn-sm cheat-btn";
+      const title = document.createElement("strong");
+      title.textContent = item.label;
+      const note = document.createElement("span");
+      note.className = "small muted";
+      note.style.fontWeight = "400";
+      note.textContent = item.note;
+      btn.append(title, note);
+      btn.addEventListener("click", () => {
+        rxPattern.value = item.pattern;
+        setFlags(item.flags);
+        rxInput.value = item.sample;
+        update();
+      });
+      cheatGrid.appendChild(btn);
+    });
+
+    rxPattern.addEventListener("input", update);
+    rxInput.addEventListener("input", update);
+    rxReplace.addEventListener("input", update);
+    ALLOWED_FLAGS.forEach((f) => document.getElementById(`flag-${f}`).addEventListener("change", update));
+
+    async function copyVal(text, label) {
+      try {
+        await navigator.clipboard.writeText(text);
+        rxStatus.classList.remove("err");
+        rxStatus.classList.add("ok");
+        rxStatus.textContent = `${label} copied to clipboard.`;
+      } catch {
+        rxStatus.classList.remove("ok");
+        rxStatus.classList.add("err");
+        rxStatus.textContent = "Clipboard access denied. Copy manually.";
+      }
+    }
+
+    document.getElementById("btnCopyPattern").addEventListener("click", () => {
+      copyVal(`/${rxPattern.value}/${getFlags()}`, "Pattern");
+    });
+    document.getElementById("btnCopyReplace").addEventListener("click", () => {
+      copyVal(rxReplaceOut.value, "Replace output");
+    });
+
+    // Default sample: ISO Date
+    const preset = COMMON_PATTERNS[2];
+    rxPattern.value = preset.pattern;
+    setFlags(preset.flags);
+    rxInput.value = preset.sample;
+    rxReplace.value = "$3/$2/$1";
+    update();
+  </script>
+</body>
+</html>

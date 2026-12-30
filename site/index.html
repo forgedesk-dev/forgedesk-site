@@ -3,14 +3,23 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ForgeDesk — Fast, Private, Zero-Login Browser Utilities</title>
-  <meta name="description" content="Free browser-side calculators, developer formatters, CSV/JSON utilities, and printable planning tools. Zero login, zero uploads, fast mobile-friendly experience." />
+  <title>ForgeDesk — 12 Free, Private, Zero-Login Browser Utilities</title>
+  <meta name="description" content="12 free browser-side tools for freelancers, developers, and creators: invoice &amp; rate calculators, JSON/TS formatter, CSV converter, regex tester, JWT decoder, SVG optimizer, WCAG checker, and printable PDF generators." />
   <link rel="canonical" href="https://forgedesk.pages.dev/" />
-  <meta property="og:title" content="ForgeDesk — Fast, Private Browser Utilities" />
-  <meta property="og:description" content="Zero-login tools that run 100% locally in your browser." />
+  <meta property="og:title" content="ForgeDesk — Free, Private, Zero-Login Browser Utilities" />
+  <meta property="og:description" content="12 fast client-side utilities that run 100% locally in your browser with zero uploads and zero signups." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://forgedesk.pages.dev/" />
   <link rel="stylesheet" href="/assets/styles.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "ForgeDesk",
+    "url": "https://forgedesk.pages.dev/",
+    "description": "Free, private, zero-login browser utilities for freelancers, developers, and creators."
+  }
+  </script>
 </head>
 <body>
   <header class="site-header">
@@ -18,7 +27,9 @@
       <a class="brand" href="/"><span class="brand-mark">FD</span>ForgeDesk</a>
       <nav class="nav" aria-label="Primary">
         <a href="/">All Tools</a>
-        <a href="/tools/invoice-calculator/">Invoice Calc</a>
+        <a href="#freelance">Freelance</a>
+        <a href="#developer">Developer</a>
+        <a href="#design">Design</a>
         <a href="/about/">About</a>
         <a href="/contact/">Contact</a>
       </nav>
@@ -27,51 +38,119 @@
 
   <main class="container">
     <section class="hero">
-      <span class="badge">100% Client-Side · Zero Signups · Privacy First</span>
+      <span class="badge">12 Tools Built · 100% Client-Side · Zero Signups</span>
       <h1>Small, Sharp Browser Tools That Respect Your Time.</h1>
-      <p class="lead">Calculators, converters, formatters, and print-ready utilities that run directly in your browser. Nothing is uploaded, no accounts are forced, and every tool is built to finish your task in seconds.</p>
+      <p class="lead">Calculators, formatters, converters, and print-ready generators that run directly inside your browser. Nothing is uploaded, no accounts are forced, and every tool is built to finish your task in seconds.</p>
       <div class="actions">
         <a class="btn btn-primary" href="/tools/invoice-calculator/">Open Invoice Calculator</a>
-        <a class="btn" href="#catalog">Browse Tools</a>
+        <a class="btn" href="/tools/json-formatter/">Open JSON / TS Studio</a>
+        <a class="btn" href="#catalog">Browse All 12 Tools</a>
       </div>
     </section>
 
     <section id="catalog">
-      <h2>Live &amp; Upcoming Tools</h2>
+      <h2 id="freelance">Freelance, Business &amp; Documents</h2>
       <div class="grid">
         <article class="card">
           <span class="card-tag live">LIVE</span>
           <h3>Freelance Invoice &amp; Tax Calculator</h3>
-          <p>Multi-currency invoice builder with line items, discounts, GST/VAT/sales tax, local autosave, CSV export, and clean PDF print.</p>
+          <p>Multi-currency invoice builder with line items, percentage discounts, GST/VAT/sales tax, autosave, CSV export, and clean PDF print.</p>
           <a class="btn btn-primary btn-sm" href="/tools/invoice-calculator/">Launch Tool</a>
         </article>
 
         <article class="card">
-          <span class="card-tag">NEXT UP</span>
-          <h3>JSON Formatter &amp; TypeScript Generator</h3>
-          <p>Validate, prettify, minify, diff, and convert nested JSON into clean TypeScript interfaces right in your browser.</p>
-          <span class="small muted">In build queue (T003)</span>
-        </article>
-
-        <article class="card">
-          <span class="card-tag">NEXT UP</span>
-          <h3>CSV Splitter &amp; Converter</h3>
-          <p>Clean messy CSV files, convert CSV ↔ JSON ↔ Markdown tables, and split large spreadsheets locally with zero uploads.</p>
-          <span class="small muted">In build queue (T004)</span>
-        </article>
-
-        <article class="card">
-          <span class="card-tag">NEXT UP</span>
+          <span class="card-tag live">LIVE</span>
           <h3>Freelance Rate &amp; Quote Calculator</h3>
-          <p>Translate target monthly income, billable hours, expenses, and tax buffer into realistic hourly, project, and retainer quotes.</p>
-          <span class="small muted">In build queue (T005)</span>
+          <p>Turn target monthly income, tax reserve, expenses, and billable hours into realistic hourly, project, and retainer quotes.</p>
+          <a class="btn btn-primary btn-sm" href="/tools/freelance-rate-calculator/">Launch Tool</a>
+        </article>
+
+        <article class="card">
+          <span class="card-tag live">LIVE</span>
+          <h3>Markdown Resume &amp; Doc Studio</h3>
+          <p>XSS-safe Markdown to clean HTML and print-ready PDF studio with Modern Resume and Clean Memo templates.</p>
+          <a class="btn btn-primary btn-sm" href="/tools/markdown-studio/">Launch Tool</a>
+        </article>
+
+        <article class="card">
+          <span class="card-tag live">LIVE</span>
+          <h3>Study &amp; Focus Timetable Generator</h3>
+          <p>Build custom weekly study blocks with Pomodoro hints, subject totals, CSV export, and crisp A4/Letter printable PDF layout.</p>
+          <a class="btn btn-primary btn-sm" href="/tools/study-timetable/">Launch Tool</a>
+        </article>
+      </div>
+
+      <h2 id="developer">Developer &amp; Data Utilities</h2>
+      <div class="grid">
+        <article class="card">
+          <span class="card-tag live">LIVE</span>
+          <h3>JSON Formatter &amp; TypeScript Generator</h3>
+          <p>Validate with line/column errors, prettify, minify, sort keys, diff two JSON objects, and generate clean TypeScript interfaces.</p>
+          <a class="btn btn-primary btn-sm" href="/tools/json-formatter/">Launch Tool</a>
+        </article>
+
+        <article class="card">
+          <span class="card-tag live">LIVE</span>
+          <h3>CSV Splitter, Cleaner &amp; Converter</h3>
+          <p>RFC 4180 CSV tool to split into N-row chunks, trim/dedupe rows, and convert CSV ↔ JSON ↔ Markdown tables locally.</p>
+          <a class="btn btn-primary btn-sm" href="/tools/csv-converter/">Launch Tool</a>
+        </article>
+
+        <article class="card">
+          <span class="card-tag live">LIVE</span>
+          <h3>Regex Tester &amp; Cheat Sheet</h3>
+          <p>Safe real-time regex matcher with flags, capture group table, live replace preview, and clickable common patterns.</p>
+          <a class="btn btn-primary btn-sm" href="/tools/regex-tester/">Launch Tool</a>
+        </article>
+
+        <article class="card">
+          <span class="card-tag live">LIVE</span>
+          <h3>Local Crypto, UUID &amp; JWT Decoder</h3>
+          <p>100% offline Web Crypto toolkit: bulk UUID v4, CSPRNG passwords with entropy, SHA-256/512 hashes, and JWT payload decoder.</p>
+          <a class="btn btn-primary btn-sm" href="/tools/crypto-jwt-lab/">Launch Tool</a>
+        </article>
+      </div>
+
+      <h2 id="design">Design, CSS &amp; Creator Tools</h2>
+      <div class="grid">
+        <article class="card">
+          <span class="card-tag live">LIVE</span>
+          <h3>SVG Optimizer &amp; JSX Converter</h3>
+          <p>Strip editor bloat and comments, see exact byte savings, preview safely, export clean SVG, React JSX, or CSS data-URI.</p>
+          <a class="btn btn-primary btn-sm" href="/tools/svg-optimizer/">Launch Tool</a>
+        </article>
+
+        <article class="card">
+          <span class="card-tag live">LIVE</span>
+          <h3>WCAG Contrast &amp; Palette Generator</h3>
+          <p>Check AA/AAA contrast ratios accurately, auto-suggest passing colors, build 10-step ramps, and copy CSS or Tailwind v4 tokens.</p>
+          <a class="btn btn-primary btn-sm" href="/tools/wcag-contrast/">Launch Tool</a>
+        </article>
+
+        <article class="card">
+          <span class="card-tag live">LIVE</span>
+          <h3>CSS Clamp, px/rem &amp; DPI Calculator</h3>
+          <p>Generate fluid CSS <code>clamp()</code> typography with live preview, convert px/rem/em/pt, and compute print dimensions by DPI.</p>
+          <a class="btn btn-primary btn-sm" href="/tools/css-clamp-dpi/">Launch Tool</a>
+        </article>
+
+        <article class="card">
+          <span class="card-tag live">LIVE</span>
+          <h3>Video Safe-Zone &amp; Crop Previewer</h3>
+          <p>Drag-drop local images to check YouTube (16:9), Shorts, Reels, TikTok (9:16), and Square (1:1) safe zones and export cropped PNGs.</p>
+          <a class="btn btn-primary btn-sm" href="/tools/safe-zone-preview/">Launch Tool</a>
         </article>
       </div>
     </section>
 
     <section class="card cta-strip">
+      <h3>Downloadable Pro Kits &amp; Developer Extensions</h3>
+      <p>Alongside these 12 free browser tools, ForgeDesk is packaging <strong>3 offline downloadable kits</strong> (Freelance Client Ops Kit, Indie Dev CLI &amp; Cheat-Sheet Toolkit, and Multi-Currency Finance Dashboard) plus our free <strong>VS Code Env/JSON/CSV Guard</strong> extension. Check <a href="/contact/">Contact</a> for updates while store checkout goes live.</p>
+    </section>
+
+    <section class="card mt-12">
       <h3>Why Everything Runs Locally</h3>
-      <p>Invoices, spreadsheets, API payloads, and schedules often contain sensitive data. ForgeDesk processes everything strictly inside your browser so your files stay on your device.</p>
+      <p>Invoices, spreadsheets, API payloads, and thumbnails often contain sensitive work. Every ForgeDesk utility processes data strictly inside your browser so your files stay on your device.</p>
     </section>
   </main>
 

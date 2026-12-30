@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Free Weekly Study &amp; Focus Timetable Printable PDF Generator — ForgeDesk</title>
+  <meta name="description" content="Build a custom weekly study timetable with color-coded subjects, 30/45/60-minute slots, Pomodoro break hints, weekly hours totals, CSV export, and crisp A4/Letter PDF printing." />
+  <link rel="canonical" href="https://forgedesk.pages.dev/tools/study-timetable/" />
+  <meta property="og:title" content="Free Weekly Study & Focus Timetable Generator — ForgeDesk" />
+  <meta property="og:description" content="Plan weekly study blocks with Pomodoro hints, color-coded subjects, hours-by-subject totals, CSV export, and A4/Letter print PDF." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://forgedesk.pages.dev/tools/study-timetable/" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <style id="pageSizeStyle">@page { size: A4 landscape; margin: 10mm; }</style>
+  <style>
+    :root {
+      --tt-accent: #2563eb;
+      --tt-soft: #dbeafe;
+      --tt-ink: #1e3a8a;
+    }
+    .tt-controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .toggles-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      align-items: center;
+      margin-top: 6px;
+    }
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin: 0;
+      cursor: pointer;
+      color: var(--text);
+      font-weight: 500;
+    }
+    .check-label input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+      accent-color: var(--tt-accent);
+    }
+    .tt-layout {
+      display: grid;
+      grid-template-columns: 290px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+      margin-top: 18px;
+    }
+    @media (max-width: 960px) {
+      .tt-layout { grid-template-columns: 1fr; }
+    }
+    .subject-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+    .subject-item {
+      display: grid;
+      grid-template-columns: 28px 1fr auto;
+      gap: 6px;
+      align-items: center;
+      padding: 6px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .subject-item.active {
+      border-color: var(--tt-accent);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.28);
+    }
+    .subject-color {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: transparent;
+      cursor: pointer;
+    }
+    .subject-name {
+      padding: 5px 8px;
+      font-size: 0.88rem;
+      background: transparent;
+      border-color: transparent;
+    }
+    .subject-name:focus { background: var(--surface); border-color: var(--tt-accent); }
+    .sub-btns { display: flex; gap: 4px; }
+    .brush-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 8px 0 10px;
+    }
+    .brush-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .brush-chip.active {
+      border-color: var(--tt-accent);
+      background: var(--tt-accent);
+      color: #fff;
+    }
+    .swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; border: 1px solid rgba(255,255,255,0.45); }
+    .print-header {
+      border-left: 5px solid var(--tt-accent);
+      padding-left: 12px;
+      margin-bottom: 12px;
+    }
+    .print-header h2 { margin: 0; font-size: 1.35rem; }
+    .print-header p { margin: 2px 0 0; font-size: 0.88rem; color: var(--muted); }
+    .table-scroll { overflow-x: auto; }
+    .tt-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      min-width: 680px;
+    }
+    .tt-table th {
+      background: var(--tt-accent);
+      color: #fff;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 8px 6px;
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+    .tt-table th.time-col { width: 112px; text-align: left; }
+    .tt-table td {
+      border: 1px solid var(--border);
+      padding: 0;
+      vertical-align: stretch;
+      height: 44px;
+    }
+    .time-cell {
+      padding: 6px 8px !important;
+      background: var(--surface-2);
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.25;
+      vertical-align: middle !important;
+    }
+    .time-cell .pomo {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .slot-btn {
+      width: 100%;
+      height: 100%;
+      min-height: 44px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      line-height: 1.2;
+      transition: filter 0.1s ease;
+    }
+    .slot-btn:hover { background: var(--surface-2); }
+    .slot-btn.assigned {
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+    }
+    .summary-bars { margin-top: 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .sum-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      background: var(--bg);
+    }
+    .sum-top { display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 600; gap: 6px; }
+    .sum-bar { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-top: 6px; }
+    .sum-fill { height: 100%; border-radius: 999px; }
+    .print-sheet {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    @media print {
+      body { background: #fff !important; color: #0f172a !important; }
+      .tool-shell { padding: 0; max-width: none; }
+      .tt-layout { display: block; margin-top: 0; }
+      .print-sheet { border: none !important; box-shadow: none !important; padding: 0 !important; }
+      .tt-table { min-width: 0; font-size: 9pt; }
+      .tt-table td, .slot-btn { height: 32px; min-height: 32px; }
+      .tt-table th { border-color: #94a3b8; }
+      .tt-table td { border-color: #cbd5e1; }
+      .time-cell { background: #f1f5f9 !important; color: #0f172a !important; }
+      .time-cell .pomo { color: #475569 !important; }
+      .sum-item { background: #fff !important; border-color: #cbd5e1; padding: 6px 8px; }
+      .summary-bars { grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+      .print-header h2 { font-size: 15pt; color: #0f172a; }
+      .print-header p { color: #475569; }
+      .slot-btn { color: transparent; }
+      .slot-btn.assigned { color: #fff !important; }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "ForgeDesk Weekly Study & Focus Timetable Generator",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Web Browser",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "url": "https://forgedesk.pages.dev/tools/study-timetable/"
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How do I print the timetable cleanly on A4 or US Letter?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Choose A4 or Letter in the Page Size selector, then click Print / Save PDF. Landscape print styles automatically hide the editing sidebar and preserve subject colors."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What Pomodoro break intervals does the timetable suggest?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "30-minute slots suggest 25m focus / 5m break, 45-minute slots suggest 35m focus / 10m break, and 60-minute slots suggest 50m focus / 10m break (or two 25/5 cycles)."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is my study schedule saved automatically?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Your subjects, colors, settings, and assigned blocks are saved locally in your browser via localStorage. Nothing is sent to any server."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/"><span class="brand-mark">FD</span>ForgeDesk</a>
+      <nav class="nav" aria-label="Primary">
+        <a href="/">All Tools</a>
+        <a href="/tools/invoice-calculator/">Invoice Calc</a>
+        <a href="/about/">About</a>
+        <a href="/contact/">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container tool-shell">
+    <div class="no-print">
+      <span class="badge">100% Browser-Side · A4 &amp; Letter PDF · CSV Export</span>
+      <h1>Weekly Study &amp; Focus Timetable Generator</h1>
+      <p class="lead">Build a clean, color-coded weekly study schedule with Pomodoro break hints, automatic weekly hours totals by subject, CSV export, and printable A4/Letter PDF layout.</p>
+    </div>
+
+    <section class="card no-print" aria-label="Timetable configuration">
+      <div class="tt-controls">
+        <div>
+          <label for="ttTitle">Schedule Title</label>
+          <input id="ttTitle" type="text" placeholder="Weekly Study & Focus Timetable" />
+        </div>
+        <div>
+          <label for="ttSubtitle">Subtitle / Mantra</label>
+          <input id="ttSubtitle" type="text" placeholder="Consistent blocks · Built-in breaks" />
+        </div>
+        <div>
+          <label for="startHour">Start Hour</label>
+          <select id="startHour"></select>
+        </div>
+        <div>
+          <label for="endHour">End Hour</label>
+          <select id="endHour"></select>
+        </div>
+        <div>
+          <label for="slotDuration">Slot Length</label>
+          <select id="slotDuration">
+            <option value="30">30 min</option>
+            <option value="45">45 min</option>
+            <option value="60">60 min</option>
+          </select>
+        </div>
+        <div>
+          <label for="themeSelect">Theme Accent</label>
+          <select id="themeSelect">
+            <option value="ocean">Ocean Blue</option>
+            <option value="emerald">Emerald</option>
+            <option value="violet">Violet</option>
+            <option value="amber">Amber</option>
+            <option value="slate">Monochrome Slate</option>
+          </select>
+        </div>
+        <div>
+          <label for="pageSizeSelect">Print Page Size</label>
+          <select id="pageSizeSelect">
+            <option value="A4">A4 (Landscape)</option>
+            <option value="Letter">US Letter (Landscape)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="toggles-row">
+        <label class="check-label"><input type="checkbox" id="showPomodoro" /> Show Pomodoro break hints</label>
+        <label class="check-label"><input type="checkbox" id="includeWeekends" /> Include Saturday &amp; Sunday</label>
+        <span class="small muted" id="pomoBanner"></span>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="printBtn">Print / Save PDF</button>
+        <button type="button" class="btn" id="csvBtn">Download CSV</button>
+        <button type="button" class="btn btn-sm" id="sampleBtn">Load Sample Plan</button>
+        <button type="button" class="btn btn-sm" id="clearGridBtn">Clear Blocks</button>
+        <button type="button" class="btn btn-sm" id="resetBtn">Reset All</button>
+      </div>
+    </section>
+
+    <div class="tt-layout">
+      <aside class="card no-print" aria-label="Subjects manager">
+        <h2 style="margin-top:0;font-size:1.05rem;">Subjects &amp; Paint Brush</h2>
+        <p class="small muted" style="margin-bottom:8px;">Select a subject below, then click any grid cell to assign (click again to clear).</p>
+
+        <div class="brush-bar" id="brushBar" role="radiogroup" aria-label="Active subject brush"></div>
+
+        <div class="subject-list" id="subjectList"></div>
+
+        <button type="button" class="btn btn-sm" id="addSubjectBtn" style="width:100%;">+ Add Subject</button>
+
+        <p class="small muted mt-12" id="saveStatus" aria-live="polite">Timetable autosaves locally in your browser.</p>
+      </aside>
+
+      <section class="card print-sheet" aria-label="Printable weekly timetable">
+        <div class="print-header">
+          <h2 id="printTitle">Weekly Study &amp; Focus Timetable</h2>
+          <p id="printSubtitle">Consistent blocks · Built-in breaks · Progress over perfection</p>
+        </div>
+
+        <div class="table-scroll">
+          <table class="tt-table" aria-label="Weekly study schedule grid">
+            <thead id="gridHead"></thead>
+            <tbody id="gridBody"></tbody>
+          </table>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-top:14px;">
+          <h3 style="margin:0;">Weekly Hours Summary</h3>
+          <span class="small">Total Scheduled: <strong id="outTotalHours">0.00 hrs</strong> (<span id="outAssignedSlots">0</span> blocks)</span>
+        </div>
+        <div class="summary-bars" id="summaryBars"></div>
+      </section>
+    </div>
+
+    <section class="card cta-strip no-print">
+      <h3>Coming Soon: Offline Study &amp; Focus Planner Packs</h3>
+      <p>Want matching offline exam countdown sheets, habit trackers, and print-ready study bundles (A4 &amp; US Letter PDFs)? We are preparing curated offline planner packs—check back on <a href="/">the ForgeDesk hub</a>.</p>
+    </section>
+
+    <section class="faq no-print">
+      <h2>Frequently Asked Questions</h2>
+      <details>
+        <summary>Why don't my subject colors show up when printing?</summary>
+        <p>In your browser's Print dialog, open <strong>More settings</strong> and enable <strong>Background graphics</strong>. Our stylesheet requests exact print colors automatically, and some browsers still require that checkbox for PDF exports.</p>
+      </details>
+      <details>
+        <summary>What happens when I switch between 30, 45, and 60 minute slots?</summary>
+        <p>Blocks are indexed by exact start minute, so 60-minute blocks align neatly with the top of each hour. Pomodoro focus/break hints and weekly hour totals recalculate instantly.</p>
+      </details>
+      <details>
+        <summary>Can I open the CSV export in Excel or Google Sheets?</summary>
+        <p>Yes. The exported CSV includes your schedule grid, optional Pomodoro focus hints, and a full summary table of weekly hours and percentage shares per subject.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>&copy; 2026 ForgeDesk. Fast, private browser utilities.</span>
+      <div class="footer-links">
+        <a href="/about/">About</a>
+        <a href="/privacy/">Privacy</a>
+        <a href="/terms/">Terms</a>
+        <a href="/contact/">Contact</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module">
+    import {
+      DAYS,
+      THEME_ACCENTS,
+      DEFAULT_CONFIG,
+      DEFAULT_SUBJECTS,
+      normalizeConfig,
+      normalizeHexColor,
+      generateTimeSlots,
+      getPomodoroHint,
+      slotKey,
+      aggregateWeeklyHours,
+      timetableToCsv,
+      buildSampleSchedule,
+    } from "./tool.js";
+    import { downloadTextFile } from "/assets/app.js";
+
+    const STORAGE_KEY = "forgedesk_study_timetable_v1";
+    const COLOR_PALETTE = ["#2563eb", "#7c3aed", "#059669", "#d97706", "#e11d48", "#0891b2", "#4f46e5", "#475569"];
+
+    function defaultState() {
+      const subjects = DEFAULT_SUBJECTS.map((s) => ({ ...s }));
+      return {
+        config: { ...DEFAULT_CONFIG },
+        subjects,
+        schedule: buildSampleSchedule(subjects),
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        const subjects = Array.isArray(parsed.subjects) && parsed.subjects.length > 0
+          ? parsed.subjects.map((s, idx) => ({
+              id: String(s.id || `sub-${idx}`),
+              name: String(s.name || "Untitled"),
+              color: normalizeHexColor(s.color, COLOR_PALETTE[idx % COLOR_PALETTE.length]),
+            }))
+          : DEFAULT_SUBJECTS.map((s) => ({ ...s }));
+        return {
+          config: normalizeConfig(parsed.config || {}),
+          subjects,
+          schedule: parsed.schedule && typeof parsed.schedule === "object" ? parsed.schedule : {},
+        };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    let state = loadState();
+    let activeBrushId = state.subjects[0]?.id || "__erase__";
+
+    const els = {
+      ttTitle: document.getElementById("ttTitle"),
+      ttSubtitle: document.getElementById("ttSubtitle"),
+      startHour: document.getElementById("startHour"),
+      endHour: document.getElementById("endHour"),
+      slotDuration: document.getElementById("slotDuration"),
+      themeSelect: document.getElementById("themeSelect"),
+      pageSizeSelect: document.getElementById("pageSizeSelect"),
+      showPomodoro: document.getElementById("showPomodoro"),
+      includeWeekends: document.getElementById("includeWeekends"),
+      pomoBanner: document.getElementById("pomoBanner"),
+      pageSizeStyle: document.getElementById("pageSizeStyle"),
+      brushBar: document.getElementById("brushBar"),
+      subjectList: document.getElementById("subjectList"),
+      printTitle: document.getElementById("printTitle"),
+      printSubtitle: document.getElementById("printSubtitle"),
+      gridHead: document.getElementById("gridHead"),
+      gridBody: document.getElementById("gridBody"),
+      outTotalHours: document.getElementById("outTotalHours"),
+      outAssignedSlots: document.getElementById("outAssignedSlots"),
+      summaryBars: document.getElementById("summaryBars"),
+      saveStatus: document.getElementById("saveStatus"),
+    };
+
+    function populateHourSelects() {
+      els.startHour.innerHTML = "";
+      els.endHour.innerHTML = "";
+      for (let h = 0; h <= 22; h++) {
+        const opt = document.createElement("option");
+        opt.value = String(h);
+        opt.textContent = `${String(h).padStart(2, "0")}:00`;
+        els.startHour.appendChild(opt);
+      }
+      for (let h = 1; h <= 24; h++) {
+        const opt = document.createElement("option");
+        opt.value = String(h);
+        opt.textContent = `${String(h).padStart(2, "0")}:00`;
+        els.endHour.appendChild(opt);
+      }
+    }
+
+    function syncControls() {
+      const c = state.config;
+      els.ttTitle.value = c.title;
+      els.ttSubtitle.value = c.subtitle;
+      els.startHour.value = String(c.startHour);
+      els.endHour.value = String(c.endHour);
+      els.slotDuration.value = String(c.slotDuration);
+      els.themeSelect.value = c.theme;
+      els.pageSizeSelect.value = c.pageSize;
+      els.showPomodoro.checked = c.showPomodoroHints;
+      els.includeWeekends.checked = c.includeWeekends;
+    }
+
+    function applyTheme() {
+      const t = THEME_ACCENTS[state.config.theme] || THEME_ACCENTS.ocean;
+      document.documentElement.style.setProperty("--tt-accent", t.accent);
+      document.documentElement.style.setProperty("--tt-soft", t.soft);
+      document.documentElement.style.setProperty("--tt-ink", t.ink);
+      const size = state.config.pageSize === "Letter" ? "letter" : "A4";
+      els.pageSizeStyle.textContent = `@page { size: ${size} landscape; margin: 10mm; }`;
+    }
+
+    function persist() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        els.saveStatus.textContent = "Saved locally (" + new Date().toLocaleTimeString() + ").";
+      } catch {
+        els.saveStatus.textContent = "Local storage unavailable in this browser context.";
+      }
+    }
+
+    function renderBrushesAndSubjects() {
+      if (activeBrushId !== "__erase__" && !state.subjects.some((s) => s.id === activeBrushId)) {
+        activeBrushId = state.subjects[0]?.id || "__erase__";
+      }
+
+      els.brushBar.innerHTML = "";
+      state.subjects.forEach((sub) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "brush-chip" + (activeBrushId === sub.id ? " active" : "");
+        chip.setAttribute("role", "radio");
+        chip.setAttribute("aria-checked", String(activeBrushId === sub.id));
+        const sw = document.createElement("span");
+        sw.className = "swatch";
+        sw.style.background = sub.color;
+        chip.append(sw, document.createTextNode(sub.name || "Untitled"));
+        chip.addEventListener("click", () => {
+          activeBrushId = sub.id;
+          renderBrushesAndSubjects();
+        });
+        els.brushBar.appendChild(chip);
+      });
+
+      const erase = document.createElement("button");
+      erase.type = "button";
+      erase.className = "brush-chip" + (activeBrushId === "__erase__" ? " active" : "");
+      erase.setAttribute("role", "radio");
+      erase.setAttribute("aria-checked", String(activeBrushId === "__erase__"));
+      erase.textContent = "Eraser";
+      erase.addEventListener("click", () => {
+        activeBrushId = "__erase__";
+        renderBrushesAndSubjects();
+      });
+      els.brushBar.appendChild(erase);
+
+      els.subjectList.innerHTML = "";
+      state.subjects.forEach((sub, idx) => {
+        const row = document.createElement("div");
+        row.className = "subject-item" + (activeBrushId === sub.id ? " active" : "");
+
+        const color = document.createElement("input");
+        color.type = "color";
+        color.className = "subject-color";
+        color.value = sub.color;
+        color.setAttribute("aria-label", `Color for ${sub.name}`);
+        color.addEventListener("input", () => {
+          sub.color = normalizeHexColor(color.value, sub.color);
+          renderAll();
+        });
+
+        const name = document.createElement("input");
+        name.type = "text";
+        name.className = "subject-name";
+        name.value = sub.name;
+        name.setAttribute("aria-label", `Subject ${idx + 1} name`);
+        name.addEventListener("focus", () => {
+          activeBrushId = sub.id;
+        });
+        name.addEventListener("input", () => {
+          sub.name = name.value;
+          renderBrushesOnly();
+          renderGridAndSummary();
+          persist();
+        });
+
+        const btns = document.createElement("div");
+        btns.className = "sub-btns";
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.className = "btn btn-sm";
+        rm.textContent = "×";
+        rm.title = "Remove subject";
+        rm.setAttribute("aria-label", `Remove ${sub.name}`);
+        rm.addEventListener("click", () => {
+          if (state.subjects.length <= 1) return;
+          const removedId = sub.id;
+          state.subjects = state.subjects.filter((s) => s.id !== removedId);
+          for (const k of Object.keys(state.schedule)) {
+            if (state.schedule[k] === removedId) delete state.schedule[k];
+          }
+          renderAll();
+        });
+        btns.appendChild(rm);
+
+        row.append(color, name, btns);
+        els.subjectList.appendChild(row);
+      });
+    }
+
+    function renderBrushesOnly() {
+      const chips = els.brushBar.querySelectorAll(".brush-chip");
+      state.subjects.forEach((sub, idx) => {
+        const chip = chips[idx];
+        if (!chip) return;
+        const sw = chip.querySelector(".swatch");
+        chip.textContent = "";
+        if (sw) chip.append(sw);
+        chip.append(document.createTextNode(sub.name || "Untitled"));
+      });
+    }
+
+    function renderGridAndSummary() {
+      const c = state.config;
+      const activeDays = c.includeWeekends ? DAYS : DAYS.slice(0, 5);
+      const slots = generateTimeSlots(c.startHour, c.endHour, c.slotDuration);
+      const pomo = getPomodoroHint(c.slotDuration);
+      const subById = new Map(state.subjects.map((s) => [s.id, s]));
+
+      els.printTitle.textContent = c.title;
+      els.printSubtitle.textContent = c.subtitle;
+      els.printSubtitle.hidden = !c.subtitle;
+      els.pomoBanner.textContent = c.showPomodoroHints
+        ? `Pomodoro guide: ${pomo.label}`
+        : "";
+
+      els.gridHead.innerHTML = "";
+      const hr = document.createElement("tr");
+      const thTime = document.createElement("th");
+      thTime.className = "time-col";
+      thTime.scope = "col";
+      thTime.textContent = "Time";
+      hr.appendChild(thTime);
+      for (const day of activeDays) {
+        const th = document.createElement("th");
+        th.scope = "col";
+        th.textContent = day.slice(0, 3);
+        th.setAttribute("aria-label", day);
+        hr.appendChild(th);
+      }
+      els.gridHead.appendChild(hr);
+
+      els.gridBody.innerHTML = "";
+      for (const slot of slots) {
+        const tr = document.createElement("tr");
+        const tdTime = document.createElement("td");
+        tdTime.className = "time-cell";
+        const lbl = document.createElement("strong");
+        lbl.textContent = slot.label;
+        tdTime.appendChild(lbl);
+        if (c.showPomodoroHints) {
+          const hint = document.createElement("span");
+          hint.className = "pomo";
+          hint.textContent = `${pomo.focusMinutes}m / ${pomo.breakMinutes}m`;
+          tdTime.appendChild(hint);
+        }
+        tr.appendChild(tdTime);
+
+        for (const day of activeDays) {
+          const td = document.createElement("td");
+          const key = slotKey(day, slot.startMinutes);
+          const assignedId = state.schedule[key];
+          const sub = assignedId ? subById.get(assignedId) : null;
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "slot-btn" + (sub ? " assigned" : "");
+          if (sub) {
+            btn.style.background = sub.color;
+            btn.textContent = sub.name || "Untitled";
+            btn.setAttribute("aria-label", `${day} ${slot.label}: ${sub.name}. Click to change or clear.`);
+          } else {
+            btn.textContent = "+";
+            btn.setAttribute("aria-label", `${day} ${slot.label}: Empty. Click to assign active subject.`);
+          }
+          btn.addEventListener("click", () => {
+            if (activeBrushId === "__erase__" || state.schedule[key] === activeBrushId) {
+              delete state.schedule[key];
+            } else {
+              state.schedule[key] = activeBrushId;
+            }
+            renderGridAndSummary();
+            persist();
+          });
+          td.appendChild(btn);
+          tr.appendChild(td);
+        }
+        els.gridBody.appendChild(tr);
+      }
+
+      const summary = aggregateWeeklyHours(slots, state.schedule, state.subjects, activeDays);
+      els.outTotalHours.textContent = `${summary.totalHours.toFixed(2)} hrs`;
+      els.outAssignedSlots.textContent = String(summary.assignedSlots);
+
+      els.summaryBars.innerHTML = "";
+      for (const item of summary.bySubject) {
+        const card = document.createElement("div");
+        card.className = "sum-item";
+        const top = document.createElement("div");
+        top.className = "sum-top";
+        const nm = document.createElement("span");
+        nm.textContent = item.name;
+        const hrs = document.createElement("span");
+        hrs.textContent = `${item.hours.toFixed(2)}h (${item.sharePct.toFixed(0)}%)`;
+        top.append(nm, hrs);
+        const bar = document.createElement("div");
+        bar.className = "sum-bar";
+        const fill = document.createElement("div");
+        fill.className = "sum-fill";
+        fill.style.width = `${item.sharePct}%`;
+        fill.style.background = item.color;
+        bar.appendChild(fill);
+        card.append(top, bar);
+        els.summaryBars.appendChild(card);
+      }
+    }
+
+    function renderAll() {
+      state.config = normalizeConfig(state.config);
+      applyTheme();
+      renderBrushesAndSubjects();
+      renderGridAndSummary();
+      persist();
+    }
+
+    function bindConfig(el, key, isCheckbox = false) {
+      el.addEventListener(isCheckbox ? "change" : "input", () => {
+        state.config[key] = isCheckbox ? el.checked : el.value;
+        state.config = normalizeConfig(state.config);
+        syncControls();
+        applyTheme();
+        renderGridAndSummary();
+        persist();
+      });
+    }
+
+    populateHourSelects();
+    syncControls();
+    bindConfig(els.ttTitle, "title");
+    bindConfig(els.ttSubtitle, "subtitle");
+    bindConfig(els.startHour, "startHour");
+    bindConfig(els.endHour, "endHour");
+    bindConfig(els.slotDuration, "slotDuration");
+    bindConfig(els.themeSelect, "theme");
+    bindConfig(els.pageSizeSelect, "pageSize");
+    bindConfig(els.showPomodoro, "showPomodoroHints", true);
+    bindConfig(els.includeWeekends, "includeWeekends", true);
+
+    document.getElementById("addSubjectBtn").addEventListener("click", () => {
+      const id = `sub-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
+      const color = COLOR_PALETTE[state.subjects.length % COLOR_PALETTE.length];
+      state.subjects.push({ id, name: `Subject ${state.subjects.length + 1}`, color });
+      activeBrushId = id;
+      renderAll();
+    });
+
+    document.getElementById("sampleBtn").addEventListener("click", () => {
+      state.schedule = buildSampleSchedule(state.subjects);
+      renderGridAndSummary();
+      persist();
+    });
+
+    document.getElementById("clearGridBtn").addEventListener("click", () => {
+      state.schedule = {};
+      renderGridAndSummary();
+      persist();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      state = defaultState();
+      activeBrushId = state.subjects[0]?.id || "__erase__";
+      syncControls();
+      renderAll();
+    });
+
+    document.getElementById("csvBtn").addEventListener("click", () => {
+      const csv = timetableToCsv(state.config, state.schedule, state.subjects);
+      const safe = state.config.title.toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-|-$/g, "") || "study-timetable";
+      downloadTextFile(`${safe}.csv`, csv, "text/csv;charset=utf-8");
+    });
+
+    document.getElementById("printBtn").addEventListener("click", () => window.print());
+
+    renderAll();
+  </script>
+</body>
+</html>

@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Free SVG Optimizer, Minifier &amp; React JSX Converter — ForgeDesk</title>
+  <meta name="description" content="Optimize and minify SVG files locally in your browser. Strip comments, metadata, and empty groups, round path precision, preview safely, and copy React JSX or CSS data-URI snippets." />
+  <link rel="canonical" href="https://forgedesk.pages.dev/tools/svg-optimizer/" />
+  <meta property="og:title" content="Free SVG Optimizer, Minifier & React JSX Converter — ForgeDesk" />
+  <meta property="og:description" content="Client-side SVG optimizer with safe sandboxed preview, byte-savings breakdown, React JSX export, and CSS background data-URI output." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://forgedesk.pages.dev/tools/svg-optimizer/" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "ForgeDesk SVG Optimizer, Minifier & JSX Converter",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Web Browser",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "url": "https://forgedesk.pages.dev/tools/svg-optimizer/"
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Are uploaded SVGs sent to a server?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Optimization, JSX conversion, CSS data-URI encoding, and live preview run 100% locally in your browser memory."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is the live SVG preview safe from scripts?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Both original and optimized previews are rendered inside standard <img> tags backed by Blob URLs, so browsers cannot execute embedded SVG scripts or inline event handlers."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What does the React JSX converter transform?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "It converts kebab-case and namespaced SVG attributes like stroke-width, fill-rule, and class into JSX-safe camelCase props, parses inline style strings into React objects, and spreads {...props} on the root element."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+  <style>
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.84rem; }
+    .drop-zone {
+      border: 1.5px dashed var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .drop-zone.drag-over { border-color: var(--accent); background: rgba(59, 130, 246, 0.08); }
+    .opts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 8px 14px;
+      margin: 12px 0;
+    }
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      color: var(--text);
+      margin: 0;
+      cursor: pointer;
+    }
+    .check-label input[type="checkbox"] { width: auto; accent-color: var(--accent-strong); }
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat-pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .stat-pill .k { display: block; font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-pill .v { display: block; font-size: 1.12rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .stat-pill.saved .v { color: var(--ok); }
+    .preview-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 560px) { .preview-grid { grid-template-columns: 1fr; } }
+    .preview-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      min-height: 150px;
+      display: grid;
+      place-items: center;
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+        linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+    .preview-box img { max-width: 100%; max-height: 160px; display: block; }
+    .preview-cap { font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    .warn-box {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      margin-bottom: 12px;
+    }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 8px; }
+    .tab-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+    .tab-btn[aria-selected="true"] {
+      background: var(--accent-strong);
+      border-color: var(--accent-strong);
+      color: #fff;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/"><span class="brand-mark">FD</span>ForgeDesk</a>
+      <nav class="nav" aria-label="Primary">
+        <a href="/">All Tools</a>
+        <a href="/tools/invoice-calculator/">Invoice Calc</a>
+        <a href="/about/">About</a>
+        <a href="/contact/">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container tool-shell">
+    <span class="badge">100% Browser-Side · Safe Preview · Zero Upload</span>
+    <h1>SVG Optimizer, Minifier &amp; React JSX Converter</h1>
+    <p class="lead">Strip XML comments, editor namespaces, empty groups, and excess decimals from SVGs locally. Inspect byte savings, preview safely via sandboxed <code>&lt;img&gt;</code> Blob URLs, and copy React JSX or CSS data-URI snippets.</p>
+
+    <div class="tool-grid">
+      <section class="card" aria-label="SVG input and optimization options">
+        <div class="drop-zone" id="dropZone">
+          <div>
+            <strong>Drop an .svg file here</strong>
+            <div class="small muted">or paste raw SVG markup below</div>
+          </div>
+          <div class="actions" style="margin-top:0;">
+            <label class="btn btn-sm" for="fileInput" style="margin:0;color:var(--text);">Choose File</label>
+            <input id="fileInput" type="file" accept=".svg,image/svg+xml" class="sr-only" />
+            <button type="button" class="btn btn-sm" id="sampleBtn">Load Sample</button>
+            <button type="button" class="btn btn-sm" id="clearBtn">Clear</button>
+          </div>
+        </div>
+
+        <label for="svgInput">Original SVG Markup</label>
+        <textarea id="svgInput" class="mono" rows="10" spellcheck="false" placeholder="<svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 24 24&quot;>...</svg>"></textarea>
+
+        <div class="opts-grid" aria-label="Optimization settings">
+          <label class="check-label"><input type="checkbox" id="optComments" checked /> Strip XML comments</label>
+          <label class="check-label"><input type="checkbox" id="optMetadata" checked /> Strip metadata &amp; editor attrs</label>
+          <label class="check-label"><input type="checkbox" id="optEmpty" checked /> Remove empty &lt;defs&gt; / &lt;g&gt;</label>
+          <label class="check-label"><input type="checkbox" id="optWhitespace" checked /> Minify whitespace</label>
+          <label class="check-label"><input type="checkbox" id="optPrecision" checked /> Collapse numeric precision</label>
+          <label class="check-label"><input type="checkbox" id="optTitleDesc" /> Strip &lt;title&gt; &amp; &lt;desc&gt;</label>
+        </div>
+
+        <div class="form-row">
+          <div>
+            <label for="precisionInput">Decimal Precision (0–6)</label>
+            <input id="precisionInput" type="number" min="0" max="6" step="1" value="2" />
+          </div>
+          <div>
+            <label for="componentName">React Component Name</label>
+            <input id="componentName" type="text" value="ForgeIcon" placeholder="MyIcon" />
+          </div>
+        </div>
+
+        <div id="warnBox" class="warn-box hidden" role="alert"></div>
+
+        <div class="tabs" role="tablist" aria-label="Output format">
+          <button type="button" class="tab-btn" role="tab" id="tabSvg" aria-selected="true" aria-controls="panelSvg">Optimized SVG</button>
+          <button type="button" class="tab-btn" role="tab" id="tabJsx" aria-selected="false" aria-controls="panelJsx">React JSX</button>
+          <button type="button" class="tab-btn" role="tab" id="tabCss" aria-selected="false" aria-controls="panelCss">CSS Data-URI</button>
+        </div>
+
+        <div id="panelSvg" role="tabpanel" aria-labelledby="tabSvg">
+          <label for="svgOutput" class="sr-only">Optimized SVG Output</label>
+          <textarea id="svgOutput" class="mono" rows="8" readonly spellcheck="false"></textarea>
+        </div>
+        <div id="panelJsx" role="tabpanel" aria-labelledby="tabJsx" class="hidden">
+          <label for="jsxOutput" class="sr-only">React JSX Component Output</label>
+          <textarea id="jsxOutput" class="mono" rows="8" readonly spellcheck="false"></textarea>
+        </div>
+        <div id="panelCss" role="tabpanel" aria-labelledby="tabCss" class="hidden">
+          <label for="cssOutput" class="sr-only">CSS Data-URI Output</label>
+          <textarea id="cssOutput" class="mono" rows="8" readonly spellcheck="false"></textarea>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn btn-primary" id="downloadSvgBtn">Download .svg</button>
+          <button type="button" class="btn" id="copySvgBtn">Copy SVG</button>
+          <button type="button" class="btn" id="copyJsxBtn">Copy JSX</button>
+          <button type="button" class="btn" id="copyCssBtn">Copy CSS Data-URI</button>
+        </div>
+        <p class="small muted mt-12" id="statusMsg" role="status" aria-live="polite">Ready. All processing stays in your browser.</p>
+      </section>
+
+      <aside class="card summary-box" aria-label="Optimization results and safe preview">
+        <h2 style="margin-top:0;">Byte Savings</h2>
+        <div class="stats-bar">
+          <div class="stat-pill">
+            <span class="k">Before</span>
+            <span class="v" id="outBefore">0 B</span>
+          </div>
+          <div class="stat-pill">
+            <span class="k">After</span>
+            <span class="v" id="outAfter">0 B</span>
+          </div>
+          <div class="stat-pill saved">
+            <span class="k">Saved</span>
+            <span class="v" id="outSaved">0%</span>
+          </div>
+        </div>
+        <p class="small muted" id="detailStats" style="margin-top:0;">Paste or drop an SVG to see cleanup details.</p>
+
+        <h3 style="margin-top:18px;">Safe Live Preview</h3>
+        <div class="preview-grid">
+          <div>
+            <div class="preview-cap">Original</div>
+            <div class="preview-box">
+              <img id="previewOrig" alt="Original SVG preview" class="hidden" />
+              <span class="small muted" id="previewOrigEmpty">No SVG</span>
+            </div>
+          </div>
+          <div>
+            <div class="preview-cap">Optimized</div>
+            <div class="preview-box">
+              <img id="previewOpt" alt="Optimized SVG preview" class="hidden" />
+              <span class="small muted" id="previewOptEmpty">No SVG</span>
+            </div>
+          </div>
+        </div>
+        <p class="small muted" style="margin-bottom:0;">Rendered via isolated <code>blob:</code> URL inside <code>&lt;img&gt;</code> tags so embedded SVG scripts can never execute.</p>
+      </aside>
+    </div>
+
+    <section class="faq">
+      <h2>Frequently Asked Questions</h2>
+      <details>
+        <summary>Does this tool upload my SVG icons or illustrations?</summary>
+        <p>No. Every byte of optimization, JSX conversion, data-URI encoding, and live preview happens locally in your browser.</p>
+      </details>
+      <details>
+        <summary>Why is the live preview safe for untrusted SVG files?</summary>
+        <p>Browsers block script execution and event handlers when an SVG is loaded via an <code>&lt;img&gt;</code> element backed by a Blob URL. Any detected <code>&lt;script&gt;</code> or <code>on*</code> attributes also trigger a warning.</p>
+      </details>
+      <details>
+        <summary>Should I strip &lt;title&gt; and &lt;desc&gt; tags?</summary>
+        <p>Keep them enabled for meaningful standalone icons or diagrams that aid screen readers. Only enable stripping for purely decorative SVGs marked with <code>aria-hidden="true"</code>.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>&copy; 2026 ForgeDesk. Fast, private browser utilities.</span>
+      <div class="footer-links">
+        <a href="/about/">About</a>
+        <a href="/privacy/">Privacy</a>
+        <a href="/terms/">Terms</a>
+        <a href="/contact/">Contact</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module">
+    import { optimizeSvg, svgToJsx, svgToDataUri } from "./tool.js";
+    import { downloadTextFile } from "/assets/app.js";
+
+    const SAMPLE_SVG = `<?xml version="1.0" encoding="UTF-8"?>
+<!-- Exported demo vector with editor metadata -->
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+     xmlns:xlink="http://www.w3.org/1999/xlink"
+     version="1.1"
+     viewBox="0 0 120.000 120.000"
+     width="120" height="120"
+     enable-background="new 0 0 120 120">
+  <metadata>Created in vector editor</metadata>
+  <sodipodi:namedview pagecolor="#ffffff" />
+  <defs>
+  </defs>
+  <g><g></g></g>
+  <rect x="10.004" y="10.002" width="99.996" height="99.996" rx="22.501"
+        fill="#2563eb" inkscape:label="background" />
+  <path d="M 35.1234 62.5001 L 52.8765 79.9998 L 86.4321 43.2504"
+        fill="none" stroke="#ffffff" stroke-width="10.000"
+        stroke-linecap="round" stroke-linejoin="round"
+        style="opacity: 0.96; filter: none" />
+</svg>`;
+
+    const els = {
+      input: document.getElementById("svgInput"),
+      dropZone: document.getElementById("dropZone"),
+      fileInput: document.getElementById("fileInput"),
+      optComments: document.getElementById("optComments"),
+      optMetadata: document.getElementById("optMetadata"),
+      optEmpty: document.getElementById("optEmpty"),
+      optWhitespace: document.getElementById("optWhitespace"),
+      optPrecision: document.getElementById("optPrecision"),
+      optTitleDesc: document.getElementById("optTitleDesc"),
+      precision: document.getElementById("precisionInput"),
+      compName: document.getElementById("componentName"),
+      svgOut: document.getElementById("svgOutput"),
+      jsxOut: document.getElementById("jsxOutput"),
+      cssOut: document.getElementById("cssOutput"),
+      outBefore: document.getElementById("outBefore"),
+      outAfter: document.getElementById("outAfter"),
+      outSaved: document.getElementById("outSaved"),
+      detailStats: document.getElementById("detailStats"),
+      warnBox: document.getElementById("warnBox"),
+      previewOrig: document.getElementById("previewOrig"),
+      previewOrigEmpty: document.getElementById("previewOrigEmpty"),
+      previewOpt: document.getElementById("previewOpt"),
+      previewOptEmpty: document.getElementById("previewOptEmpty"),
+      statusMsg: document.getElementById("statusMsg"),
+    };
+
+    let origBlobUrl = null;
+    let optBlobUrl = null;
+    let lastOptimized = "";
+    let lastFileName = "optimized.svg";
+
+    function formatBytes(b) {
+      if (b < 1024) return `${b} B`;
+      return `${(b / 1024).toFixed(2)} KB`;
+    }
+
+    function setImgBlob(imgEl, emptyEl, svgStr, prevUrl) {
+      if (prevUrl) URL.revokeObjectURL(prevUrl);
+      const trimmed = String(svgStr || "").trim();
+      if (!trimmed || !/<svg\b/i.test(trimmed)) {
+        imgEl.removeAttribute("src");
+        imgEl.classList.add("hidden");
+        emptyEl.classList.remove("hidden");
+        return null;
+      }
+      const url = URL.createObjectURL(new Blob([trimmed], { type: "image/svg+xml;charset=utf-8" }));
+      imgEl.src = url;
+      imgEl.classList.remove("hidden");
+      emptyEl.classList.add("hidden");
+      return url;
+    }
+
+    function runOptimize() {
+      const raw = els.input.value;
+      const result = optimizeSvg(raw, {
+        stripComments: els.optComments.checked,
+        stripMetadata: els.optMetadata.checked,
+        removeEmpty: els.optEmpty.checked,
+        minifyWhitespace: els.optWhitespace.checked,
+        collapsePrecision: els.optPrecision.checked,
+        precision: Number(els.precision.value),
+        stripTitleDesc: els.optTitleDesc.checked,
+      });
+
+      lastOptimized = result.svg;
+      els.svgOut.value = result.svg;
+      els.jsxOut.value = svgToJsx(result.svg, { componentName: els.compName.value });
+      els.cssOut.value = svgToDataUri(result.svg).css;
+
+      els.outBefore.textContent = formatBytes(result.originalBytes);
+      els.outAfter.textContent = formatBytes(result.optimizedBytes);
+      els.outSaved.textContent = `${result.savedPercent}%`;
+
+      if (result.originalBytes === 0) {
+        els.detailStats.textContent = "Paste or drop an SVG to see cleanup details.";
+      } else {
+        const s = result.stats;
+        els.detailStats.textContent =
+          `Saved ${formatBytes(result.savedBytes)} · Removed ${s.removedComments} comment(s), ` +
+          `${s.removedMetadata} metadata block(s), ${s.removedEditorAttrs} editor attr(s), ${s.removedEmpty} empty container(s).`;
+      }
+
+      if (result.warnings.length) {
+        els.warnBox.textContent = "Security notice: " + result.warnings.join(" ");
+        els.warnBox.classList.remove("hidden");
+      } else {
+        els.warnBox.textContent = "";
+        els.warnBox.classList.add("hidden");
+      }
+
+      origBlobUrl = setImgBlob(els.previewOrig, els.previewOrigEmpty, raw, origBlobUrl);
+      optBlobUrl = setImgBlob(els.previewOpt, els.previewOptEmpty, result.svg, optBlobUrl);
+    }
+
+    async function copyText(text, label) {
+      if (!text) {
+        els.statusMsg.textContent = `Nothing to copy for ${label}.`;
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        els.statusMsg.textContent = `${label} copied to clipboard.`;
+      } catch {
+        els.statusMsg.textContent = `Clipboard unavailable — select and copy ${label} manually.`;
+      }
+    }
+
+    // Tabs
+    const tabMap = [
+      ["tabSvg", "panelSvg"],
+      ["tabJsx", "panelJsx"],
+      ["tabCss", "panelCss"],
+    ];
+    tabMap.forEach(([tabId, panelId]) => {
+      document.getElementById(tabId).addEventListener("click", () => {
+        tabMap.forEach(([t, p]) => {
+          document.getElementById(t).setAttribute("aria-selected", t === tabId ? "true" : "false");
+          document.getElementById(p).classList.toggle("hidden", p !== panelId);
+        });
+      });
+    });
+
+    // Events
+    [
+      els.input, els.optComments, els.optMetadata, els.optEmpty,
+      els.optWhitespace, els.optPrecision, els.optTitleDesc,
+      els.precision, els.compName,
+    ].forEach((el) => el.addEventListener("input", runOptimize));
+
+    function loadFile(file) {
+      if (!file) return;
+      lastFileName = file.name.replace(/\.svg$/i, "") + ".min.svg";
+      const reader = new FileReader();
+      reader.onload = () => {
+        els.input.value = String(reader.result || "");
+        els.statusMsg.textContent = `Loaded ${file.name} locally.`;
+        runOptimize();
+      };
+      reader.readAsText(file);
+    }
+
+    els.fileInput.addEventListener("change", (e) => loadFile(e.target.files?.[0]));
+    els.dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      els.dropZone.classList.add("drag-over");
+    });
+    els.dropZone.addEventListener("dragleave", () => els.dropZone.classList.remove("drag-over"));
+    els.dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      els.dropZone.classList.remove("drag-over");
+      loadFile(e.dataTransfer?.files?.[0]);
+    });
+
+    document.getElementById("sampleBtn").addEventListener("click", () => {
+      els.input.value = SAMPLE_SVG;
+      lastFileName = "sample.min.svg";
+      els.statusMsg.textContent = "Sample SVG loaded.";
+      runOptimize();
+    });
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      els.input.value = "";
+      els.statusMsg.textContent = "Cleared.";
+      runOptimize();
+    });
+    document.getElementById("downloadSvgBtn").addEventListener("click", () => {
+      if (!lastOptimized) return;
+      downloadTextFile(lastFileName, lastOptimized, "image/svg+xml;charset=utf-8");
+      els.statusMsg.textContent = `Downloaded ${lastFileName}.`;
+    });
+    document.getElementById("copySvgBtn").addEventListener("click", () => copyText(els.svgOut.value, "Optimized SVG"));
+    document.getElementById("copyJsxBtn").addEventListener("click", () => copyText(els.jsxOut.value, "React JSX"));
+    document.getElementById("copyCssBtn").addEventListener("click", () => copyText(els.cssOut.value, "CSS Data-URI"));
+
+    window.addEventListener("beforeunload", () => {
+      if (origBlobUrl) URL.revokeObjectURL(origBlobUrl);
+      if (optBlobUrl) URL.revokeObjectURL(optBlobUrl);
+    });
+
+    els.input.value = SAMPLE_SVG;
+    runOptimize();
+  </script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "name": "csv-to-md-cli",
+  "version": "0.1.0",
+  "description": "Zero-dependency Node.js CLI to convert CSV files or stdin into clean Markdown tables with column alignment options.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "csv-to-md": "./cli.mjs"
+  },
+  "homepage": "https://forgedesk.pages.dev",
+  "keywords": [
+    "csv",
+    "markdown",
+    "table",
+    "cli",
+    "zero-dependency",
+    "forgedesk"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "test": "node --test test.mjs"
+  }
+}

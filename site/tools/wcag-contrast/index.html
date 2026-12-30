@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Free WCAG 2.1 Contrast Checker &amp; Palette Generator — ForgeDesk</title>
+  <meta name="description" content="Check WCAG 2.1 color contrast ratios (AA/AAA for normal text, large text, and UI components), auto-suggest passing colors, generate 10-step tint/shade palettes, and export CSS variables or Tailwind v4 @theme blocks." />
+  <link rel="canonical" href="https://forgedesk.pages.dev/tools/wcag-contrast/" />
+  <meta property="og:title" content="Free WCAG 2.1 Contrast Checker & Palette Generator — ForgeDesk" />
+  <meta property="og:description" content="Exact WCAG 2.1 luminance & contrast checker with AA/AAA badges, auto-fix suggestions, 10-step palette scale, and Tailwind v4 @theme export." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://forgedesk.pages.dev/tools/wcag-contrast/" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "ForgeDesk WCAG 2.1 Contrast Checker & Palette Generator",
+        "applicationCategory": "DesignApplication",
+        "operatingSystem": "Web Browser",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "url": "https://forgedesk.pages.dev/tools/wcag-contrast/"
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What contrast ratios are required by WCAG 2.1 AA and AAA?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Normal text requires 4.5:1 for AA and 7:1 for AAA. Large text (at least 24px regular or 18.67px bold) requires 3:1 for AA and 4.5:1 for AAA. UI components and graphical indicators require 3:1 for AA."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How is relative luminance calculated?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Each sRGB channel (0–255) is normalized to 0–1, linearized using the WCAG 2.1 threshold of 0.04045, and weighted as L = 0.2126R + 0.7152G + 0.0722B. Contrast ratio equals (L_lighter + 0.05) / (L_darker + 0.05)."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+  <style>
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85rem; }
+    .color-field {
+      display: grid;
+      grid-template-columns: 48px 1fr;
+      gap: 8px;
+      align-items: center;
+    }
+    .color-field input[type="color"] {
+      width: 48px;
+      height: 40px;
+      padding: 2px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .ratio-hero {
+      font-size: clamp(2.1rem, 4.5vw, 3.1rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.05;
+      margin: 4px 0 8px;
+    }
+    .grade-chip {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .pass { background: rgba(52, 211, 153, 0.16); color: var(--ok); border: 1px solid rgba(52, 211, 153, 0.4); }
+    .fail { background: rgba(248, 113, 113, 0.16); color: #ef4444; border: 1px solid rgba(248, 113, 113, 0.4); }
+    .checks-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .check-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+    .preview-stage {
+      border-radius: 12px;
+      padding: 22px;
+      border: 1px solid var(--border);
+      margin-top: 14px;
+    }
+    .preview-stage .p-large { font-size: 1.5rem; font-weight: 700; margin: 0 0 6px; }
+    .preview-stage .p-normal { font-size: 1rem; margin: 0 0 12px; }
+    .preview-ui { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .preview-btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 2px solid currentColor;
+      font-weight: 700;
+      font-size: 0.9rem;
+      background: transparent;
+      color: inherit;
+    }
+    .swatches {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+      gap: 8px;
+      margin: 14px 0;
+    }
+    .swatch {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 8px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-height: 82px;
+      justify-content: space-between;
+      font-family: inherit;
+    }
+    .swatch strong { font-size: 0.85rem; }
+    .swatch span { font-size: 0.72rem; opacity: 0.92; font-variant-numeric: tabular-nums; }
+    .error-text { color: #ef4444; font-size: 0.82rem; margin-top: 4px; min-height: 1.1em; }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/"><span class="brand-mark">FD</span>ForgeDesk</a>
+      <nav class="nav" aria-label="Primary">
+        <a href="/">All Tools</a>
+        <a href="/tools/invoice-calculator/">Invoice Calc</a>
+        <a href="/about/">About</a>
+        <a href="/contact/">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container tool-shell">
+    <span class="badge">100% Browser-Side · WCAG 2.1 Exact Math · Tailwind v4 Ready</span>
+    <h1>WCAG 2.1 Contrast Checker &amp; Palette Generator</h1>
+    <p class="lead">Verify exact foreground/background contrast ratios for AA and AAA compliance, auto-suggest the closest accessible color, generate a 10-step tint/shade scale, and export CSS variables or Tailwind v4 <code>@theme</code> tokens.</p>
+
+    <div class="tool-grid">
+      <section class="card" aria-label="Color inputs and live preview">
+        <div class="form-row">
+          <div>
+            <label for="fgText">Foreground Color (Text / Icon)</label>
+            <div class="color-field">
+              <input id="fgPicker" type="color" value="#eef2ff" aria-label="Foreground color picker" />
+              <input id="fgText" class="mono" type="text" value="#eef2ff" placeholder="#eef2ff or rgb(238, 242, 255)" />
+            </div>
+            <div class="error-text" id="fgErr" role="alert"></div>
+          </div>
+          <div>
+            <label for="bgText">Background Color</label>
+            <div class="color-field">
+              <input id="bgPicker" type="color" value="#0b1020" aria-label="Background color picker" />
+              <input id="bgText" class="mono" type="text" value="#0b1020" placeholder="#0b1020 or rgb(11, 16, 32)" />
+            </div>
+            <div class="error-text" id="bgErr" role="alert"></div>
+          </div>
+        </div>
+
+        <div class="actions" style="margin-top:4px;">
+          <button type="button" class="btn btn-sm" id="swapBtn">Swap Colors</button>
+          <button type="button" class="btn btn-sm" data-preset="#000000,#ffffff">Black / White</button>
+          <button type="button" class="btn btn-sm" data-preset="#eef2ff,#0b1020">Dark UI</button>
+          <button type="button" class="btn btn-sm" data-preset="#60a5fa,#121a30">Accent on Card</button>
+          <button type="button" class="btn btn-sm" data-preset="#94a3b8,#ffffff">Failing Slate</button>
+        </div>
+
+        <div class="preview-stage" id="previewStage">
+          <p class="p-large">Large Headline Text (24px Bold)</p>
+          <p class="p-normal">Normal body copy (16px): The quick brown fox jumps over the lazy dog while keeping contrast readable for everyone.</p>
+          <div class="preview-ui">
+            <span class="preview-btn">UI Component Border</span>
+            <span class="small">Relative luminance — FG: <strong id="fgLum">0.00</strong> · BG: <strong id="bgLum">0.00</strong></span>
+          </div>
+        </div>
+
+        <div class="mt-12" style="padding-top:12px;border-top:1px solid var(--border);">
+          <h2 style="margin-top:4px;">Auto-Suggest Closest Passing Foreground</h2>
+          <div class="actions" style="margin-top:8px;">
+            <button type="button" class="btn btn-sm" id="fixAABtn">Fix for AA (4.5:1)</button>
+            <button type="button" class="btn btn-sm" id="fixAAABtn">Fix for AAA (7:1)</button>
+            <button type="button" class="btn btn-sm" id="fixUIBtn">Fix for UI / Large (3:1)</button>
+          </div>
+          <p class="small muted mt-12" id="suggestMsg" role="status" aria-live="polite">Click any button above if your current pair falls below target.</p>
+        </div>
+      </section>
+
+      <aside class="card summary-box" aria-label="WCAG 2.1 contrast results">
+        <div class="small muted">Contrast Ratio</div>
+        <div class="ratio-hero" id="ratioOut">16.92:1</div>
+        <span class="grade-chip pass" id="gradeChip">AAA</span>
+
+        <div class="checks-grid">
+          <div class="check-row">
+            <span>Normal Text AA <span class="small muted">(≥ 4.5:1)</span></span>
+            <span class="grade-chip pass" id="chkNormalAA">PASS</span>
+          </div>
+          <div class="check-row">
+            <span>Normal Text AAA <span class="small muted">(≥ 7.0:1)</span></span>
+            <span class="grade-chip pass" id="chkNormalAAA">PASS</span>
+          </div>
+          <div class="check-row">
+            <span>Large Text AA <span class="small muted">(≥ 3.0:1)</span></span>
+            <span class="grade-chip pass" id="chkLargeAA">PASS</span>
+          </div>
+          <div class="check-row">
+            <span>Large Text AAA <span class="small muted">(≥ 4.5:1)</span></span>
+            <span class="grade-chip pass" id="chkLargeAAA">PASS</span>
+          </div>
+          <div class="check-row">
+            <span>UI Components AA <span class="small muted">(≥ 3.0:1)</span></span>
+            <span class="grade-chip pass" id="chkUiAA">PASS</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <section class="card mt-12" style="margin-top:24px;" aria-label="10-step accessible palette generator">
+      <h2 style="margin-top:0;">10-Step Tint &amp; Shade Palette Generator</h2>
+      <div class="form-row">
+        <div>
+          <label for="palText">Base Color (anchored at step 500)</label>
+          <div class="color-field">
+            <input id="palPicker" type="color" value="#2563eb" aria-label="Palette base color picker" />
+            <input id="palText" class="mono" type="text" value="#2563eb" placeholder="#2563eb" />
+          </div>
+        </div>
+        <div>
+          <label for="tokenName">CSS Token Prefix</label>
+          <input id="tokenName" type="text" value="brand" placeholder="brand" />
+        </div>
+      </div>
+
+      <div class="swatches" id="swatchGrid" aria-label="Generated color scale swatches"></div>
+
+      <div class="form-row">
+        <div>
+          <label for="cssVarsOut">CSS Custom Properties (<code>:root</code>)</label>
+          <textarea id="cssVarsOut" class="mono" rows="11" readonly spellcheck="false"></textarea>
+          <div class="actions">
+            <button type="button" class="btn btn-sm btn-primary" id="copyCssBtn">Copy :root CSS</button>
+            <button type="button" class="btn btn-sm" id="dlCssBtn">Download .css</button>
+          </div>
+        </div>
+        <div>
+          <label for="twOut">Tailwind v4 <code>@theme</code> Block</label>
+          <textarea id="twOut" class="mono" rows="11" readonly spellcheck="false"></textarea>
+          <div class="actions">
+            <button type="button" class="btn btn-sm btn-primary" id="copyTwBtn">Copy @theme</button>
+          </div>
+        </div>
+      </div>
+      <p class="small muted mt-12" id="copyStatus" role="status" aria-live="polite">Click any swatch to copy its hex value.</p>
+    </section>
+
+    <section class="faq">
+      <h2>Frequently Asked Questions</h2>
+      <details>
+        <summary>What is the difference between AA and AAA contrast?</summary>
+        <p>AA is the widely adopted baseline (4.5:1 for normal text, 3:1 for large text and UI elements). AAA is enhanced contrast (7:1 for normal text, 4.5:1 for large text) ideal for long-form reading or high-glare screens.</p>
+      </details>
+      <details>
+        <summary>Which color formats are accepted?</summary>
+        <p>3-digit and 6-digit hex codes with or without <code>#</code> (such as <code>#fff</code>, <code>#2563eb</code>, <code>0f172a</code>), plus CSS <code>rgb(r, g, b)</code> and space-separated <code>rgb(r g b)</code> strings.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>&copy; 2026 ForgeDesk. Fast, private browser utilities.</span>
+      <div class="footer-links">
+        <a href="/about/">About</a>
+        <a href="/privacy/">Privacy</a>
+        <a href="/terms/">Terms</a>
+        <a href="/contact/">Contact</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module">
+    import {
+      parseColor,
+      rgbToHex,
+      evaluateContrast,
+      suggestAccessibleColor,
+      generateScale,
+      exportCssVariables,
+      exportTailwindV4Theme,
+    } from "./tool.js";
+    import { downloadTextFile } from "/assets/app.js";
+
+    const els = {
+      fgPicker: document.getElementById("fgPicker"),
+      fgText: document.getElementById("fgText"),
+      fgErr: document.getElementById("fgErr"),
+      bgPicker: document.getElementById("bgPicker"),
+      bgText: document.getElementById("bgText"),
+      bgErr: document.getElementById("bgErr"),
+      previewStage: document.getElementById("previewStage"),
+      fgLum: document.getElementById("fgLum"),
+      bgLum: document.getElementById("bgLum"),
+      ratioOut: document.getElementById("ratioOut"),
+      gradeChip: document.getElementById("gradeChip"),
+      chkNormalAA: document.getElementById("chkNormalAA"),
+      chkNormalAAA: document.getElementById("chkNormalAAA"),
+      chkLargeAA: document.getElementById("chkLargeAA"),
+      chkLargeAAA: document.getElementById("chkLargeAAA"),
+      chkUiAA: document.getElementById("chkUiAA"),
+      suggestMsg: document.getElementById("suggestMsg"),
+      palPicker: document.getElementById("palPicker"),
+      palText: document.getElementById("palText"),
+      tokenName: document.getElementById("tokenName"),
+      swatchGrid: document.getElementById("swatchGrid"),
+      cssVarsOut: document.getElementById("cssVarsOut"),
+      twOut: document.getElementById("twOut"),
+      copyStatus: document.getElementById("copyStatus"),
+    };
+
+    function setBadge(el, pass, label) {
+      el.textContent = label || (pass ? "PASS" : "FAIL");
+      el.className = `grade-chip ${pass ? "pass" : "fail"}`;
+    }
+
+    function updateContrast() {
+      const fgRgb = parseColor(els.fgText.value);
+      const bgRgb = parseColor(els.bgText.value);
+      els.fgErr.textContent = fgRgb ? "" : "Enter valid #hex or rgb()";
+      els.bgErr.textContent = bgRgb ? "" : "Enter valid #hex or rgb()";
+      if (!fgRgb || !bgRgb) return;
+
+      const fgHex = rgbToHex(fgRgb);
+      const bgHex = rgbToHex(bgRgb);
+      els.fgPicker.value = fgHex;
+      els.bgPicker.value = bgHex;
+
+      const res = evaluateContrast(fgRgb, bgRgb);
+      els.ratioOut.textContent = `${res.ratioRounded.toFixed(2)}:1`;
+      setBadge(els.gradeChip, res.checks.largeAA, res.grade);
+      setBadge(els.chkNormalAA, res.checks.normalAA);
+      setBadge(els.chkNormalAAA, res.checks.normalAAA);
+      setBadge(els.chkLargeAA, res.checks.largeAA);
+      setBadge(els.chkLargeAAA, res.checks.largeAAA);
+      setBadge(els.chkUiAA, res.checks.uiAA);
+
+      els.fgLum.textContent = res.fgLuminance.toFixed(4);
+      els.bgLum.textContent = res.bgLuminance.toFixed(4);
+      els.previewStage.style.color = fgHex;
+      els.previewStage.style.backgroundColor = bgHex;
+    }
+
+    function applySuggestion(targetRatio, label) {
+      const fgRgb = parseColor(els.fgText.value);
+      const bgRgb = parseColor(els.bgText.value);
+      if (!fgRgb || !bgRgb) return;
+      const suggestion = suggestAccessibleColor(fgRgb, bgRgb, targetRatio);
+      if (!suggestion.changed) {
+        els.suggestMsg.textContent = `Already passes ${label} (${suggestion.ratio.toFixed(2)}:1).`;
+        return;
+      }
+      els.fgText.value = suggestion.hex;
+      els.fgPicker.value = suggestion.hex;
+      els.suggestMsg.textContent = `Adjusted foreground ${suggestion.direction} to ${suggestion.hex} (${suggestion.ratio.toFixed(2)}:1 for ${label}).`;
+      updateContrast();
+    }
+
+    async function copyText(text, label) {
+      try {
+        await navigator.clipboard.writeText(text);
+        els.copyStatus.textContent = `Copied ${label}.`;
+      } catch {
+        els.copyStatus.textContent = `Clipboard unavailable — copy ${label} manually.`;
+      }
+    }
+
+    function updatePalette() {
+      const baseRgb = parseColor(els.palText.value);
+      if (!baseRgb) return;
+      const baseHex = rgbToHex(baseRgb);
+      els.palPicker.value = baseHex;
+      const scale = generateScale(baseHex, els.tokenName.value);
+      els.swatchGrid.innerHTML = "";
+
+      scale.steps.forEach((step) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "swatch";
+        btn.style.backgroundColor = step.hex;
+        btn.style.color = step.bestText;
+        btn.setAttribute("aria-label", `Copy step ${step.step} hex ${step.hex}`);
+        const top = document.createElement("strong");
+        top.textContent = `${step.step}`;
+        const mid = document.createElement("span");
+        mid.textContent = step.hex;
+        const bot = document.createElement("span");
+        bot.textContent = step.bestText === "#ffffff"
+          ? `W ${step.contrastOnWhite}:1`
+          : `B ${step.contrastOnBlack}:1`;
+        btn.append(top, mid, bot);
+        btn.addEventListener("click", () => copyText(step.hex, step.hex));
+        els.swatchGrid.appendChild(btn);
+      });
+
+      els.cssVarsOut.value = exportCssVariables(scale);
+      els.twOut.value = exportTailwindV4Theme(scale);
+    }
+
+    els.fgPicker.addEventListener("input", () => { els.fgText.value = els.fgPicker.value; updateContrast(); });
+    els.bgPicker.addEventListener("input", () => { els.bgText.value = els.bgPicker.value; updateContrast(); });
+    els.fgText.addEventListener("input", updateContrast);
+    els.bgText.addEventListener("input", updateContrast);
+
+    document.getElementById("swapBtn").addEventListener("click", () => {
+      const tmp = els.fgText.value;
+      els.fgText.value = els.bgText.value;
+      els.bgText.value = tmp;
+      updateContrast();
+    });
+
+    document.querySelectorAll("[data-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const [fg, bg] = btn.dataset.preset.split(",");
+        els.fgText.value = fg;
+        els.bgText.value = bg;
+        updateContrast();
+      });
+    });
+
+    document.getElementById("fixAABtn").addEventListener("click", () => applySuggestion(4.5, "AA (4.5:1)"));
+    document.getElementById("fixAAABtn").addEventListener("click", () => applySuggestion(7, "AAA (7:1)"));
+    document.getElementById("fixUIBtn").addEventListener("click", () => applySuggestion(3, "UI / Large (3:1)"));
+
+    els.palPicker.addEventListener("input", () => { els.palText.value = els.palPicker.value; updatePalette(); });
+    els.palText.addEventListener("input", updatePalette);
+    els.tokenName.addEventListener("input", updatePalette);
+
+    document.getElementById("copyCssBtn").addEventListener("click", () => copyText(els.cssVarsOut.value, ":root CSS variables"));
+    document.getElementById("copyTwBtn").addEventListener("click", () => copyText(els.twOut.value, "Tailwind v4 @theme block"));
+    document.getElementById("dlCssBtn").addEventListener("click", () => {
+      downloadTextFile(`${(els.tokenName.value || "brand").replace(/[^a-z0-9_-]/gi, "-")}-palette.css`, els.cssVarsOut.value, "text/css;charset=utf-8");
+    });
+
+    updateContrast();
+    updatePalette();
+  </script>
+</body>
+</html>

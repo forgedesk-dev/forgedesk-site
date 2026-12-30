@@ -1,0 +1,76 @@
+{
+  "product": "Indie Dev CLI & Cheat-Sheet Toolkit",
+  "sku": "T014",
+  "version": "v1.0",
+  "price_usd": 11,
+  "built_at": "2026-12-30T06:07:49.089391Z",
+  "smoke_tests": {
+    "passed": true,
+    "output_tail": [
+      "Ran 4 tests in 0.430s",
+      "",
+      "OK"
+    ]
+  },
+  "files": [
+    {
+      "name": "ForgeDesk_Dev_CheatSheet_Pack.pdf",
+      "size_bytes": 84949,
+      "sha256": "877167af5a86c7c0ce24efdab4d948954a4c0b6015f581a2c840677f08c550d8"
+    },
+    {
+      "name": "preview_cover.png",
+      "size_bytes": 98577,
+      "sha256": "4e4e207a5db0a9695008d051d1314d564050c3b4a0a7145863ff15368966599c"
+    },
+    {
+      "name": "BUYER_QUICK_START.md",
+      "size_bytes": 1869,
+      "sha256": "0d277d23a5350dfc89ddbcde22d835619976d8114b9c1b75dbdf9e7e97c34091"
+    },
+    {
+      "name": "smoke_test.py",
+      "size_bytes": 4490,
+      "sha256": "19cc5d079c1d0f64ac876e550d62ae5b5a564a91d30db6b7c446fa0c3bac605f"
+    },
+    {
+      "name": "ForgeDesk_Indie_Dev_Toolkit_v1.zip",
+      "size_bytes": 90928,
+      "sha256": "da1cbe5bfd2bbcceea42af852cf498625b27ffe53709c2d2570e70a95e6852e2"
+    },
+    {
+      "name": "tools/csv_clean_split.py",
+      "size_bytes": 6364,
+      "sha256": "b0b275a9444c83071ba5aa6796351faf70db9b13487b1ee16b50eee2f4cec544"
+    },
+    {
+      "name": "tools/env_guard.py",
+      "size_bytes": 7630,
+      "sha256": "24332e6febd4c7cfeed7d712f98ac5064091e307f3fc4983b51a8b1658bb56b2"
+    },
+    {
+      "name": "tools/json_to_ts.py",
+      "size_bytes": 7309,
+      "sha256": "2052045b1fe6ceb442c0d1c7563ea1c2a4a74b37fbe689c4d0cd44dadc73d3f1"
+    },
+    {
+      "name": "tools/svg_minify.py",
+      "size_bytes": 6880,
+      "sha256": "09b989132db5417d9e66d067e379cdc813be608cf29f0d08dacca3a775b4a0b2"
+    }
+  ],
+  "zip_contents": [
+    "tools/csv_clean_split.py",
+    "tools/env_guard.py",
+    "tools/json_to_ts.py",
+    "tools/svg_minify.py",
+    "sample_data/api_payload.json",
+    "sample_data/icon_raw.svg",
+    "sample_data/messy_customers.csv",
+    "sample_data/sample.env",
+    "sample_data/sample.env.example",
+    "smoke_test.py",
+    "ForgeDesk_Dev_CheatSheet_Pack.pdf",
+    "BUYER_QUICK_START.md"
+  ]
+}

@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Free Freelance Rate, Project Quote &amp; Retainer Calculator — ForgeDesk</title>
+  <meta name="description" content="Calculate your ideal freelance hourly rate, day rate, fixed project quote, and monthly retainer fee with tax reserve, expenses, and profit margin. Zero login, multi-currency, local autosave." />
+  <link rel="canonical" href="https://forgedesk.pages.dev/tools/freelance-rate-calculator/" />
+  <meta property="og:title" content="Free Freelance Rate & Retainer Profit Calculator — ForgeDesk" />
+  <meta property="og:description" content="Work backward from your monthly take-home goal, taxes, expenses, and billable hours to price projects and retainers accurately." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://forgedesk.pages.dev/tools/freelance-rate-calculator/" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <style>
+    .section-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 18px 0 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-title:first-child { margin-top: 0; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 10px 0 14px;
+    }
+    .kpi-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .kpi-box .kpi-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .kpi-box .kpi-value {
+      font-size: 1.32rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+    .kpi-box.primary {
+      border-color: rgba(59, 130, 246, 0.5);
+      background: rgba(59, 130, 246, 0.12);
+    }
+    .split-bar {
+      display: flex;
+      height: 12px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--surface-2);
+      margin: 10px 0 8px;
+      border: 1px solid var(--border);
+    }
+    .seg-net { background: #34d399; }
+    .seg-tax { background: #f59e0b; }
+    .seg-exp { background: #60a5fa; }
+    .seg-profit { background: #a78bfa; }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .warn-note {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: var(--text);
+    }
+    .status-toast { min-height: 1.2em; }
+    @media print {
+      .kpi-box, .split-bar { break-inside: avoid; }
+      .kpi-box.primary { border-color: #1d4ed8; background: #eff6ff; }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "ForgeDesk Freelance Rate & Retainer Profit Calculator",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Web Browser",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "url": "https://forgedesk.pages.dev/tools/freelance-rate-calculator/"
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How is the recommended freelance hourly rate calculated?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The calculator grosses up your annual target net income by your tax reserve percentage, adds annual business expenses to get break-even revenue, applies your desired profit margin buffer, and divides by annual billable hours (working weeks multiplied by billable hours per week)."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why are billable hours lower than total work hours?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Freelancers spend non-billable time on proposals, sales, invoicing, admin, learning, and marketing. Most independent professionals reliably bill 20 to 30 hours per week."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Are my income and pricing inputs uploaded anywhere?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Every calculation, local draft autosave, CSV export, and PDF print runs 100% in your browser."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/"><span class="brand-mark">FD</span>ForgeDesk</a>
+      <nav class="nav" aria-label="Primary">
+        <a href="/">All Tools</a>
+        <a href="/tools/invoice-calculator/">Invoice Calc</a>
+        <a href="/about/">About</a>
+        <a href="/contact/">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container tool-shell">
+    <span class="badge">100% Browser-Side · Zero Login · Multi-Currency</span>
+    <h1>Freelance Rate, Project Quote &amp; Retainer Calculator</h1>
+    <p class="lead">Work backward from your target monthly take-home pay, taxes, expenses, and realistic billable hours to price hourly work, fixed projects, and monthly retainers profitably.</p>
+
+    <div class="tool-grid">
+      <section class="card" aria-label="Pricing inputs">
+        <h2 class="section-title">Income, Costs &amp; Taxes</h2>
+        <div class="form-row">
+          <div>
+            <label for="currency">Currency</label>
+            <select id="currency">
+              <option value="USD">USD ($)</option>
+              <option value="INR">INR (₹)</option>
+              <option value="EUR">EUR (€)</option>
+              <option value="GBP">GBP (£)</option>
+              <option value="CAD">CAD (CA$)</option>
+              <option value="AUD">AUD (A$)</option>
+            </select>
+          </div>
+          <div>
+            <label for="targetMonthlyNet">Target Monthly Net Income</label>
+            <input id="targetMonthlyNet" type="number" min="0" step="100" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div>
+            <label for="taxReservePct">Tax Reserve (%)</label>
+            <input id="taxReservePct" type="number" min="0" max="90" step="0.5" />
+          </div>
+          <div>
+            <label for="monthlyExpenses">Monthly Business Expenses</label>
+            <input id="monthlyExpenses" type="number" min="0" step="25" />
+          </div>
+          <div>
+            <label for="profitMarginPct">Profit Margin Buffer (%)</label>
+            <input id="profitMarginPct" type="number" min="0" max="90" step="0.5" />
+          </div>
+        </div>
+
+        <h2 class="section-title">Billable Capacity</h2>
+        <div class="form-row">
+          <div>
+            <label for="workingWeeksPerYear">Working Weeks / Year</label>
+            <input id="workingWeeksPerYear" type="number" min="1" max="52" step="1" />
+          </div>
+          <div>
+            <label for="billableHoursPerWeek">Billable Hours / Week</label>
+            <input id="billableHoursPerWeek" type="number" min="1" max="100" step="0.5" />
+          </div>
+        </div>
+        <p class="small muted" style="margin-top:-6px;">Tip: Subtract vacation, sick leave, holidays, and non-billable admin or sales hours. Many freelancers average 20–30 billable hours/week across 44–48 weeks/year.</p>
+
+        <h2 class="section-title">Project Quote &amp; Optional Retainer</h2>
+        <div class="form-row">
+          <div>
+            <label for="projectHours">Estimated Project Hours</label>
+            <input id="projectHours" type="number" min="0" step="1" />
+          </div>
+          <div>
+            <label for="retainerHoursPerMonth">Retainer Hours / Month</label>
+            <input id="retainerHoursPerMonth" type="number" min="0" step="1" />
+          </div>
+          <div>
+            <label for="retainerDiscountPct">Retainer Discount (%)</label>
+            <input id="retainerDiscountPct" type="number" min="0" max="50" step="0.5" />
+          </div>
+        </div>
+
+        <div class="actions no-print">
+          <button type="button" class="btn btn-sm" id="resetBtn">Reset Defaults</button>
+          <a class="btn btn-sm" href="/tools/invoice-calculator/">Open Invoice Calculator →</a>
+        </div>
+      </section>
+
+      <aside class="card summary-box" aria-label="Calculated rate summary">
+        <h2 style="margin-top:0;">Recommended Pricing</h2>
+        <div class="kpi-grid">
+          <div class="kpi-box primary">
+            <div class="kpi-label">Recommended Hourly</div>
+            <div class="kpi-value" id="outRecHourly">$0.00</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Day Rate (8 hrs)</div>
+            <div class="kpi-value" id="outDayRate">$0.00</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Break-Even Hourly</div>
+            <div class="kpi-value" id="outBreakEven">$0.00</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Billable Hours / Yr</div>
+            <div class="kpi-value" id="outAnnualHours">0</div>
+          </div>
+        </div>
+
+        <div class="small muted">Annual Revenue Mix (<strong id="outAnnualRev">$0.00</strong> / yr)</div>
+        <div class="split-bar" role="img" aria-label="Annual revenue breakdown between net income, tax reserve, expenses, and profit buffer">
+          <div class="seg-net" id="barNet" style="width:25%"></div>
+          <div class="seg-tax" id="barTax" style="width:25%"></div>
+          <div class="seg-exp" id="barExp" style="width:25%"></div>
+          <div class="seg-profit" id="barProfit" style="width:25%"></div>
+        </div>
+        <div class="legend">
+          <span><i class="dot seg-net"></i>Net: <strong id="legNet">$0</strong></span>
+          <span><i class="dot seg-tax"></i>Tax: <strong id="legTax">$0</strong></span>
+          <span><i class="dot seg-exp"></i>Exp: <strong id="legExp">$0</strong></span>
+          <span><i class="dot seg-profit"></i>Profit: <strong id="legProfit">$0</strong></span>
+        </div>
+
+        <div class="summary-line">
+          <span class="muted">Monthly Revenue Target</span>
+          <strong id="outMonthlyRev">$0.00</strong>
+        </div>
+        <div class="summary-line">
+          <span class="muted">Effective Net / Billable Hr</span>
+          <span id="outEffNet">$0.00</span>
+        </div>
+
+        <h3 style="margin-top:16px;">Project Quote (<span id="outProjHrs">0</span> hrs)</h3>
+        <div class="summary-line">
+          <span class="muted">Base Project Quote</span>
+          <strong id="outProjQuote">$0.00</strong>
+        </div>
+        <div class="summary-line">
+          <span class="muted">Range (-10% to +20%)</span>
+          <span id="outProjRange">$0.00 – $0.00</span>
+        </div>
+        <div class="summary-line">
+          <span class="muted">Built-in Profit Buffer</span>
+          <span id="outProjProfit">$0.00</span>
+        </div>
+
+        <div id="retainerSection">
+          <h3 style="margin-top:16px;">Monthly Retainer (<span id="outRetHrs">0</span> hrs/mo)</h3>
+          <div class="summary-line">
+            <span class="muted">Retainer Rate (<span id="outRetDisc">0</span>% off)</span>
+            <span id="outRetHourly">$0.00/hr</span>
+          </div>
+          <div class="summary-line">
+            <span class="muted">Monthly Retainer Fee</span>
+            <strong id="outRetMonthly">$0.00</strong>
+          </div>
+          <div class="summary-line">
+            <span class="muted">Annual Value (<span id="outRetShare">0</span>% of target)</span>
+            <span id="outRetAnnual">$0.00</span>
+          </div>
+          <div class="summary-line total" style="font-size:1.05rem;">
+            <span>Margin vs. Break-Even</span>
+            <span id="outRetMargin">$0.00/mo</span>
+          </div>
+          <div class="warn-note" id="retainerWarn" hidden>
+            Heads up: your discounted retainer hourly rate is below your break-even rate. Reduce the discount or raise your base rate.
+          </div>
+        </div>
+
+        <div class="actions no-print">
+          <button type="button" class="btn btn-primary" id="printBtn">Print / Save PDF</button>
+          <button type="button" class="btn" id="summaryBtn">Export Summary (.txt)</button>
+          <button type="button" class="btn" id="csvBtn">Export CSV</button>
+          <button type="button" class="btn" id="copyBtn">Copy Summary</button>
+        </div>
+        <p class="small muted mt-12 no-print status-toast" id="saveStatus" aria-live="polite">Inputs autosave locally in your browser.</p>
+      </aside>
+    </div>
+
+    <section class="card cta-strip no-print">
+      <h3>Coming Soon: Freelance Client Ops Starter Kit</h3>
+      <p>Ready to turn these rates into client billing? Send a polished bill with our free <a href="/tools/invoice-calculator/">Invoice &amp; Tax Calculator</a>. We are also preparing an offline Freelance Client Ops Starter Kit (pricing worksheet, retainer tracker, and invoice templates) on <a href="/">the ForgeDesk hub</a>.</p>
+    </section>
+
+    <section class="faq no-print">
+      <h2>Frequently Asked Questions</h2>
+      <details>
+        <summary>How is the profit margin buffer applied?</summary>
+        <p>Your profit margin is modeled as a share of gross revenue: <code>Gross Revenue = Base Revenue / (1 - Margin %)</code>. That ensures once expenses, taxes, and your target net pay are covered, the remaining buffer truly equals your chosen percentage of revenue.</p>
+      </details>
+      <details>
+        <summary>Should I bill hourly or quote a fixed project fee?</summary>
+        <p>Use the base quote when scope is well defined, and add the +20% buffer if requirements are still evolving. Retainers work best when offering predictable monthly capacity in exchange for a modest discount (typically 5%–15%).</p>
+      </details>
+      <details>
+        <summary>Does this replace tax or accounting advice?</summary>
+        <p>No. This calculator gives fast, transparent planning estimates. Tax reserve percentages vary by country, entity type, and deductions—always verify local obligations with an accountant.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>&copy; 2026 ForgeDesk. Fast, private browser utilities.</span>
+      <div class="footer-links">
+        <a href="/about/">About</a>
+        <a href="/privacy/">Privacy</a>
+        <a href="/terms/">Terms</a>
+        <a href="/contact/">Contact</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module">
+    import {
+      DEFAULT_RATE_INPUT,
+      calculateRates,
+      formatMoney,
+      ratesToSummaryText,
+      ratesToCsv,
+    } from "./calc.js";
+    import { downloadTextFile } from "/assets/app.js";
+
+    const STORAGE_KEY = "forgedesk_rate_calc_v1";
+    const FIELD_IDS = [
+      "currency",
+      "targetMonthlyNet",
+      "taxReservePct",
+      "monthlyExpenses",
+      "workingWeeksPerYear",
+      "billableHoursPerWeek",
+      "profitMarginPct",
+      "projectHours",
+      "retainerHoursPerMonth",
+      "retainerDiscountPct",
+    ];
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { ...DEFAULT_RATE_INPUT };
+        return { ...DEFAULT_RATE_INPUT, ...JSON.parse(raw) };
+      } catch {
+        return { ...DEFAULT_RATE_INPUT };
+      }
+    }
+
+    let state = loadState();
+    const els = {};
+    for (const id of FIELD_IDS) els[id] = document.getElementById(id);
+
+    const out = {
+      recHourly: document.getElementById("outRecHourly"),
+      dayRate: document.getElementById("outDayRate"),
+      breakEven: document.getElementById("outBreakEven"),
+      annualHours: document.getElementById("outAnnualHours"),
+      annualRev: document.getElementById("outAnnualRev"),
+      barNet: document.getElementById("barNet"),
+      barTax: document.getElementById("barTax"),
+      barExp: document.getElementById("barExp"),
+      barProfit: document.getElementById("barProfit"),
+      legNet: document.getElementById("legNet"),
+      legTax: document.getElementById("legTax"),
+      legExp: document.getElementById("legExp"),
+      legProfit: document.getElementById("legProfit"),
+      monthlyRev: document.getElementById("outMonthlyRev"),
+      effNet: document.getElementById("outEffNet"),
+      projHrs: document.getElementById("outProjHrs"),
+      projQuote: document.getElementById("outProjQuote"),
+      projRange: document.getElementById("outProjRange"),
+      projProfit: document.getElementById("outProjProfit"),
+      retainerSection: document.getElementById("retainerSection"),
+      retHrs: document.getElementById("outRetHrs"),
+      retDisc: document.getElementById("outRetDisc"),
+      retHourly: document.getElementById("outRetHourly"),
+      retMonthly: document.getElementById("outRetMonthly"),
+      retShare: document.getElementById("outRetShare"),
+      retAnnual: document.getElementById("outRetAnnual"),
+      retMargin: document.getElementById("outRetMargin"),
+      retainerWarn: document.getElementById("retainerWarn"),
+      saveStatus: document.getElementById("saveStatus"),
+    };
+
+    function syncInputs() {
+      for (const id of FIELD_IDS) {
+        els[id].value = state[id];
+      }
+    }
+
+    function persist() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        out.saveStatus.textContent = "Saved locally (" + new Date().toLocaleTimeString() + ").";
+      } catch {
+        out.saveStatus.textContent = "Local storage unavailable in this browser context.";
+      }
+    }
+
+    function render() {
+      const res = calculateRates(state);
+      const cur = res.input.currency;
+      const m = (v) => formatMoney(v, cur);
+
+      out.recHourly.textContent = m(res.recommendedHourlyRate);
+      out.dayRate.textContent = m(res.dayRate);
+      out.breakEven.textContent = m(res.breakEvenHourlyRate);
+      out.annualHours.textContent = res.annualBillableHours.toLocaleString("en-US");
+      out.annualRev.textContent = m(res.annualGrossRevenue);
+      out.monthlyRev.textContent = m(res.monthlyRevenueTarget);
+      out.effNet.textContent = m(res.effectiveNetPerHour);
+
+      const total = res.annualGrossRevenue || 1;
+      out.barNet.style.width = `${(res.annualNetTarget / total) * 100}%`;
+      out.barTax.style.width = `${(res.annualTaxReserve / total) * 100}%`;
+      out.barExp.style.width = `${(res.annualExpenses / total) * 100}%`;
+      out.barProfit.style.width = `${(res.annualProfitBuffer / total) * 100}%`;
+      out.legNet.textContent = m(res.annualNetTarget);
+      out.legTax.textContent = m(res.annualTaxReserve);
+      out.legExp.textContent = m(res.annualExpenses);
+      out.legProfit.textContent = m(res.annualProfitBuffer);
+
+      out.projHrs.textContent = String(res.input.projectHours);
+      out.projQuote.textContent = m(res.projectQuote);
+      out.projRange.textContent = `${m(res.projectTightEstimate)} – ${m(res.projectBufferedEstimate)}`;
+      out.projProfit.textContent = m(res.projectEstimatedProfit);
+
+      out.retainerSection.hidden = res.input.retainerHoursPerMonth <= 0;
+      out.retHrs.textContent = String(res.input.retainerHoursPerMonth);
+      out.retDisc.textContent = String(res.input.retainerDiscountPct);
+      out.retHourly.textContent = `${m(res.retainerHourlyRate)}/hr`;
+      out.retMonthly.textContent = m(res.retainerMonthlyFee);
+      out.retShare.textContent = String(res.retainerShareOfTargetPct);
+      out.retAnnual.textContent = m(res.retainerAnnualFee);
+      const sign = res.retainerMonthlyProfitAboveBreakEven >= 0 ? "+" : "";
+      out.retMargin.textContent = `${sign}${m(res.retainerMonthlyProfitAboveBreakEven)}/mo`;
+      out.retainerWarn.hidden = !res.retainerBelowBreakEven;
+
+      persist();
+      return res;
+    }
+
+    for (const id of FIELD_IDS) {
+      els[id].addEventListener("input", () => {
+        state[id] = els[id].value;
+        render();
+      });
+    }
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      state = { ...DEFAULT_RATE_INPUT };
+      syncInputs();
+      render();
+    });
+
+    document.getElementById("printBtn").addEventListener("click", () => window.print());
+
+    document.getElementById("summaryBtn").addEventListener("click", () => {
+      const res = render();
+      const txt = ratesToSummaryText(res, res.input.currency);
+      downloadTextFile("freelance-rate-summary.txt", txt, "text/plain;charset=utf-8");
+    });
+
+    document.getElementById("csvBtn").addEventListener("click", () => {
+      const res = render();
+      const csv = ratesToCsv(res, res.input.currency);
+      downloadTextFile("freelance-rate-plan.csv", csv, "text/csv;charset=utf-8");
+    });
+
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      const res = render();
+      const txt = ratesToSummaryText(res, res.input.currency);
+      try {
+        await navigator.clipboard.writeText(txt);
+        out.saveStatus.textContent = "Summary copied to clipboard.";
+      } catch {
+        out.saveStatus.textContent = "Clipboard unavailable — use Export Summary (.txt).";
+      }
+    });
+
+    syncInputs();
+    render();
+  </script>
+</body>
+</html>
